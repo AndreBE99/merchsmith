@@ -23,6 +23,8 @@
     {slug:'environment', title:'Environmental footprint',type:'editorial', nav:'Company'},
     {slug:'value-chain', title:'Value chain',            type:'editorial', nav:'Company'},
     {slug:'people',      title:'People & culture',       type:'editorial', nav:'Company'},
+    // platform page: written and edited by Merchsmith (Platform Admin › Sustainability › Rules page); distributors can link to it but not edit it
+    {slug:'evermerch-scoring', title:'How products are scored', type:'scoring', nav:'Sustainability', platform:true},
     {slug:'faq',         title:'FAQ',                    type:'faq',       nav:'Let us help'},
     {slug:'terms',       title:'Terms & conditions',     type:'legal',     nav:'Let us help'},
     {slug:'privacy',     title:'Privacy',                type:'legal',     nav:'Let us help'},
@@ -55,6 +57,7 @@
       ],
       stats:[{v:'Climate positive',l:'Workforce'},{v:'Ecologi',l:'Reduction partner'},{v:'Annual',l:'Reporting'}],
       cta:{h:'Ask us anything',b:'Happy to share our full reporting and methodology.',t:'Get in touch'},
+      susLink:false,   // show the Evermerch “How products are scored” block (Distributor Settings › Pages)
     },
     'value-chain':{
       standfirst:'Who makes our products, where, and how we check. A short catalogue with a known supply chain behind it.',
@@ -164,7 +167,8 @@
   function setPage(slug,patch){ const o=store(); o[slug]=Object.assign({},o[slug]||{},patch); save(o); }
   function resetPage(slug){ const o=store(); delete o[slug]; save(o); }
   const isEdited=slug=>Object.prototype.hasOwnProperty.call(store(),slug);
+  const isPlatform=slug=>!!(PAGES.find(p=>p.slug===slug)||{}).platform;
 
-  window.MSSITE={ PAGES, page, setPage, resetPage, isEdited, defaults:def,
+  window.MSSITE={ PAGES, page, setPage, resetPage, isEdited, isPlatform, defaults:def,
     url:slug=>'Merchsmith Page.html?p='+encodeURIComponent(slug) };
 })();

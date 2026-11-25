@@ -11,7 +11,8 @@
    stored in localStorage (ms-calls-ring) so it fires on whichever page you're on.
 
    PROTOTYPE: no telephony. Nothing rings, no audio is recorded; transcripts
-   are generated. Going live = Twilio / Vonage / Aircall (see HANDOVER.md).
+   are generated. Going live = each distributor links its own
+   phone provider (Calls › Integrations, calls-int.js; see HANDOVER.md).
    Store: ms-calls-v1 {log:{personId:[call]}, prefs:{personId:{}}, policy:{}}.
    window.MSCALLS: mount(root) · dial({pid|number}) · incoming(pid) · unseen()
    ============================================================ */
@@ -32,6 +33,8 @@ window.MSCALLS=window.MSCALLS||(function(){
   const first=p=>p&&p.name?p.name.split(' ')[0]:'there';
   const phoneOf=p=>{ if(!p) return ''; if(p.phone) return p.phone; const h=hash(p.id); return '01'+String(100+h%900)+' '+String(100+(h>>>4)%900)+' '+String(100+(h>>>9)%900); };
   const isAdmin=()=>!!(window.MSID&&MSID.current&&MSID.current()==='admin');
+  // Merchsmith support session without calls & emails permission (ghost-access.js): content hidden
+  const HID=()=>!!(window.MSGHOST&&MSGHOST.contentHidden());
   const IC={
     phone:'<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>',
     in:'<path d="M17 7 7 17M7 9v8h8"/>', out:'<path d="M7 17 17 7M9 7h8v8"/>', miss:'<path d="M4 8l6 6 4-4 6 6M20 12v4h-4"/>',
@@ -172,11 +175,11 @@ window.MSCALLS=window.MSCALLS||(function(){
             <div class="cll-dial"><input data-dq value="${esc(S.dq)}" placeholder="Name, company or number" autocomplete="off"><button class="cll-go" data-dgo aria-label="Call">${ic('phone',18)}</button></div>
             <div class="cll-res" data-dres></div>
             <div class="cll-kp">${'123456789*0#'.split('').map(d=>`<button data-kp="${d}">${d}</button>`).join('')}</div></div>
-          <div class="cll-card"><h5>Your number</h5><div class="cll-num">${esc(myNumber())}</div><p class="cll-sm">${prefs().forward?'Rings here and on '+esc(prefs().forward)+'.':'Rings here in Merchsmith.'} ${prefs().fwdOn&&prefs().fwd1?'Unanswered calls forward to '+esc([prefs().fwd1,prefs().fwd2].filter(Boolean).map(id=>(person(id)||{name:''}).name.split(' ')[0]).join(', then ')+'.'):''} ${prefs().afterHours?'Outside your working hours calls go to voicemail.':''}</p></div>
+          ${(()=>{ const L=window.MSCALLINT&&MSCALLINT.line(); if(window.MSCALLINT&&!L) return `<div class="cll-card"><h5>Your number</h5><p class="cll-sm" style="margin:0">No phone system connected yet.</p><div class="cll-row"><a class="pp-btn sm" href="#tab=integrations">Connect</a></div></div>`; if(L) return `<div class="cll-card"><h5>Your number · ${esc(L.p.name)}</h5><div class="cll-num">${esc(myNumber())}</div><p class="cll-sm">Rings in ${esc(L.p.name)} and here in Merchsmith. Forwarding and voicemail are set in ${esc(L.p.name)}.</p></div>`; return `<div class="cll-card"><h5>Your number</h5><div class="cll-num">${esc(myNumber())}</div><p class="cll-sm">${prefs().forward?'Rings here and on '+esc(prefs().forward)+'.':'Rings here in Merchsmith.'} ${prefs().fwdOn&&prefs().fwd1?'Unanswered calls forward to '+esc([prefs().fwd1,prefs().fwd2].filter(Boolean).map(id=>(person(id)||{name:''}).name.split(' ')[0]).join(', then ')+'.'):''} ${prefs().afterHours?'Outside your working hours calls go to voicemail.':''}</p></div>`; })()}
           <div class="cll-card cll-test"><h5>Test an incoming call</h5><p class="cll-sm">Prototype only. Schedule a ring, then move to any page.</p><div class="cll-row"><button class="pp-btn ghost sm" data-ring="0">Ring now</button><button class="pp-btn ghost sm" data-ring="10">In 10 seconds</button></div></div>
         </aside>
-        <section class="cll-main">
-          <div class="cll-tabs">${[['history','History'+(mN?` <b>${mN}</b>`:'')],['voicemail','Voicemail'+(vmN?` <b>${vmN}</b>`:'')],['settings','Settings']].map(([k,l])=>`<button class="cll-tab${S.tab===k?' on':''}" data-ctab="${k}">${l}</button>`).join('')}</div>
+        <section class="cll-main">${window.MSCALLINT?MSCALLINT.banner(S.tab==='integrations'):''}
+          <div class="cll-tabs">${[['history','History'+(mN?` <b>${mN}</b>`:'')],['voicemail','Voicemail'+(vmN?` <b>${vmN}</b>`:'')],['settings','Settings'],['integrations','Integrations']].map(([k,l])=>`<button class="cll-tab${S.tab===k?' on':''}" data-ctab="${k}">${l}</button>`).join('')}</div>
           <div data-cbody></div></section></div>`;
       root.querySelectorAll('[data-ctab]').forEach(b=>b.onclick=()=>{ S.tab=b.dataset.ctab; history.replaceState(null,'','#tab='+S.tab); draw(); });
       const dq=root.querySelector('[data-dq]'); const res=()=>{ const q=S.dq.toLowerCase().trim(), cs=contacts();
@@ -190,7 +193,8 @@ window.MSCALLS=window.MSCALLS||(function(){
       root.querySelectorAll('[data-kp]').forEach(b=>b.onclick=()=>{ S.dq+=b.dataset.kp; dq.value=S.dq; res(); });
       root.querySelectorAll('[data-ring]').forEach(b=>b.onclick=()=>{ const s=+b.dataset.ring; if(!s) return incoming(); scheduleRing(s); toast('A test call will ring in '+s+' seconds, on whichever page you’re on'); });
       const body=root.querySelector('[data-cbody]');
-      if(S.tab==='settings') drawSettings(body); else drawList(body,L,S.tab==='voicemail');
+      if(S.tab==='integrations'){ if(window.MSCALLINT) MSCALLINT.render(body); else body.innerHTML='<p class="cll-sm">Integrations didn’t load. Refresh the page.</p>'; }
+      else if(S.tab==='settings') drawSettings(body); else drawList(body,L,S.tab==='voicemail');
       if(S.sel) drawDetail(S.sel);
     }
     function drawList(body,L,vmOnly){ let rows=vmOnly?L.filter(e=>e.outcome==='voicemail'):L;
@@ -203,7 +207,7 @@ window.MSCALLS=window.MSCALLS||(function(){
           <input class="cll-search" data-q value="${esc(S.q)}" placeholder="Search name, company, number, notes or project"></div>
         ${groups.length?groups.map(([k,es])=>`<div class="cll-day"><h4>${k===today?'Today':k===yest?'Yesterday':fD(k,{weekday:'long',day:'numeric',month:'long'})}</h4>${es.map(e=>{ const p=person(e.pid);
           return `<button class="cll-r o-${e.outcome}${e.seen?'':' new'}${S.sel===e.id?' sel':''}" data-open="${esc(e.id)}"><span class="cll-dir">${dirIc(e)}</span>${av(p,34)}
-            <span class="cll-ri"><b>${esc(e.name||e.number)}</b><i>${esc([e.org,e.number].filter(Boolean).join(' · '))}</i>${e.summary&&!vmOnly?`<em>${esc(e.summary)}</em>`:''}${e.outcome==='forwarded'?`<em>Answered by ${esc(e.answeredBy||'a colleague')}</em>`:''}${e.triedFwd&&e.triedFwd.length?`<em>No answer from ${esc(e.triedFwd.join(' or '))}</em>`:''}${vmOnly&&e.transcript?`<em>“${esc(e.transcript[e.transcript.length-1].text)}”</em>`:''}</span>
+            <span class="cll-ri"><b>${esc(e.name||e.number)}</b><i>${esc([e.org,e.number].filter(Boolean).join(' · '))}</i>${e.summary&&!vmOnly&&!HID()?`<em>${esc(e.summary)}</em>`:''}${e.outcome==='forwarded'?`<em>Answered by ${esc(e.answeredBy||'a colleague')}</em>`:''}${e.triedFwd&&e.triedFwd.length?`<em>No answer from ${esc(e.triedFwd.join(' or '))}</em>`:''}${vmOnly&&e.transcript?`<em>“${esc(e.transcript[e.transcript.length-1].text)}”</em>`:''}</span>
             <span class="cll-rm">${e.project?`<span class="cll-pill p">${esc(e.project)}</span>`:''}${e.rec?`<span class="cll-pill r" title="Recording saved">${ic('rec',8)} Rec</span>`:''}<span class="cll-pill o">${e.transfer?'Transferred':OUT[e.outcome]}</span></span>
             <span class="cll-rt"><b>${fT(e.start)}</b><i>${e.dur?mmss(e.dur):'—'}</i></span></button>`; }).join('')}</div>`).join('')
           :`<div class="cll-empty">${vmOnly?'No voicemails.':'No calls match.'}</div>`}`;
@@ -211,7 +215,8 @@ window.MSCALLS=window.MSCALLS||(function(){
       const q=body.querySelector('[data-q]'); q.oninput=()=>{ S.q=q.value; const pos=q.selectionStart; draw(); const n=root.querySelector('[data-q]'); n.focus(); n.setSelectionRange(pos,pos); };
       body.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>{ S.sel=b.dataset.open; patch(S.sel,{seen:true}); draw(); });
     }
-    function drawDetail(id){ const e=log().find(x=>x.id===id); if(!e){ S.sel=null; return; } const p=person(e.pid);
+    function drawDetail(id){ let e=log().find(x=>x.id===id); if(!e){ S.sel=null; return; } const p=person(e.pid);
+      if(HID()) e=Object.assign({},e,{rec:false,summary:'',transcript:null,notes:'',expired:false,recDeleted:null,_hid:true,outcome:e.outcome==='forwarded'?'answered':e.outcome});
       let dr=document.getElementById('cllDrawer'); if(!dr){ dr=document.createElement('div'); dr.id='cllDrawer'; document.body.appendChild(dr); }
       const bars=Array.from({length:72},(_,i)=>20+((hash(e.id+i)%80))*(.55+.45*Math.sin(i/5)**2));
       const tr=e.transcript||[];
@@ -219,6 +224,7 @@ window.MSCALLS=window.MSCALLS||(function(){
         <div class="cll-dh">${av(p,48)}<div><b>${esc(e.name||e.number)}</b><span>${esc([e.org,e.number].filter(Boolean).join(' · '))}</span></div><button class="cll-x" data-dx aria-label="Close">×</button></div>
         <div class="cll-dmeta"><span>${dirIc(e)} ${e.outcome==='voicemail'?'Voicemail':e.dir==='in'?'Incoming':'Outgoing'}${e.transfer?' · transferred to '+esc(e.transfer):''}${e.outcome==='forwarded'?' · forwarded, answered by '+esc(e.answeredBy||'a colleague'):''}${e.triedFwd&&e.triedFwd.length?' · forwarded to '+esc(e.triedFwd.join(', then '))+', no answer':''}</span><span>${fD(e.start,{weekday:'long',day:'numeric',month:'long'})} · ${fT(e.start)}</span><span>${e.dur?mmss(e.dur):OUT[e.outcome]}</span></div>
         <div class="cll-row" style="margin:12px 0 4px">${p||e.number?`<button class="pp-btn sm" data-back>${ic('phone',15)} Call back</button>`:''}${p&&M().openPerson?`<button class="pp-btn ghost sm" data-chat>Message</button>`:''}${p?`<a class="pp-btn ghost sm" href="Merchsmith Calendar.html${location.search}#tab=cal" data-book>Book a meeting</a>`:''}</div>
+        ${e._hid?'<p class="cll-hid">The recording, transcript, summary and notes are hidden during this Merchsmith support session.</p>':''}
         ${e.rec?`<h5>Recording</h5><div class="cll-player"><button class="cll-play" data-play aria-label="Play">${ic(S.play&&S.play.id===e.id&&S.play.on?'pause':'play',18)}</button>
             <div class="cll-wave" data-wave>${bars.map((h,i)=>`<i style="height:${Math.round(h*.4)}px" data-wb="${i}"></i>`).join('')}</div><span class="cll-pt" data-pt>0:00 / ${mmss(e.dur)}</span></div>
             <p class="cll-sm">Prototype: there’s no audio. Recordings are kept for ${db().policy.retention>=365?db().policy.retention/365+' year'+(db().policy.retention>365?'s':''):db().policy.retention+' days'}.</p>`
@@ -226,7 +232,7 @@ window.MSCALLS=window.MSCALLS||(function(){
           :e.expired?`<h5>Recording</h5><p class="cll-sm">Deleted automatically under the retention policy.</p>`:e.recDeleted?`<h5>Recording</h5><p class="cll-sm">Recording deleted on ${fD(e.recDeleted,{day:'numeric',month:'short',year:'numeric'})}.</p>`:''}
         ${e.summary?`<h5>Summary <em>auto-generated</em></h5><p class="cll-sum">${esc(e.summary)}</p>`:''}
         <h5>Linked project</h5><select class="cll-sel" data-proj><option value="">None</option>${['Autumn Giveaways','Summer Event','Winter Welcome Packs','Staff Onboarding Kits'].map(x=>`<option${e.project===x?' selected':''}>${x}</option>`).join('')}</select>
-        <h5>Notes</h5><textarea class="cll-notes" data-notes rows="3" placeholder="Add notes to this call">${esc(e.notes||'')}</textarea>
+        <h5>Notes</h5><textarea class="cll-notes" data-notes rows="3"${e._hid?' disabled':''} placeholder="Add notes to this call">${esc(e.notes||'')}</textarea>
         ${tr.length?`<h5>Transcript</h5><div class="cll-tr">${tr.map((l,i)=>`<button class="cll-tl w-${l.who}" data-seek="${l.t}" data-li="${i}"><span>${mmss(l.t)}</span><b>${l.who==='sys'?'Announcement':l.who==='me'?'You':esc(first(p)||e.number)}</b><p>${esc(l.text)}</p></button>`).join('')}</div>`:''}
         ${e.rec?`<div class="cll-dfoot"><button class="pp-link" data-dl>Download recording</button><button class="pp-link danger" data-del>Delete recording</button></div>`:''}</aside>`;
       const close=()=>{ stop(); S.sel=null; dr.className='cll-drawer'; dr.innerHTML=''; draw(); };
@@ -248,7 +254,8 @@ window.MSCALLS=window.MSCALLS||(function(){
         paint(); }
       function stop(){ if(S.play){ clearInterval(S.play.iv); S.play.on=false; } const b=dr.querySelector('[data-play]'); if(b) b.innerHTML=ic('play',18); }
     }
-    function drawSettings(body){ const pr=prefs(), pol=db().policy, adm=isAdmin(), cols=contacts().filter(c=>c.org===me().org&&c.id!==me().id);
+    function drawSettings(body){ if(window.MSCALLINT&&MSCALLINT.renderSettings) return MSCALLINT.renderSettings(body,myNumber());   // provider-linked (Nov 2026); the panels below are the old Merchsmith-number version
+      const pr=prefs(), pol=db().policy, adm=isAdmin(), cols=contacts().filter(c=>c.org===me().org&&c.id!==me().id);
       body.innerHTML=`<div class="cll-set">
         <div class="cll-panel"><h3>Your line</h3>
           <div class="cll-kv"><span>Number</span><b>${esc(myNumber())}</b></div>
@@ -272,7 +279,7 @@ window.MSCALLS=window.MSCALLS||(function(){
           :`<div class="cll-kv"><span>Announcement</span><b>“${esc(pol.announce)}”</b></div><div class="cll-kv"><span>Kept for</span><b>${pol.retention>=365?pol.retention/365+' year'+(pol.retention>365?'s':''):pol.retention+' days'}</b></div>`}
           <div class="cll-kv"><span>Who can play them</span><b>People on the call, and their organisation’s admins</b></div>
           <p class="cll-sm">Anyone on a call can ask for its recording to be deleted from the call’s details.</p></div></div>
-        <p class="cll-sm" style="margin-top:14px">Prototype: no calls are placed and nothing is recorded. The live version uses a telephony provider (see HANDOVER.md).</p>`;
+        <p class="cll-sm" style="margin-top:14px">Prototype: no calls are placed and nothing is recorded. Live, calls run through the phone provider linked in Integrations.</p>`;
       body.querySelectorAll('[data-pf]').forEach(i=>i.onchange=()=>{ const p={[i.dataset.pf]:i.value.trim()}; if(i.dataset.pf==='fwd1'&&(!p.fwd1||p.fwd1===prefs().fwd2)) p.fwd2=''; setPrefs(p); toast('Saved'); draw(); });
       body.querySelectorAll('[data-pc]').forEach(c=>c.onchange=()=>{ const p={[c.dataset.pc]:c.checked}; if(c.dataset.pc==='fwdOn'&&c.checked&&!prefs().fwd1&&cols[0]) p.fwd1=cols[0].id; setPrefs(p); toast('Saved'); draw(); });
       body.querySelectorAll('[data-pn]').forEach(i=>i.onchange=()=>{ setPrefs({[i.dataset.pn]:+i.value}); toast('Saved'); draw(); });
@@ -335,6 +342,7 @@ window.MSCALLS=window.MSCALLS||(function(){
   .cll-play{width:40px;height:40px;border-radius:50%;border:0;background:var(--periwinkle-deep);color:#fff;display:grid;place-items:center;cursor:pointer;flex:none;}
   .cll-wave{flex:1;display:flex;align-items:center;gap:2px;height:40px;cursor:pointer;min-width:0;} .cll-wave i{flex:1;min-width:1px;background:var(--line);border-radius:2px;} .cll-wave i.on{background:var(--periwinkle-deep);}
   .cll-pt{font-size:12px;font-variant-numeric:tabular-nums;color:var(--ink-3);white-space:nowrap;}
+  .cll-hid{margin:10px 0 0;font-size:13px;font-style:italic;color:var(--muted);background:var(--paper);border-radius:10px;padding:10px 12px;}
   .cll-sum{margin:0;font-size:14px;line-height:1.55;background:var(--tint-peri);color:var(--periwinkle-ink);border-radius:12px;padding:12px 14px;}
   .cll-sel,.cll-notes{width:100%;font:inherit;font-size:14px;border:1.5px solid var(--line-soft);border-radius:10px;padding:9px 11px;background:#fff;} .cll-notes{resize:vertical;}
   .cll-tr{display:flex;flex-direction:column;gap:2px;} .cll-tl{display:grid;grid-template-columns:44px 90px 1fr;gap:8px;border:0;background:none;font:inherit;text-align:left;padding:7px 6px;border-radius:9px;cursor:pointer;color:var(--ink);} .cll-tl:hover{background:var(--paper);} .cll-tl.now{background:var(--tint-peri);}

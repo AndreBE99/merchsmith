@@ -79,7 +79,8 @@
     if(filter!==undefined) render._q=filter;
     const f=(render._q||'').toLowerCase();
     const pass=u=>(!FR||u.role===FR)&&(!FS||(FS==='active'?(u.status!=='invited'&&u.status!=='deactivated'):u.status===FS));
-    document.getElementById('teams').innerHTML = TEAMS.map((t,ti)=>{
+    const aaw=window.MSADMINACC&&!IS_DIST&&!IS_SUP?MSADMINACC.warnHTML(ORG,TEAMS,{self:true,action:canManageTeam()?'<button class="btn ghost sm" data-addadmin>Add a second Admin</button>':''}):'';
+    document.getElementById('teams').innerHTML = aaw + TEAMS.map((t,ti)=>{
       const users=t.users.filter(u=>pass(u)&&(!f || u.n.toLowerCase().includes(f) || (u.title||'').toLowerCase().includes(f) || (u.email||'').toLowerCase().includes(f)));
       if((f||FR||FS) && !users.length) return '';
       return `<div class="teamblock">
@@ -196,6 +197,7 @@
 
   document.getElementById('teams').addEventListener('click',e=>{
     const add=e.target.closest('[data-addto]'); if(add){ inviteForm(+add.dataset.addto); return; }
+    if(e.target.closest('[data-addadmin]')){ inviteForm(0); return; }
     const row=e.target.closest('.urow'); if(row){ if(e.target.closest('a')) return; openProfile(+row.dataset.t, row.dataset.n); }
   });
   document.getElementById('inviteBtn').onclick=()=>inviteForm(0);

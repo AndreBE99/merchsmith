@@ -1292,7 +1292,7 @@
     { const b=document.getElementById('cuShowMatrix'); if(b) b.onclick=()=>{ const w=document.getElementById('cuMatrixWrap'); const sh=w.style.display==='none'; w.style.display=sh?'':'none'; b.textContent=sh?'Hide full price table':'View full price table'; }; }
   }
 
-  function sampleOptsHTML(p){ const scfg=(p.design&&p.design.sampleCfg)||{};
+  function sampleOptsHTML(p){ const scfg=window.MSSAMPLE?MSSAMPLE.cfg(p):((p.design&&p.design.sampleCfg)||{});
     return `<div class="bb-stephd bb-grouphd2 sm-opthd">Sample options</div><div class="bb-samplebox">
         <label class="bb-sampopt"><input type="checkbox" class="bb-incsamp" ${scfg.includeBranded?'checked':''} ${scfg.notRequired?'disabled':''}> Include a <b>branded sample</b><span class="bb-sampnote">Shows a branded sample option on the Sample tab.</span></label>
         <label class="bb-sampopt"><input type="checkbox" class="bb-nosamp" ${scfg.notRequired?'checked':''}> <b>Sample not required</b><span class="bb-sampnote">Removes the sample step — it won't need approval before the product can move to Ready to order.</span></label>
@@ -1360,7 +1360,7 @@
         ${distRow}
       </div>`;
     };
-    const scfg=(p.design&&p.design.sampleCfg)||{};
+    const scfg=window.MSSAMPLE?MSSAMPLE.cfg(p):((p.design&&p.design.sampleCfg)||{});
     const mode = sampleMode(scfg);
     const mto = d.stockSource==='mto';
     const slug=p.name.replace(/[^a-z0-9]/gi,'-').toLowerCase();
@@ -1509,12 +1509,12 @@
   function wireSample(p,d,ctx){
     const refresh=()=>{ if(ctx.refresh) ctx.refresh('sample'); if(ctx.persist) ctx.persist(); };
     { p.design=p.design||{}; p.design.sampleCfg=p.design.sampleCfg||{}; const sec=document.getElementById('pmsec-sample')||document;
-      const inc=sec.querySelector('.bb-incsamp'); if(inc) inc.onchange=()=>{ p.design.sampleCfg.includeBranded=inc.checked; refresh(); };
-      const no=sec.querySelector('.bb-nosamp'); if(no) no.onchange=()=>{ p.design.sampleCfg.notRequired=no.checked; if(no.checked) p.design.sampleCfg.includeBranded=false; refresh(); }; }
+      const inc=sec.querySelector('.bb-incsamp'); if(inc) inc.onchange=()=>{ p.design.sampleCfg._user=true; delete p.design.sampleCfg._auto; p.design.sampleCfg.includeBranded=inc.checked; refresh(); };
+      const no=sec.querySelector('.bb-nosamp'); if(no) no.onchange=()=>{ p.design.sampleCfg._user=true; delete p.design.sampleCfg._auto; p.design.sampleCfg.notRequired=no.checked; if(no.checked) p.design.sampleCfg.includeBranded=false; refresh(); }; }
     // 4-way sample mode selector (No sample / Unbranded / Branded / Both)
     document.querySelectorAll('.sm-opt').forEach(btn=>btn.onclick=()=>{
       const m=btn.dataset.smmode; p.design=p.design||{}; const cfg=p.design.sampleCfg=p.design.sampleCfg||{};
-      cfg.mode=m; cfg.notRequired=(m==='none'); cfg.includeBranded=(m==='branded'||m==='both'); cfg.unbrandedOff=(m==='branded');
+      cfg._user=true; delete cfg._auto; cfg.mode=m; cfg.notRequired=(m==='none'); cfg.includeBranded=(m==='branded'||m==='both'); cfg.unbrandedOff=(m==='branded');
       if(typeof recomputeProductStatus==='function') recomputeProductStatus(p);
       refresh();
     });
@@ -1803,7 +1803,7 @@
     const isSel = name => ch.selections.some(s=>s.colour===name);
     const positions=d.branding.positions||[];
     const unbrStep=`<div class="bb-stephd bb-grouphd2"><span class="bb-n">4</span>Other</div><div class="bb-unbrbox ${ch.unbranded?'on':''}"><label class="bb-unbranded ${ch.unbranded?'on':''}"><input type="checkbox" class="bb-unbtog" ${ch.unbranded?'checked':''}> This product is <b>unbranded</b> (no decoration / proof)</label>${ch.unbranded?'<p class="bb-unbrnote">Unticking this will restore the option to brand the item (positions, methods &amp; proof).</p>':''}</div>`;
-    const scfg=(p.design&&p.design.sampleCfg)||{};
+    const scfg=window.MSSAMPLE?MSSAMPLE.cfg(p):((p.design&&p.design.sampleCfg)||{});
     const sampleStep=`<div class="bb-stephd bb-grouphd2"><span class="bb-n">6</span>Sample options</div><div class="bb-samplebox">
         <label class="bb-sampopt"><input type="checkbox" class="bb-incsamp" ${scfg.includeBranded?'checked':''} ${scfg.notRequired?'disabled':''}> Include a <b>branded sample</b><span class="bb-sampnote">Shows a branded sample option on the Sample tab.</span></label>
         <label class="bb-sampopt"><input type="checkbox" class="bb-nosamp" ${scfg.notRequired?'checked':''}> <b>Sample not required</b><span class="bb-sampnote">Removes the sample step — it won't need approval before the product can move to Ready to order.</span></label>
@@ -1896,8 +1896,8 @@
     document.querySelectorAll('.bb-var[data-dvar]').forEach(b=>b.onclick=()=>{ ch.variant=b.dataset.dvar; refresh(); });
     { const u=document.querySelector('.bb-unbtog'); if(u) u.onchange=()=>{ ch.unbranded=u.checked; if(u.checked){ p.design=p.design||{}; if(p.design.proof) p.design.proof.st='unbranded'; } refresh(); }; }
     { p.design=p.design||{}; p.design.sampleCfg=p.design.sampleCfg||{};
-      const inc=document.querySelector('.bb-incsamp'); if(inc) inc.onchange=()=>{ p.design.sampleCfg.includeBranded=inc.checked; refresh(); };
-      const no=document.querySelector('.bb-nosamp'); if(no) no.onchange=()=>{ p.design.sampleCfg.notRequired=no.checked; if(no.checked) p.design.sampleCfg.includeBranded=false; refresh(); };
+      const inc=document.querySelector('.bb-incsamp'); if(inc) inc.onchange=()=>{ p.design.sampleCfg._user=true; delete p.design.sampleCfg._auto; p.design.sampleCfg.includeBranded=inc.checked; refresh(); };
+      const no=document.querySelector('.bb-nosamp'); if(no) no.onchange=()=>{ p.design.sampleCfg._user=true; delete p.design.sampleCfg._auto; p.design.sampleCfg.notRequired=no.checked; if(no.checked) p.design.sampleCfg.includeBranded=false; refresh(); };
     }
     document.querySelectorAll('#bbPositions .bb-pos').forEach(el=>{
       const code=el.dataset.pos; const arr=ch.positions; const cfg=()=>arr.find(x=>x.code===code);
@@ -2201,7 +2201,9 @@
   // quote (D01): sell price + delivery at any quantity, and the product's price-break quantities
   function quoteAt(p,q){ const d=data(p); if(!d) return null; const v=priceView(d,q); return { qty:v.qty, unit:v.unit, delivery:v.delivery, discPct:v.discPct }; }
   function breaksOf(p){ const d=data(p); return d?sliderBreaks(d).map(b=>b.q):[]; }
-  window.MSModal = { def, body, wire, openProof, openStage, rollDesign, seedDesign, designVerb, data:p=>data(p), priceSummary, quoteAt, breaksOf, priceState, restorePriceState, resolveDiscount, discountsConfig, saveDiscountsConfig, METHODS, hex };
+  // the Visual tab's Branding summary, for use outside the pop-out (project Gallery cards); '' when there's no data yet
+  const brandSummary=(p,role)=>{ const d=data(p); return d&&d.branding?brandSummaryHTML(p,d,role):''; };
+  window.MSModal = { def, body, wire, brandSummary, openProof, openStage, rollDesign, seedDesign, designVerb, data:p=>data(p), priceSummary, quoteAt, breaksOf, priceState, restorePriceState, resolveDiscount, discountsConfig, saveDiscountsConfig, METHODS, hex };
 
   document.addEventListener('click',e=>{ const b=e.target.closest('[data-ptab]'); if(!b) return; const k=b.dataset.ptab; if(b.dataset.ctab) window.__pmCTab=k; else window.__pmPTab=k; const w=b.closest('.pm-distprice'); if(!w) return;
     w.querySelectorAll('[data-ptab]').forEach(x=>{ const on=x===b; x.classList.toggle('on',on); x.setAttribute('aria-selected',on); });

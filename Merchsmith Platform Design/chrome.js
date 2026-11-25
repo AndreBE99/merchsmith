@@ -8,6 +8,15 @@
 (function(){
   if(window.__msChrome) return; window.__msChrome=true;
 
+  // Store content pages use Merchsmith Page.html?p=<slug>. Some viewers (the design
+  // canvas) drop the query string when they follow a link, so remember the slug
+  // that was clicked; Merchsmith Page.html falls back to it when ?p= is missing.
+  window.addEventListener('click',function(e){
+    var a=e.target&&e.target.closest&&e.target.closest('a[href]'); if(!a) return;
+    var m=/Merchsmith(?:%20| )Page\.html\?(?:[^#]*&)?p=([^&#]+)/.exec(a.getAttribute('href')||''); if(!m) return;
+    try{ localStorage.setItem('ms-page-p',decodeURIComponent(m[1])); }catch(_){}
+  },true);
+
   const path = decodeURIComponent(location.pathname);
   const on = re => re.test(path);
   const NAVDEF = {
@@ -224,6 +233,18 @@
     if(out.pay&&(!Array.isArray(out.pay.cards)||!out.pay.cards.length||out.pay.cards.some(x=>typeof x==='string'))) out.pay.cards=d.pay.cards;
     return out;
   }
+  // Payment card logo library — managed in Platform Admin → Settings → Payment marks.
+  // Each entry {t,img,hpx}; a card with no img renders as a text chip.
+  const PAY_KEY='ms-pay-cards';
+  const PAY_EXTRA=['Maestro','Apple Pay','Google Pay','PayPal'].map(t=>({t,img:'',hpx:20}));
+  function payDefaults(){ return JSON.parse(JSON.stringify([...FOOTER_DEF.pay.cards,...PAY_EXTRA])); }
+  function payLibrary(){
+    let l=null; try{ l=JSON.parse(localStorage.getItem(PAY_KEY)||'null'); }catch(e){}
+    return Array.isArray(l)&&l.length?l:payDefaults();
+  }
+  function savePayLibrary(l){ try{ localStorage.setItem(PAY_KEY,JSON.stringify(l)); }catch(e){} }
+  // tone: '' original · 'white' mono white · 'black' mono black
+  const toneCss=t=>t==='white'?'filter:brightness(0) invert(1);':t==='black'?'filter:brightness(0);':'';
   // labels shipped by the previous footer revision: if a saved config still carries one
   // verbatim, the distributor never edited it, so the current default should win.
   const FOOTER_DEF_V1={ exit:{t:'About Mojo Promotions'} };
@@ -268,14 +289,15 @@
     };
     const accred=(c.accred||[]).filter(on);
     const accredRow=accred.length?`<div class="msf-accred">${accred.map(a=>a.img
-      ? `<${a.url?'a href="'+esc(a.url)+'" target="_blank" rel="noopener"':'span'} class="msf-acc has"><img src="${esc(a.img)}" alt="${esc([a.t,a.s].filter(Boolean).join(' '))}"${a.hpx?` style="height:${+a.hpx}px"`:''} onerror="this.parentNode.classList.remove('has');this.parentNode.innerHTML=this.parentNode.dataset.fb" data-fb="${esc(a.t)}"></${a.url?'a':'span'}>`
+      ? `<${a.url?'a href="'+esc(a.url)+'" target="_blank" rel="noopener"':'span'} class="msf-acc has"><img src="${esc(a.img)}" alt="${esc([a.t,a.s].filter(Boolean).join(' '))}"${(a.hpx||a.tone)?` style="${a.hpx?`height:${+a.hpx}px;`:''}${toneCss(a.tone)}"`:''} onerror="this.parentNode.classList.remove('has');this.parentNode.innerHTML=this.parentNode.dataset.fb" data-fb="${esc(a.t)}"></${a.url?'a':'span'}>`
       : `<span class="msf-acc"><svg class="msf-mark" viewBox="0 0 24 24" aria-hidden="true">${MARKS[a.mark]||MARKS.seal}</svg><span class="msf-acctx"><b>${esc(a.t)}</b>${a.s?`<i>${esc(a.s)}</i>`:''}</span></span>`).join('')}</div>`:'';
 
     const social=(c.social||[]).filter(on);
     const socialRow=social.length?`<div class="msf-social">${social.map(s=>
       `<a href="${esc(s.h||'#')}" aria-label="${esc(s.t)}"${s.h?' target="_blank" rel="noopener"':''}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">${SOCIAL_SVG[s.k]||''}</svg></a>`).join('')}</div>`:'';
 
-    const pay=on(c.pay)?`<div class="msf-pay">${c.pay.label?`<span class="msf-stripe">${esc(c.pay.label)}</span>`:''}${(c.pay.cards||[]).map(x=>{ const o=(typeof x==='string')?{t:x}:(x||{});
+    const pay=on(c.pay)?`<div class="msf-pay">${c.pay.label?`<span class="msf-stripe">${esc(c.pay.label)}</span>`:''}${(c.pay.cards||[]).map(x=>{ let o=(typeof x==='string')?{t:x}:(x||{});
+      const lib=payLibrary().find(p=>p.t===o.t); if(lib) o=lib;   // admin's current artwork wins
       return o.img
         ? `<img class="msf-cardimg" src="${esc(o.img)}" alt="${esc(o.t)}"${o.hpx?` style="height:${+o.hpx}px"`:''} onerror="this.outerHTML='<span class=\\'msf-card\\'>'+this.alt+'</span>'">`
         : `<span class="msf-card">${esc(o.t)}</span>`; }).join('')}</div>`:'';
@@ -311,5 +333,5 @@
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', build); else build();
   // load shared org chat (launcher + profile pane) once
   if(!document.querySelector('script[data-chat]')){ const s=document.createElement('script'); s.src='chat.js?v=2'; s.setAttribute('data-chat','1'); document.body.appendChild(s); }
-  window.MSChrome={ FOOTER_KEY, buildFooter, FOOTER_DEF, footerCfg, accFill, ACC_MARKS:['seal','leaf','globe','rosette','shield'] };
+  window.MSChrome={ FOOTER_KEY, buildFooter, FOOTER_DEF, footerCfg, accFill, PAY_KEY, payLibrary, payDefaults, savePayLibrary, toneCss, ACC_MARKS:['seal','leaf','globe','rosette','shield'] };
 })();

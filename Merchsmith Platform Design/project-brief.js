@@ -188,10 +188,12 @@
 
   function defaultsHTML(b){
     const d=b.defaults; const pf=platform();
+    // until someone sets it here, the project's Sample setting follows the customer's (or the company's) setting in Distributor Settings › Samples
+    let sampleFrom=''; if(window.MSSAMPLE&&d.sample&&!d.sample._set){ const pr=MSSAMPLE.project(); d.sample.required=pr.required; sampleFrom=pr.from==='customer'?'From Citrix’s sample setting':'From your company sample setting'; }
     const swMulti=(list,vals,attr)=>`<div class="pb-swrow">${list.map(c=>{const name=c.name||c; const hex=c.hex||PCHEX[name]||'#bbb'; const on=vals.includes(name); return `<button type="button" class="pb-sw ${on?'on':''}" data-${attr}="${esc(name)}" title="${esc(name)}"><i style="background:${hex}"></i><span>${esc(name)}</span></button>`;}).join('')}</div>`;
     const countrySel=`<select class="pb-sel" data-edit="defaults.country">${COUNTRIES.map((c,i)=>`<option value="${i}" ${d.country===i?'selected':''}>${c}</option>`).join('')}</select>`;
     const dateTile=`<div class="pb-dater"><input type="date" class="pb-date" data-edit="defaults.delivery.iso" value="${d.delivery.iso}"><div class="pb-seg" data-seg="defaults.delivery.mode"><button type="button" data-v="nofail" class="${d.delivery.mode==='nofail'?'on':''}">No-fail</button><button type="button" data-v="approx" class="${d.delivery.mode==='approx'?'on':''}">Approx.</button></div></div>`;
-    const sampleTile=`<div class="pb-sample"><div class="pb-seg" data-seg="defaults.sample.required" data-bool><button type="button" data-v="1" class="${d.sample.required?'on':''}">Required</button><button type="button" data-v="0" class="${!d.sample.required?'on':''}">Not needed</button></div><div class="pb-seg ${d.sample.required?'':'pb-dim'}" data-seg="defaults.sample.type"><button type="button" data-v="branded" class="${d.sample.type==='branded'?'on':''}">Branded</button><button type="button" data-v="unbranded" class="${d.sample.type==='unbranded'?'on':''}">Unbranded</button></div></div>`;
+    const sampleTile=`<div class="pb-sample"><div class="pb-seg" data-seg="defaults.sample.required" data-bool><button type="button" data-v="1" class="${d.sample.required?'on':''}">Required</button><button type="button" data-v="0" class="${!d.sample.required?'on':''}">Not needed</button></div><div class="pb-seg ${d.sample.required?'':'pb-dim'}" data-seg="defaults.sample.type"><button type="button" data-v="branded" class="${d.sample.type==='branded'?'on':''}">Branded</button><button type="button" data-v="unbranded" class="${d.sample.type==='unbranded'?'on':''}">Unbranded</button></div></div>${sampleFrom?`<div class="pb-samplefrom" style="font-size:11.5px;color:var(--muted);margin-top:6px">${sampleFrom}</div>`:''}`;
     const qtyTile=`<input type="number" class="pb-num" min="1" step="50" data-edit="defaults.expectedQty" value="${d.expectedQty}">`;
     const susTile = pf.sustainabilityFilter
       ? `<div class="pb-susr"><input type="range" min="0" max="10" step="1" class="pb-range" data-edit="defaults.sustainabilityMin" value="${d.sustainabilityMin}"><b id="pbSusV">${d.sustainabilityMin}+ / 10</b></div>`
@@ -312,6 +314,7 @@
     // segmented toggles (delivery mode, brand mode, sample required/type)
     root.querySelectorAll('.pb-seg[data-seg]').forEach(seg=>seg.querySelectorAll('button').forEach(btn=>btn.onclick=()=>{
       const path=seg.dataset.seg; let v=btn.dataset.v; if(seg.hasAttribute('data-bool')) v=(v==='1'); setPath(path,v);
+      if(path.indexOf('defaults.sample.')===0){ const sm=load().defaults.sample; if(path!=='defaults.sample.required'&&!sm._set&&window.MSSAMPLE) sm.required=MSSAMPLE.project().required; sm._set=true; save(); }   // the project now has its own sample setting
       seg.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===btn));
       if(path==='defaults.sample.required'||path==='defaults.brandMode') render();
     }));

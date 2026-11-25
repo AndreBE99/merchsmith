@@ -74,7 +74,7 @@
     const end=d.status==='suspended'&&d.lastLoginAt?new Date(d.lastLoginAt):new Date();
     let m=(end.getFullYear()-j.getFullYear())*12+(end.getMonth()-j.getMonth())+(end.getDate()>=j.getDate()?1:0);
     if(d.status==='past_due') m--; m=Math.max(0,m);
-    return m*(d.status==='suspended'?s.plan.base:s.total); }
+    return m*(d.status==='suspended'?s.plan.base:s.total)+((A.onboardingFee&&A.onboardingFee.amount)||0); }
   const DCOLS=[
     ['name','Distributor',d=>d.name.toLowerCase()],['contact','Main contact',d=>contactOf(d).name.toLowerCase()],
     ['country','Region',d=>d.country],['plan','Plan',d=>d.plan],['seats','Seats',d=>A.seatInfo(d).used],
@@ -112,7 +112,7 @@
         <td class="scell">${d.customers}</td>
         <td class="scell">${d.mrr}</td>
         <td class="scell" title="MRR × 12">${A.money(d.cur,A.seatInfo(d).total*12)}</td>
-        <td class="scell" title="Months billed since joining × monthly charge">${A.money(d.cur,revenue(d))}</td>
+        <td class="scell" title="Months billed since joining × monthly charge, plus the one-off onboarding fee">${A.money(d.cur,revenue(d))}</td>
         <td><span class="stbadge st-${d.status}">${STLBL[d.status]}</span></td>
         <td class="dsub">${fmtD(d.joined)}</td>
         <td class="dsub" title="${d.lastLoginAt?esc(new Date(d.lastLoginAt).toLocaleString('en-GB')):''}">${esc(d.lastActive||'—')}</td>
@@ -411,6 +411,8 @@
   /* ---------- ghost mode ---------- */
   function startGhost(id){
     const d=A.distributors.find(x=>x.id===id); if(!d) return;
+    // Nov 2026: the distributor's admin approves first (ghost-access.js); calls & emails hidden unless they allow it
+    if(window.MSGHOST){ MSGHOST.request(d,beginGhost); return; }
     let ov=document.getElementById('ghostConsent');
     if(!ov){ ov=document.createElement('div'); ov.id='ghostConsent'; ov.className='fm-scrim'; document.body.appendChild(ov); }
     ov.innerHTML=`<div class="fm-modal"><div class="fm-head"><h3>Ghost ${esc(d.name)}</h3><button class="dwr-x" data-gx>&times;</button></div>
@@ -437,7 +439,9 @@
     // not live yet → ghost lands where they are: their onboarding
     const setup=window.MSDINV&&!MSDINV.ready(d.id);
     toast('Entered ghost mode — opening '+d.name+(setup?'’s setup':'’s dashboard'));
-    window.open(setup?'Merchsmith Distributor Onboarding.html?d='+encodeURIComponent(d.id)+'&ghost=1':'Merchsmith Project - Autumn Giveaways.html','_blank');
+    // open the distributor's platform in this tab as them (the ghost bar there has Exit)
+    try{ localStorage.setItem('ms-identity','distributor'); }catch(e){}
+    setTimeout(()=>{ location.href=setup?'Merchsmith Distributor Onboarding.html?d='+encodeURIComponent(d.id)+'&ghost=1':'Merchsmith Home.html'; },600);
     document.getElementById('ghostExit').onclick=()=>{ bar.classList.remove('on'); try{localStorage.removeItem('ms-ghost');}catch(e){} toast('Exited ghost mode'); };
   }
 })();

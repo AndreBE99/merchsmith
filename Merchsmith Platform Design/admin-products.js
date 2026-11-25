@@ -558,6 +558,7 @@
           ${p.carton?`<span class="k">Carton qty</span><span class="v">${p.carton} units</span>`:''}
           ${p.ean?`<span class="k">EAN</span><span class="v">${esc(p.ean)}</span>`:''}
         </div></div>
+        ${window.MSSUSED?MSSUSED.drawerSection(p):''}
         <div class="dwr-sec" id="prodNotes">${window.MSNOTES?MSNOTES.panelHTML(p.id):''}</div>
         <div class="dwr-sec prod-curatebox ${inRange?'on':''}">
           <h4>Merchsmith Recommended range</h4>

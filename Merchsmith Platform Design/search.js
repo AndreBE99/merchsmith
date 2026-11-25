@@ -61,7 +61,7 @@ window.MSSEARCH=window.MSSEARCH||(function(){
   const onStore=()=>/Store\.html|Page\.html/i.test(decodeURIComponent(location.pathname));
 
   /* ---------- data (lazy-loaded where a page doesn't have it) ---------- */
-  const NEED=[['ORG_DATA','org-data.js?v=12'],['PROJECTS','projects-data.js'],['STORE','store-feed.js?v=2'],['MSCAT','catalogue-data.js?v=12']];
+  const NEED=[['MSPREF','project-ref.js?v=1'],['ORG_DATA','org-data.js?v=12'],['PROJECTS','projects-data.js'],['STORE','store-feed.js?v=2'],['MSCAT','catalogue-data.js?v=12']];
   const loadJS=src=>new Promise(res=>{ if(d.querySelector('script[src^="'+src.split('?')[0]+'"]')) return setTimeout(res,60); const s=d.createElement('script'); s.src=src; s.onload=s.onerror=()=>res(); d.head.appendChild(s); });
   let dataP=null;
   function ensure(){ if(dataP) return dataP; dataP=(async()=>{ let got=false; for(const [g,src] of NEED) if(!window[g]){ await loadJS(src); got=true; } if(got) IDX=null; })(); return dataP; }
@@ -115,7 +115,7 @@ window.MSSEARCH=window.MSSEARCH||(function(){
     const D=window.ORG_DATA||{};
     // projects + items
     if(!isS&&window.PROJECTS) PROJECTS.forEach(p=>{ const mine=(p.team||[]).includes(W.me), cust=p.customer||'Citrix';
-      add({type:'project',id:'pj:'+p.id,title:p.name,sub:(p.items||[]).length+' items · '+cust+(p.orderBy?' · order by '+new Date(p.orderBy).toLocaleDateString('en-GB',{day:'numeric',month:'short'}):''),href:PROJ,n:p.name,o:[cust,(p.team||[]).join(' '),p.brief||''].join(' '),mine,org:cust,status:''});
+      add({type:'project',id:'pj:'+p.id,title:p.name,sub:(window.MSPREF&&MSPREF.of(p.id)?MSPREF.of(p.id)+' · ':'')+(p.items||[]).length+' items · '+cust+(p.orderBy?' · order by '+new Date(p.orderBy).toLocaleDateString('en-GB',{day:'numeric',month:'short'}):''),href:PROJ,n:p.name,o:[cust,(p.team||[]).join(' '),p.brief||'',window.MSPREF?MSPREF.of(p.id):''].join(' '),mine,org:cust,status:''});
       (p.items||[]).forEach(it=>add({type:'item',id:'pi:'+p.id+':'+it.n,title:it.n,sub:'In '+p.name+' · '+(STL[it.st]||'Idea'),href:PROJ+'#product='+encodeURIComponent(it.n),img:imgFor(it.n,SM),n:it.n,o:[p.name,cust,STL[it.st]||''].join(' '),mine:mine||it.st==='action',status:STL[it.st]||'',org:cust,project:p.name,boost:it.st==='action'?6:0})); });
     // orders
     let O=J('ms-orders',null); if(!Array.isArray(O)) O=(window.MSOrders&&MSOrders.getOrders&&MSOrders.getOrders())||[];
@@ -124,7 +124,7 @@ window.MSSEARCH=window.MSSEARCH||(function(){
       const sum=L.slice(0,2).map(l=>(l.qty?l.qty.toLocaleString('en-GB')+' × ':'')+l.name).join(', ')+(L.length>2?' +'+(L.length-2):'');
       const mine=isC?o.placedBy===W.me:isD?amOf(o.customer||'citrix')===W.me:false;
       add({type:'order',id:'or:'+o.id,title:o.ref||o.id,sub:(isS?'':cust+' · ')+sum,href:'Merchsmith Orders.html#order='+o.id,refs:[o.ref,o.po,o.id].concat(L.map(l=>l.tracking||'')),n:[o.ref,sum].join(' '),
-        o:[o.project,o.placedBy,pc,isS?'':cust,(isC?'':L.map(l=>l.supplier).join(' ')),o.sample?'sample':'',L.map(l=>l.variant||'').join(' ')].join(' '),status:st,org:cust,project:o.project||'',supplier:L.map(l=>l.supplier).join(' '),mine,boost:/approval|placed/.test(o.status)?3:0}); });
+        o:[o.project,window.MSPREF?MSPREF.of(o.project||''):'',o.placedBy,pc,isS?'':cust,(isC?'':L.map(l=>l.supplier).join(' ')),o.sample?'sample':'',L.map(l=>l.variant||'').join(' ')].join(' '),status:st,org:cust,project:o.project||'',supplier:L.map(l=>l.supplier).join(' '),mine,boost:/approval|placed/.test(o.status)?3:0}); });
     // organisations
     if(isD||isA){ (D.customers||[]).forEach(c=>add({type:'org',id:'og:'+c.id,title:c.name,sub:'Customer · '+(c.status==='draft'?'Draft':c.status==='active'?'Active':'Invited')+(c.city?' · '+c.city:''),href:isA?'Merchsmith Admin.html#nav=users':'Merchsmith Organisations.html#org='+c.id,
         refs:[c.customerNo,c.companyNo],n:c.name,o:[c.legalName,c.domain,c.city,c.postcode,'customer'].join(' '),mine:isD&&amOf(c.id)===W.me,org:c.name,initials:c.initials||c.name}));

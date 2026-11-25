@@ -59,7 +59,7 @@
         ${p.items.some(it=>it.crit)?'':''}
       </div>
       <h3 class="pc-title" data-open="${p.id}">${esc(p.name)}</h3>
-      <div class="pc-date">Created: ${esc(p.created)}${ARCH.has(p.id)?' · <b class="pc-archd">Archived</b>':''}</div>
+      <div class="pc-date">${window.MSPREF?MSPREF.tag(p.id)+' · ':''}Created: ${esc(p.created)}${ARCH.has(p.id)?' · <b class="pc-archd">Archived</b>':''}</div>
       <div class="pc-duerow">${left(p)!=null?(d=>`<div class="pc-due ${d<=3?'r':d<=7?'a':''}"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>${d<0?'Order deadline passed':d===0?'Order today to keep your dates':'Order within <b>'+d+' day'+(d===1?'':'s')+'</b>'}<span>by ${new Date(p.orderBy).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})}</span></div>`)(left(p)):'<span></span>'}${sm&&sm.urgent?`<span class="pc-urgentchip">${esc(sm.txt)}</span>`:(sm?`<span class="pc-urgentchip" style="color:var(--green-deep);background:var(--tint-green)">${esc(sm.txt)}</span>`:'')}</div>
       <div class="pc-prog" title="${progress(p)}% through pipeline"><i style="width:${progress(p)}%"></i></div>
       <div class="pc-itemshd"><span>${p.items.length} item${p.items.length>1?'s':''}</span><span>Status</span></div>
@@ -77,7 +77,7 @@
     if(stF) list=list.filter(p=>p.items.some(i=>stF==='act'?i.st==='action':i.st===stF));
     if(who) list=list.filter(p=>p.team.includes(who));
     if(fCrit) list=list.filter(p=>p.items.some(i=>i.crit)); if(fFlag) list=list.filter(p=>p.flag); if(fSts.size) list=list.filter(p=>p.items.some(i=>fSts.has(i.st)));
-    if(q) list=list.filter(p=>p.name.toLowerCase().includes(q.toLowerCase()) || p.items.some(i=>i.n.toLowerCase().includes(q.toLowerCase())));
+    if(q) list=list.filter(p=>p.name.toLowerCase().includes(q.toLowerCase()) || (window.MSPREF&&MSPREF.matches(p.id,q)) || p.items.some(i=>i.n.toLowerCase().includes(q.toLowerCase())));
     if(sortBy==='recent') list.sort((a,b)=>b.ts-a.ts);
     else if(sortBy==='name') list.sort((a,b)=>a.name.localeCompare(b.name));
     else if(sortBy==='items') list.sort((a,b)=>b.items.length-a.items.length);

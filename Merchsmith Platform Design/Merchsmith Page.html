@@ -160,12 +160,19 @@ html.ui-polish .pcard,html.ui-polish .pcard:hover{border:0!important;box-shadow:
 <script src="logos.js"></script>
 <script src="identity.js"></script>
 <script src="sidebar.js?v=28"></script>
-<script src="site-content.js"></script>
-<script src="chrome.js?v=5"></script>
+<script src="site-content.js?v=2"></script>
+<script src="sus-score.js?v=11"></script>
+<script src="sus-rules.js?v=4"></script>
+<script src="chrome.js?v=6"></script>
 <script>
 (function(){
   const esc=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
-  const slug=(new URLSearchParams(location.search)).get('p')||'about';
+  const slug=(function(){
+    const q=(new URLSearchParams(location.search)).get('p'); if(q) return q;
+    const h=/[#&]p=([^&]+)/.exec(location.hash); if(h) return decodeURIComponent(h[1]);
+    try{ const k=localStorage.getItem('ms-page-p'); if(k) return k; }catch(e){}
+    return 'about';
+  })();
   const p=window.MSSITE?MSSITE.page(slug):null;
   const main=document.getElementById('main');
 
@@ -201,8 +208,11 @@ html.ui-polish .pcard,html.ui-polish .pcard:hover{border:0!important;box-shadow:
         `<div class="pstat"><b>${esc(s.v)}</b><span>${esc(s.l)}</span></div>`).join('')}</div>`:'';
     const cta=p.cta?`<div class="pcta"><div><h3>${esc(p.cta.h)}</h3><p>${esc(p.cta.b)}</p></div>
         <a class="btn" href="${MSSITE.url('contact')}">${esc(p.cta.t)}</a></div>`:'';
-    return hero()+`<div class="wrap">${secs}${stats}${cta}</div>`;
+    // Evermerch scoring block — the distributor switches it on for their Environmental footprint page
+    const sus=p.susLink&&window.MSSUSRULES?`<div class="sr-cta"><div><h3>How we score product sustainability</h3><p>Every product in our store carries an independent Evermerch sustainability score out of 100, worked out the same way for every product. Read exactly how it works, what counts as evidence and what happens when information is missing.</p></div><a class="btn" href="${MSSUSRULES.URL}">How products are scored</a></div>`:'';
+    return hero()+`<div class="wrap">${secs}${stats}${sus}${cta}</div>`;
   }
+  function scoring(){ return window.MSSUSRULES?MSSUSRULES.html():hero(); }
 
   function legal(){
     const cl=p.clauses||[];
@@ -255,7 +265,7 @@ html.ui-polish .pcard,html.ui-polish .pcard:hover{border:0!important;box-shadow:
     return hero()+`<div class="wrap"><div class="pcontact"><div id="cwrap">${form}</div>${detail}</div></div>`;
   }
 
-  main.innerHTML=({editorial,legal,faq,contact}[p.type]||editorial)();
+  main.innerHTML=({editorial,legal,faq,contact,scoring}[p.type]||editorial)();
 
   const cf=document.getElementById('cform');
   if(cf) cf.addEventListener('submit',e=>{ e.preventDefault();
@@ -266,14 +276,19 @@ html.ui-polish .pcard,html.ui-polish .pcard:hover{border:0!important;box-shadow:
 
   // distributor-only affordance: jump straight to this page's editor
   const role=window.MSID?MSID.current():'distributor';
-  if(role==='distributor'||role==='admin'){
+  if(p.platform){
+    // platform page: only Platform Admin edits it
+    if(role==='admin') document.getElementById('editHint').innerHTML=`<a href="Merchsmith Sustainability.html?scope=platform#tab=rulespage"><svg class="icn" viewBox="0 0 24 24" style="width:14px;height:14px"><path d="M14.5 5.5l4 4M4 20l1-4L16 5a2.1 2.1 0 0 1 3 3L8 19l-4 1z"/></svg>Edit in Platform Admin › Sustainability › Rules page</a>`;
+    else if(role==='distributor') document.getElementById('editHint').innerHTML=`<a href="Merchsmith Distributor Settings.html#tab=pages&p=environment">Published by Merchsmith for every store. Link to it from your Environmental footprint page →</a>`;
+  }
+  else if(role==='distributor'||role==='admin'){
     document.getElementById('editHint').innerHTML=
       `<a href="Merchsmith Distributor Settings.html#tab=pages&p=${encodeURIComponent(slug)}">
         <svg class="icn" viewBox="0 0 24 24" style="width:14px;height:14px"><path d="M14.5 5.5l4 4M4 20l1-4L16 5a2.1 2.1 0 0 1 3 3L8 19l-4 1z"/></svg>
         Edit this page${MSSITE.isEdited(slug)?'':' — showing default content'}</a>`;
   }
   const wm=document.getElementById('wm');
-  if(role==='admin') wm.textContent='Merchsmith';
+  if(role==='admin'&&wm) wm.textContent='Merchsmith';
 })();
 </script>
 </body>

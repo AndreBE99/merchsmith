@@ -34,7 +34,7 @@ window.MSPEOPLE=(function(){
     merchsmith:['Owner','Admin','Support','Billing']
   };
   // legacy seed labels → the current role names
-  const ROLEMAP={ 'Account Admin':'Admin', 'Studio / Designer':'Studio', 'Designer':'Studio', 'Finance User':'Finance' };
+  const ROLEMAP={ 'Account Admin':'Admin', 'Brand Admin':'Admin', 'Studio / Designer':'Studio', 'Designer':'Studio', 'Finance User':'Finance' };
   const normRole=r=>ROLEMAP[r]||r;
   const BILLABLE=ROLES.distributor;
   /* The permissions matrix — the single source for every role check in the app

@@ -38,6 +38,24 @@ body{margin:0;background:var(--paper);font-family:var(--sans);color:var(--ink);-
 .settabs::-webkit-scrollbar{display:none;}
 .settab{flex:none;white-space:nowrap;border:0;background:none;font:inherit;font-size:14.5px;font-weight:700;color:var(--ink-3);padding:11px 16px;cursor:pointer;border-bottom:2.5px solid transparent;margin-bottom:-1px;}
 .settab.active{color:var(--periwinkle-deep);border-bottom-color:var(--periwinkle-deep);}
+/* Store tabs in two labelled groups: the group name sits ABOVE its tabs with a rule spanning them, so it reads as a heading, not a tab */
+.storetabs,.settings-grouped{gap:28px;align-items:flex-end;}
+.smp-row{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:14px 0;border-top:1px solid var(--paper-2);border-bottom:1px solid var(--paper-2);margin:6px 0 18px;}
+.smp-row b{display:block;font-size:14px;} .smp-row span{font-size:12.5px;color:var(--muted);}
+.smp-seg{display:inline-flex;border:1.5px solid var(--line-soft);border-radius:10px;overflow:hidden;background:#fff;}
+.smp-seg button{font:inherit;font-size:13px;font-weight:700;border:0;background:#fff;color:var(--ink-3);padding:9px 16px;cursor:pointer;} .smp-seg button+button{border-left:1.5px solid var(--line-soft);} .smp-seg button.on{background:var(--periwinkle-deep);color:#fff;}
+.smp-h{font-size:12px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--ink-3);margin:0 0 8px;}
+.smp-list{display:flex;flex-direction:column;}
+.smp-cust{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--paper-2);} .smp-cust b{font-size:14px;font-weight:600;}
+.smp-cust select{font:inherit;font-size:13.5px;border:1.5px solid var(--line-soft);border-radius:10px;padding:8px 11px;background:#fff;min-width:230px;}
+.smp-ok{font-size:12.5px;font-weight:700;color:var(--green-deep,#1d7c4d);margin:12px 0 0;}
+#panel-bank .fi-tabs{display:none;}
+.teamframe{width:100%;height:calc(100vh - 250px);min-height:520px;border:0;border-radius:16px;background:#fff;margin-top:22px;display:block;}
+.setgroup{flex:none;display:flex;flex-direction:column;}
+.setgroup .setgrp{display:flex;align-items:center;gap:10px;font-size:10px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);padding:0 16px 2px;}
+.setgroup .setgrp::after{content:"";flex:1;height:1px;background:var(--line-soft);min-width:20px;}
+.setgroup-tabs{display:flex;gap:4px;}
+a.settab{text-decoration:none;display:inline-block;}
 .subgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin:4px 0 16px;}
 .subfig{background:var(--paper);border-radius:13px;padding:15px 17px;}
 .subfig b{display:block;font-family:var(--serif);font-weight:500;font-size:30px;line-height:1;letter-spacing:-.02em;}
@@ -100,6 +118,20 @@ body{margin:0;background:var(--paper);font-family:var(--sans);color:var(--ink);-
 .accrow2 .w-t{flex:1;}
 .accthumb{width:78px;height:38px;border-radius:7px;background:var(--paper);border:1px dashed var(--line);display:grid;place-items:center;font-size:8.5px;font-weight:800;color:var(--muted);text-align:center;overflow:hidden;flex:none;padding:3px;}
 .accthumb img{max-width:100%;max-height:100%;object-fit:contain;}
+.accthumb.dark{background:var(--ink,#1f2237);border-style:solid;border-color:var(--ink,#1f2237);}
+.accrow2 .w-tone{flex:none;width:112px;font:inherit;font-size:12.5px;border:1.5px solid var(--line-soft);border-radius:8px;padding:6px 7px;background:#fff;color:var(--ink);cursor:pointer;}
+.crop-scrim{position:fixed;inset:0;background:rgba(20,22,40,.45);z-index:1000;display:grid;place-items:center;padding:16px;}
+.crop-box{background:#fff;border-radius:16px;padding:18px 20px;width:min(560px,100%);box-shadow:0 20px 60px rgba(0,0,0,.25);}
+.crop-h{display:flex;align-items:baseline;gap:10px;margin-bottom:12px;}
+.crop-h b{font-size:15px;} .crop-h span{font-size:12.5px;color:var(--muted);}
+.crop-stage{width:max-content;max-width:100%;margin:0 auto;padding:9px;overflow:hidden;border-radius:10px;background:var(--paper,#f6f5f1);user-select:none;touch-action:none;}
+.crop-wrap{position:relative;background:repeating-conic-gradient(#e6e6e6 0 25%,#fff 0 50%) 0 0/16px 16px;}
+.crop-wrap img{display:block;max-width:100%;max-height:340px;}
+.crop-sel{position:absolute;outline:2px solid var(--periwinkle-deep,#5860A6);box-shadow:0 0 0 9999px rgba(20,22,40,.45);cursor:move;}
+.crop-sel i{position:absolute;width:12px;height:12px;background:#fff;border:2px solid var(--periwinkle-deep,#5860A6);border-radius:3px;}
+.crop-sel i[data-h=nw]{left:-7px;top:-7px;cursor:nwse-resize;} .crop-sel i[data-h=ne]{right:-7px;top:-7px;cursor:nesw-resize;}
+.crop-sel i[data-h=sw]{left:-7px;bottom:-7px;cursor:nesw-resize;} .crop-sel i[data-h=se]{right:-7px;bottom:-7px;cursor:nwse-resize;}
+.crop-f{display:flex;gap:8px;margin-top:14px;}
 .upl{font:inherit;font-size:12px;font-weight:700;color:var(--periwinkle-deep);background:none;border:1.5px solid var(--line-soft);border-radius:8px;padding:6px 11px;cursor:pointer;flex:none;}
 .upl:hover{border-color:var(--periwinkle-deep);}
 .cardchk{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;color:var(--ink-2);margin-right:14px;}
@@ -279,24 +311,40 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;back
 
 <main class="main">
   <h1 class="ptitle" id="setTitle">Settings</h1>
-  <div class="settabs">
+  <!-- Settings tabs: same groups, order and names as the left menu's Settings panel (sidebar.js) -->
+  <div class="settabs settings-grouped">
+    <div class="setgroup"><span class="setgrp">Organisation</span><div class="setgroup-tabs">
     <button class="settab" data-panel="orgprofile">Organisation profile</button>
-    <button class="settab active" data-panel="leadtimes">Lead times</button>
-    <button class="settab" data-panel="footer">Footer</button><button class="settab" data-panel="pages">Pages</button>
-    <button class="settab" data-panel="branding">Branding</button>
     <button class="settab" data-panel="domain">Domain</button>
-    <button class="settab" data-panel="warndrafts">Warning drafts</button>
-    <button class="settab" data-panel="saleslit">Sales literature</button>
-    <button class="settab" data-panel="poterms">Purchasing terms</button>
-    <button class="settab" data-panel="custdefaults">Customer defaults</button>
     <button class="settab" data-panel="subscription">Subscription</button>
+    <button class="settab" data-panel="bank">Bank details</button>
+    <button class="settab" data-panel="team">Your team</button>
+    </div></div>
+    <div class="setgroup"><span class="setgrp">Operations</span><div class="setgroup-tabs">
+    <button class="settab active" data-panel="leadtimes">Lead times</button>
+    <button class="settab" data-panel="samples">Samples</button>
+    <button class="settab" data-panel="custdefaults">Customer defaults</button>
+    <button class="settab" data-panel="poterms">Purchasing terms</button>
+    <button class="settab" data-panel="saleslit">Sales literature</button>
+    <button class="settab" data-panel="warndrafts">Warning drafts</button>
+    </div></div>
   </div>
+  <!-- Store tabs: same groups, order and names as the left menu's Store panel (sidebar.js) -->
   <div class="settabs storetabs" style="display:none">
-    <button class="settab" data-panel="storehome">Homepage</button>
+    <div class="setgroup"><span class="setgrp">Manage</span><div class="setgroup-tabs">
+    <button class="settab" data-panel="storerange">Product range</button>
     <button class="settab" data-panel="markup">Markup &amp; pricing</button>
     <button class="settab" data-panel="discounts">Discounts</button>
-    <button class="settab" data-panel="appearance">Store appearance</button>
     <button class="settab" data-panel="searchins">Search insights</button>
+    </div></div>
+    <div class="setgroup"><span class="setgrp">Storefront</span><div class="setgroup-tabs">
+    <button class="settab" data-panel="appearance">Appearance</button>
+    <button class="settab" data-panel="storehome">Homepage</button>
+    <button class="settab" data-panel="pages">Pages</button>
+    <button class="settab" data-panel="footer">Footer</button>
+    <button class="settab" data-panel="branding">Branding</button>
+    <button class="settab" data-panel="bar">Announcement bar</button>
+    </div></div>
   </div>
 
   <div class="panel" id="panel-leadtimes">
@@ -422,6 +470,14 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;back
 
   <div class="panel" id="panel-markup" hidden><div id="markupMount"></div></div>
 
+  <div class="panel" id="panel-bank" hidden><div id="bankMount" style="margin-top:22px"></div></div>
+
+  <div class="panel" id="panel-team" hidden></div>
+
+  <div class="panel" id="panel-samples" hidden><div id="samplesMount" style="margin-top:22px"></div></div>
+
+  <div class="panel" id="panel-bar" hidden><div id="barMount" style="margin-top:22px"></div></div>
+
   <div class="panel" id="panel-discounts" hidden><div id="discountsMount"></div><div id="promoMount"></div></div>
 
   <div class="panel" id="panel-billing" hidden><div id="billingMount"></div></div>
@@ -455,25 +511,30 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;back
 </svg>
 <script src="names.js?v=2"></script>
 <script src="address.js?v=1"></script>
-<script src="admin-data.js?v=8"></script>
+<script src="admin-data.js?v=10"></script>
 <script src="store-domain.js?v=3"></script>
 <script src="bacs-deadline.js?v=2"></script>
 <script src="po-lines.js?v=1"></script>
 <script src="two-supplier.js"></script>
 <script src="payments.js?v=3"></script>
-<script src="finance-tables.js?v=5"></script>
+<script src="project-ref.js?v=1"></script>
+<script src="finance-tables.js?v=6"></script>
 <script src="finance-invoices.js?v=5"></script>
 <script src="store-appearance.js?v=4"></script>
-<script src="billing.js?v=3"></script>
+<script src="subinv-doc.js?v=2"></script>
+<script src="billing.js?v=7"></script>
 <script src="markup.js?v=1"></script>
 <script src="discounts.js?v=2"></script>
 <script src="org-data.js?v=8"></script>
+<script src="sample-policy.js?v=1"></script>
 <script src="promo-codes.js?v=2"></script>
 <script src="store-structure.js"></script>
 <script src="lead-times.js?v=3"></script>
 <script src="store-feed.js"></script>
 <script src="ms-data.js"></script>
 <script src="catalogue-data.js"></script>
+<script src="sus-data.js?v=3"></script>
+<script src="sus-score.js?v=11"></script>
 <script src="product-notes.js?v=4"></script>
 <script src="dist-storerange.js?v=27"></script>
 <script src="ms-brands.js?v=2"></script>
@@ -489,8 +550,8 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;back
 <script src="people.js?v=19"></script>
 <script src="org-profile.js?v=14"></script>
 <script src="sidebar.js?v=28"></script>
-<script src="site-content.js"></script>
-<script src="chrome.js?v=5"></script>
+<script src="site-content.js?v=2"></script>
+<script src="chrome.js?v=6"></script>
 <script>
 const ML=window.MSLead;
 const toast=(()=>{ const el=document.getElementById('toast'); let t; return ()=>{ el.classList.add('show'); clearTimeout(t); t=setTimeout(()=>el.classList.remove('show'),1400); }; })();
@@ -500,24 +561,41 @@ document.getElementById('gLess').onclick=()=>{ ML.setGlobalLieu(Math.max(0,ML.gl
 document.getElementById('gMore').onclick=()=>{ ML.setGlobalLieu(ML.globalLieu()+1); render(); toast(); };
 render();
 
+/* embedded page: kept invisible until it has finished drawing (no flash of its own header while it loads) */
+function msRevealFrame(fr,ready){ let done=false; const show=()=>{ if(done) return; done=true; fr.style.opacity='1'; };
+  const check=()=>{ try{ const d=fr.contentDocument; if(d&&d.documentElement.classList.contains('embed')&&d.querySelector(ready)&&d.readyState==='complete') return setTimeout(show,60); }catch(e){ return; } if(!done) setTimeout(check,50); };
+  fr.addEventListener('load',()=>{ check(); setTimeout(show,700); }); setTimeout(show,4000); }
+/* ---- Samples: is a sample a compulsory step in the project workflow? (sample-policy.js) ---- */
+function renderSamples(){ const el=document.getElementById('samplesMount'); if(!el||!window.MSSAMPLE) return; const S=window.MSSAMPLE;
+  const e=v=>String(v==null?'':v).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const L={required:'Required',notneeded:'Not needed'}, co=S.company(), C=((window.ORG_DATA||{}).customers||[]);
+  el.innerHTML=`<div class="card"><div class="card-h"><h2>Samples</h2><span class="tag">Project workflow</span></div>
+    <p class="lede">Choose whether every product needs a <b>sample approved</b> before it can move to Ready to order. New projects start from this, each project’s brief can change it, and each product can still be changed on its Sample stage.</p>
+    <div class="smp-row"><div><b>Company default</b><span>Used for every customer unless you set something different below.</span></div>
+      <div class="smp-seg" data-smpco>${['required','notneeded'].map(v=>`<button type="button" data-v="${v}" class="${co===v?'on':''}">${L[v]}</button>`).join('')}</div></div>
+    <h3 class="smp-h">Customer overrides</h3>
+    <div class="smp-list">${C.map(c=>{ const o=S.override(c.id); return `<div class="smp-cust"><b>${e(c.name)}</b><select data-smpcust="${e(c.id)}"><option value=""${o?'':' selected'}>Company default (${L[co]})</option><option value="required"${o==='required'?' selected':''}>Required</option><option value="notneeded"${o==='notneeded'?' selected':''}>Not needed</option></select></div>`; }).join('')||'<p class="lede">No customers yet.</p>'}</div>
+    <p class="smp-ok" data-smpok hidden>Saved</p></div>`;
+  const ok=()=>{ const t=document.querySelector('#samplesMount [data-smpok]'); if(!t) return; t.hidden=false; clearTimeout(renderSamples._t); renderSamples._t=setTimeout(()=>{ const n=document.querySelector('#samplesMount [data-smpok]'); if(n) n.hidden=true; },1600); };
+  el.querySelectorAll('[data-smpco] button').forEach(b=>b.onclick=()=>{ S.setCompany(b.dataset.v); renderSamples(); ok(); });
+  el.querySelectorAll('[data-smpcust]').forEach(sel=>sel.onchange=()=>{ S.setOverride(sel.dataset.smpcust,sel.value); ok(); }); }
 /* ---- tabs ---- */
 function showTab(name){ const b=document.querySelector('.settab[data-panel="'+name+'"]');
   document.querySelectorAll('.settab').forEach(x=>x.classList.toggle('active',x===b));
   document.querySelectorAll('.panel').forEach(p=>p.hidden = p.id!=='panel-'+name);
   // store-range / store-settings have no in-page tab — they live in the sidebar; hide the tab bar when showing them
   // Store settings has its own sub-tabs (Homepage, Markup & pricing, Discounts, Store appearance)
-  const STORE_TABS=['storehome','markup','discounts','appearance','searchins'], inStore=STORE_TABS.includes(name);
-  const sidebarOnly = (name==='storerange'||name==='billing'||inStore);
+  const STORE_TABS=['storerange','markup','discounts','searchins','appearance','storehome','pages','footer','branding','bar'], inStore=STORE_TABS.includes(name);
+  const sidebarOnly = (name==='billing'||inStore);
   const tabbar=document.querySelector('.settabs:not(.storetabs)'); if(tabbar) tabbar.style.display = sidebarOnly?'none':'';
   const stbar=document.querySelector('.storetabs'); if(stbar) stbar.style.display = inStore&&window.MS_SCOPE!=='platform'?'':'none';
   const ttl=document.getElementById('setTitle');
   const PLAT=window.MS_SCOPE==='platform';
   const CRUMB=PLAT
     ? { storehome:['Default store','Store settings'], footer:['Default store','Footer'] }
-    : { storerange:['Store','Product range'], storehome:['Store','Store settings','Homepage'], markup:['Store','Store settings','Markup & pricing'], discounts:['Store','Store settings','Discounts'], appearance:['Store','Store settings','Store appearance'], billing:['Finance','Billing & payments'] };
+    : { storerange:['Store','Manage','Product range'], markup:['Store','Manage','Markup & pricing'], discounts:['Store','Manage','Discounts'], searchins:['Store','Manage','Search insights'], appearance:['Store','Storefront','Appearance'], storehome:['Store','Storefront','Homepage'], pages:['Store','Storefront','Pages'], footer:['Store','Storefront','Footer'], branding:['Store','Storefront','Branding'], bar:['Store','Storefront','Announcement bar'], orgprofile:['Settings','Organisation','Organisation profile'], domain:['Settings','Organisation','Domain'], subscription:['Settings','Organisation','Subscription'], bank:['Settings','Organisation','Bank details'], team:['Settings','Organisation','Your team'], leadtimes:['Settings','Operations','Lead times'], samples:['Settings','Operations','Samples'], custdefaults:['Settings','Operations','Customer defaults'], poterms:['Settings','Operations','Purchasing terms'], saleslit:['Settings','Operations','Sales literature'], warndrafts:['Settings','Operations','Warning drafts'], billing:['Finance','Billing & payments'] };
   if(PLAT){ if(tabbar) tabbar.style.display='none';
     if(ttl) ttl.textContent = name==='footer'?'Default store footer':'Default store settings'; }
-  else if(name==='storerange'){ if(ttl)ttl.textContent='Product range'; }
   else if(inStore){ if(ttl)ttl.textContent='Store settings'; }
   else if(name==='billing'){ if(ttl)ttl.textContent='Billing & payments'; }
   else if(!PLAT){ if(ttl)ttl.textContent='Settings'; }
@@ -535,6 +613,12 @@ function showTab(name){ const b=document.querySelector('.settab[data-panel="'+na
   if(name==='saleslit' && window.MSSALESLIT) MSSALESLIT.settings(document.getElementById('salesLitMount'));
   if(name==='custdefaults' && window.MSCUSTDEF) MSCUSTDEF.settings(document.getElementById('custDefMount'));
   if(name==='appearance' && window.MSAPPEAR) MSAPPEAR.mount(document.getElementById('appearanceMount'));
+  // Bank details: the Finance page's Bank details section (finance-invoices.js), shown here without Finance's own sub-tabs
+  if(name==='bank' && window.MSFIN && window.ADMIN){ const me=ADMIN.distributors.find(d=>d.id==='acme')||ADMIN.distributors[0]; MSFIN.panel(document.getElementById('bankMount'),me,'bank'); }
+  // Your team: the Team page, embedded without its header and menu (Merchsmith Team.html?embed=1)
+  if(name==='team'){ const el=document.getElementById('panel-team'); if(el&&!el.querySelector('iframe')){ el.innerHTML='<iframe class="teamframe" src="Merchsmith Team.html?embed=1" title="Your team" style="opacity:0;transition:opacity .12s"></iframe>'; msRevealFrame(el.querySelector('iframe'),'#teams .teamblock'); } }
+  if(name==='samples') renderSamples();
+  if(name==='bar'){ const el=document.getElementById('barMount'); if(el&&!el.dataset.on){ const go=()=>{ if(window.MSNOTIF&&MSNOTIF.mount){ el.dataset.on=1; MSNOTIF.mount(el,{only:'bar'}); } else setTimeout(go,120); }; go(); } }
   if(name==='markup' && window.MSMARKUP) MSMARKUP.panel(document.getElementById('markupMount'));
   if(name==='billing' && window.ADMIN){ const me=ADMIN.distributors.find(d=>d.id==='acme')||ADMIN.distributors[0]; if(window.MSFIN) MSFIN.panel(document.getElementById('billingMount'),me); else if(window.MSBILL) MSBILL.panel(document.getElementById('billingMount'),me); }
   if(name==='domain' && window.MSDOMAIN && window.ADMIN){ const me=ADMIN.distributors.find(d=>d.id==='acme')||ADMIN.distributors[0]; MSDOMAIN.distributorPanel(document.getElementById('domainMount'),me); } }
@@ -542,7 +626,7 @@ document.querySelectorAll('.settab[data-panel]').forEach(b=>b.onclick=()=>{ show
 // deep-link: open the tab/panel named in #tab=… (e.g. from the sidebar "Store range" — which has no in-page tab button)
 (function(){ const m=(location.hash.match(/tab=([a-z]+)/i)||[])[1];
   if(window.MS_SCOPE==='platform'){ showTab(m==='footer'?'footer':'storehome'); return; }
-  if(m && document.getElementById('panel-'+m)) showTab(m); })();
+  if(m && document.getElementById('panel-'+m)) showTab(m); else if(!m) showTab('orgprofile'); })();
 (function(){ let k=(location.hash.split('&')[0]||''); window.addEventListener('hashchange',()=>{
     const n=(location.hash.split('&')[0]||''); if(n!==k){ k=n; window.scrollTo(0,0); } }); })();
 window.addEventListener('hashchange',()=>{ const m=(location.hash.match(/tab=([a-z]+)/i)||[])[1];
@@ -618,16 +702,15 @@ function renderFooter(){
   </div>
 
   <div class="fgrp">
-    <div class="fgrp-h"><h3>Accreditations</h3><span class="hint">Pick an emblem and name it — or upload the real logo, which replaces the emblem</span></div>
+    <div class="fgrp-h"><h3>Accreditations</h3><span class="hint">Name it, upload the logo, then crop it and choose its colour</span></div>
     ${(c.accred||[]).map((a,i)=>`<div class="accrow2" data-path="accred.${i}">
       <button class="ftog ${a.on!==false?'on':''}" data-tog data-path="accred.${i}" data-k="on"></button>
-      <span class="accthumb">${a.img?`<img src="${fesc(a.img)}" alt="">`:'No logo'}</span>
-      <select class="w-mark" data-path="accred.${i}" data-k="mark" title="Emblem">${(window.MSChrome&&MSChrome.ACC_MARKS||['seal']).map(m=>`<option value="${m}" ${a.mark===m?'selected':''}>${m}</option>`).join('')}</select>
-      <input type="text" class="w-q" data-path="accred.${i}" data-k="t" value="${fesc(a.t)}" placeholder="Certified">
+      <span class="accthumb${a.tone==='white'?' dark':''}">${a.img?`<img src="${fesc(a.img)}" alt="" style="${window.MSChrome&&MSChrome.toneCss?MSChrome.toneCss(a.tone):''}">`:'No logo'}</span>
+      <select class="w-tone" data-path="accred.${i}" data-k="tone" title="Logo colour">${[['','Original'],['white','Mono white'],['black','Mono black']].map(([v,l])=>`<option value="${v}" ${(a.tone||'')===v?'selected':''}>${l}</option>`).join('')}</select>
       <input type="text" class="w-t" data-path="accred.${i}" data-k="s" value="${fesc(a.s)}" placeholder="Accreditation name">
       <input type="url" class="w-u" data-path="accred.${i}" data-k="url" value="${fesc(a.url||'')}" placeholder="https:// link to their website" title="Link when the logo is clicked (footer and documents)" style="min-width:180px">
       <button class="upl" data-upl="${i}">${a.img?'Replace':'Upload'}</button>
-      ${a.img?`<button class="upl" data-clr="${i}">Clear</button>`:''}
+      ${a.img?`<button class="upl" data-crop="${i}">Crop</button><button class="upl" data-clr="${i}">Clear</button>`:''}
       <button class="xbtn" data-delacc="${i}">×</button></div>`).join('')}
     <div style="margin-top:10px"><button class="btn ghost" style="padding:6px 12px;font-size:12.5px" id="fAddAcc">+ Add accreditation</button></div>
     <input type="file" id="accFile" accept="image/*" hidden>
@@ -679,24 +762,69 @@ function renderFooter(){
   E.querySelectorAll('[data-upl]').forEach(b=>b.onclick=()=>{ upTarget=+b.dataset.upl; file.value=''; file.click(); });
   E.querySelectorAll('[data-clr]').forEach(b=>b.onclick=()=>{ readFooterDOM(); FCFG.accred[+b.dataset.clr].img=''; renderFooter(); });
   if(file) file.onchange=()=>{ const f=file.files&&file.files[0]; if(!f||upTarget==null) return;
-    const rd=new FileReader(); rd.onload=()=>{ readFooterDOM(); FCFG.accred[upTarget].img=rd.result; renderFooter(); }; rd.readAsDataURL(f); };
+    const t=upTarget; const rd=new FileReader(); rd.onload=()=>{ readFooterDOM(); FCFG.accred[t].img=rd.result; renderFooter(); openCrop(t); }; rd.readAsDataURL(f); };
+  E.querySelectorAll('[data-crop]').forEach(b=>b.onclick=()=>{ readFooterDOM(); openCrop(+b.dataset.crop); });
+  // colour choice previews straight away on the thumbnail
+  E.querySelectorAll('.w-tone').forEach(s=>s.onchange=()=>{ readFooterDOM(); renderFooter(); });
 
   // toggles
   E.querySelectorAll('[data-tog]').forEach(b=>b.onclick=()=>{ b.classList.toggle('on'); readFooterDOM(); });
+}
+/* accreditation crop — drag the box to move it, drag a corner to resize, Apply writes the
+   cropped area back as the logo (PNG, so transparency is kept). */
+function openCrop(i){
+  const a=FCFG.accred[i]; if(!a||!a.img) return;
+  const M=document.createElement('div'); M.className='crop-scrim';
+  M.innerHTML=`<div class="crop-box" role="dialog" aria-label="Crop logo">
+    <div class="crop-h"><b>Crop logo</b><span>${fesc(a.s||a.t||'Accreditation')}</span></div>
+    <div class="crop-stage"><div class="crop-wrap"><img alt=""><div class="crop-sel"><i data-h="nw"></i><i data-h="ne"></i><i data-h="sw"></i><i data-h="se"></i></div></div></div>
+    <div class="crop-f"><button class="btn ghost" data-c="reset">Whole image</button><span style="flex:1"></span>
+      <button class="btn ghost" data-c="cancel">Cancel</button><button class="btn" data-c="apply">Apply crop</button></div></div>`;
+  document.body.appendChild(M);
+  const img=M.querySelector('img'), sel=M.querySelector('.crop-sel'), stage=M.querySelector('.crop-stage');
+  let r={x:0,y:0,w:1,h:1};                         // selection as fractions of the image
+  const draw=()=>{ sel.style.left=r.x*100+'%'; sel.style.top=r.y*100+'%'; sel.style.width=r.w*100+'%'; sel.style.height=r.h*100+'%'; };
+  img.onload=draw; img.src=a.img; draw();
+  let drag=null;
+  sel.addEventListener('pointerdown',e=>{ e.preventDefault(); const b=img.getBoundingClientRect();
+    drag={h:e.target.dataset.h||'move',sx:e.clientX,sy:e.clientY,r:{...r},W:b.width,H:b.height}; sel.setPointerCapture(e.pointerId); });
+  sel.addEventListener('pointermove',e=>{ if(!drag) return;
+    const dx=(e.clientX-drag.sx)/drag.W, dy=(e.clientY-drag.sy)/drag.H, o=drag.r, m=0.04, cl=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
+    let {x,y,w,h}=o;
+    if(drag.h==='move'){ x=cl(o.x+dx,0,1-o.w); y=cl(o.y+dy,0,1-o.h); }
+    else{
+      if(drag.h.includes('w')){ x=cl(o.x+dx,0,o.x+o.w-m); w=o.x+o.w-x; }
+      if(drag.h.includes('e')){ w=cl(o.w+dx,m,1-o.x); }
+      if(drag.h.includes('n')){ y=cl(o.y+dy,0,o.y+o.h-m); h=o.y+o.h-y; }
+      if(drag.h.includes('s')){ h=cl(o.h+dy,m,1-o.y); }
+    }
+    r={x,y,w,h}; draw(); });
+  sel.addEventListener('pointerup',()=>{ drag=null; });
+  const close=()=>M.remove();
+  M.addEventListener('click',e=>{ const c=e.target.dataset&&e.target.dataset.c;
+    if(e.target===M||c==='cancel') return close();
+    if(c==='reset'){ r={x:0,y:0,w:1,h:1}; draw(); return; }
+    if(c==='apply'){
+      const nw=img.naturalWidth, nh=img.naturalHeight;
+      const sx=Math.round(r.x*nw), sy=Math.round(r.y*nh), sw=Math.max(1,Math.round(r.w*nw)), sh=Math.max(1,Math.round(r.h*nh));
+      const cv=document.createElement('canvas'); cv.width=sw; cv.height=sh;
+      cv.getContext('2d').drawImage(img,sx,sy,sw,sh,0,0,sw,sh);
+      try{ FCFG.accred[i].img=cv.toDataURL('image/png'); }catch(err){ alert('This image can’t be cropped here — upload it again and crop it then.'); return; }
+      close(); renderFooter();
+    } });
 }
 /* Payment cards are objects {t,img,hpx} when we ship artwork for them and plain strings
    otherwise. The editor works in names, so these convert both ways — mapping a ticked name
    back to its default object is what keeps the logo files attached on save. */
 const payName=x=>(typeof x==='string')?x:((x&&x.t)||'');
 const payNames=c=>((c&&c.pay&&c.pay.cards)||[]).map(payName).filter(Boolean);
+// the card list and its logos come from Platform Admin → Settings → Payment marks
+const payLib=()=>(window.MSChrome&&MSChrome.payLibrary)?MSChrome.payLibrary():((FDEF.pay&&FDEF.pay.cards)||[]);
 function cardChoices(){
-  const def=(((window.MSChrome&&MSChrome.FOOTER_DEF)||FDEF).pay.cards||[]).map(payName);
-  const extra=['Maestro','Apple Pay','Google Pay','PayPal'];   // no artwork — render as text chips
-  return [...new Set([...def,...extra,...payNames(FCFG)])].filter(Boolean);
+  return [...new Set([...payLib().map(payName),...payNames(FCFG)])].filter(Boolean);
 }
 function cardFor(name){
-  const def=(((window.MSChrome&&MSChrome.FOOTER_DEF)||FDEF).pay.cards||[]);
-  return def.find(d=>payName(d)===name) || name;               // object if we have one, else the name
+  return payLib().find(d=>payName(d)===name) || name;          // object if we have one, else the name
 }
 
 // resolve a dotted path like 'cols.1.links' against FCFG
@@ -746,6 +874,12 @@ renderFooter();
   function list(){
     L.innerHTML=MSSITE.PAGES.map(pg=>{
       const ed=MSSITE.isEdited(pg.slug);
+      if(pg.platform) return `<div class="pgrow">
+        <div style="flex:1;min-width:0"><b>${e2(pg.title)}</b> <span class="slug">?p=${e2(pg.slug)}</span></div>
+        <span class="pgtype">Evermerch</span>
+        <span class="pgstate def" title="Written and updated by Merchsmith for every store">Managed by Merchsmith</span>
+        <a class="btn ghost" style="padding:6px 12px;font-size:12.5px" href="${MSSITE.url(pg.slug)}">View</a>
+      </div>`;
       return `<div class="pgrow">
         <div style="flex:1;min-width:0"><b>${e2(pg.title)}</b> <span class="slug">?p=${e2(pg.slug)}</span></div>
         <span class="pgtype">${e2(pg.type)}</span>
@@ -776,6 +910,8 @@ renderFooter();
           <input type="text" class="w-h" data-f="stats.${i}.l" value="${e2(st.l)}" placeholder="Label">
           <button class="xbtn" data-delstat="${i}">×</button></div>`).join('')}
         <div style="margin-top:10px"><button class="btn ghost" style="padding:6px 12px;font-size:12.5px" id="pgAddStat">+ Add stat</button></div></div>
+        ${cur==='environment'?`<div class="pgsec"><div class="pgsec-h"><span>Evermerch scoring</span></div>
+          <label class="cardchk" style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" data-susl ${P.susLink?'checked':''}><span>Show “How we score product sustainability” on this page, linking to Merchsmith’s <a href="Merchsmith Page.html?p=evermerch-scoring" target="_blank" rel="noopener">How products are scored</a> page. That page is kept up to date by Merchsmith and can’t be edited here.</span></label></div>`:''}
         <div class="pgsec"><div class="pgsec-h"><span>Closing call to action</span></div>
         ${f('Heading','cta.h',(P.cta||{}).h,'Work with us')}
         ${f('Body','cta.b',(P.cta||{}).b,'One line')}
@@ -838,6 +974,7 @@ renderFooter();
   function read(){
     ED.querySelectorAll('[data-f]').forEach(el=>put(el.dataset.f,el.value));
     ED.querySelectorAll('[data-simg]').forEach(cb=>{ if(P.sections&&P.sections[+cb.dataset.simg]) P.sections[+cb.dataset.simg].img=cb.checked; });
+    const sl=ED.querySelector('[data-susl]'); if(sl) P.susLink=sl.checked;
   }
 
   function open(slug){
@@ -857,7 +994,7 @@ renderFooter();
   list();
   // deep link from a page's "Edit this page" link
   const dp=(location.hash.match(/[#&]p=([^&]+)/)||[])[1];
-  if(dp && MSSITE.PAGES.some(x=>x.slug===decodeURIComponent(dp))) open(decodeURIComponent(dp));
+  if(dp && MSSITE.PAGES.some(x=>x.slug===decodeURIComponent(dp)&&!x.platform)) open(decodeURIComponent(dp));
 })();
 
 /* ---- branding: colourway sets + logos ---- */
@@ -1052,7 +1189,7 @@ function renderSubscription(){
     <div class="seatbar big ${s.extra?'over':''}"><i style="width:${pct}%"></i></div>
     <p class="subline">${s.extra
       ? `<b>${s.used} of ${s.included} included seats used</b>, ${s.extra} extra at ${s.rateTxt} per seat — <b>${s.overageTxt}</b> added to your ${s.baseTxt} base this month.`
-      : `<b>${s.used} of ${s.included} included seats used.</b> You can add ${s.included-s.used} more at no extra cost; after that each seat is ${s.rateTxt} a month.`}</p>`;
+      : `<b>${s.used} of ${s.included} included seats used.</b> You can add ${s.included-s.used} more at no extra cost; after that each seat is ${s.rateTxt} a month.`}</p>${A.onboardingFee&&me.joined?`<p class="subline">One-off onboarding fee of ${A.onboardingFee.txt}${window.MSBILL&&!MSBILL.vatOf(me).on?'':' + VAT'} paid when you signed up on ${new Date(me.joined).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})} (non-refundable).</p>`:''}${window.MSBILL?(()=>{ const I=MSBILL.invoices(me), L=I.find(x=>!x.onboarding), O=I.find(x=>x.onboarding); return (L||O)?`<p class="subline subinv">${L?`Latest invoice ${MSBILL.invLink(me,L)}`:''}${O?`${L?' · ':''}Onboarding fee invoice ${MSBILL.invLink(me,O)}`:''}${L?` · <a href="#tab=billing&sub=plan" data-subbill>All invoices ›</a>`:''}</p>`:''; })():''}`;
   const roles=document.getElementById('subRoles');
   if(roles) roles.innerHTML=`<div class="rolecols">
     <div><h4 class="rolh bill">Billable — counts as a seat</h4><ul class="rolelist">${(A.seatRoles||[]).map(r=>`<li>${r}</li>`).join('')}</ul></div>
@@ -1087,6 +1224,7 @@ if((location.hash.match(/tab=([a-z]+)/i)||[])[1]==='subscription') renderSubscri
 <script src="sales-lit.js?v=1"></script>
 <script src="po-terms.js?v=2"></script>
 <script src="customer-defaults.js?v=2"></script>
+<script src="notifications.js?v=15"></script>
 <script>(function(){ const p=document.getElementById('panel-custdefaults'); if(p&&!p.hidden&&window.MSCUSTDEF) MSCUSTDEF.settings(document.getElementById('custDefMount')); })();</script>
 <script>(function(){ const p=document.getElementById('panel-saleslit'); if(p&&!p.hidden&&window.MSSALESLIT) MSSALESLIT.settings(document.getElementById('salesLitMount')); })();</script>
 <script>(function(){ const go=()=>{ const el=document.getElementById('splitDefMount'); if(el&&window.MSSPLIT&&MSSPLIT.defaultsPanel) MSSPLIT.defaultsPanel(el); }; document.readyState==='loading'?document.addEventListener('DOMContentLoaded',go):go(); })();</script>

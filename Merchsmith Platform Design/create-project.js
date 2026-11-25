@@ -62,7 +62,7 @@
   function serialize(){ return { v:1, step, name:$('#fName').value, use:$('#fUse').value, desc:$('#fDesc').value,
     budget:$('#fBudget').value, qty:$('#fQty').value, date:$('#fDate').value, pos:$('#fPos').value, bnotes:($('#fBNotes')||{}).value||'',
     mode:S.mode, country:S.country, bmode:S.bmode, sampReq:S.sampReq, sampType:S.sampType,
-    pcol:[...S.pcol], bcol:[...S.bcol], logos:[...S.logos], items:S.items }; }
+    pcol:[...S.pcol], bcol:[...S.bcol], logos:[...S.logos], items:S.items, ref:S.ref||'' }; }
   let draftT; function saveDraft(){ clearTimeout(draftT); draftT=setTimeout(()=>{ try{ localStorage.setItem(DRAFT_KEY, JSON.stringify(serialize())); }catch(e){} const n=$('#cpDraft'); if(n){ n.textContent='Draft saved'; n.classList.add('show'); clearTimeout(saveDraft._b); saveDraft._b=setTimeout(()=>n.classList.remove('show'),1400);} },350); }
   // leaving via the left menu: confirm, save the draft, then go
   window.__cpSaveNow=()=>{ if(launched) return; try{ localStorage.setItem(DRAFT_KEY, JSON.stringify(serialize())); }catch(e){} };
@@ -82,6 +82,7 @@
     S.sampReq=d.sampReq!==false; S.sampType=d.sampType||'unbranded';
     if(d.pcol)S.pcol=new Set(d.pcol); if(d.bcol)S.bcol=new Set(d.bcol); if(d.logos)S.logos=new Set(d.logos);
     if(Array.isArray(d.items)&&d.items.length)S.items=d.items;
+    if(d.ref)S.ref=d.ref;
     step=Math.min(d.step||0, STEPS.length-1);
   }
 
@@ -249,6 +250,8 @@
     $('#cpFoot').style.display = n===STEPS.length-1 ? 'none' : 'flex';
     const last = n===STEPS.length-2;
     $('#btnNext').innerHTML = (last?'Review project':'Continue')+'<svg class="icn" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
+    // the project is created when the brief is complete — it gets its unique reference now, once
+    if(n===STEPS.length-1&&!S.ref&&window.MSPREF) S.ref=MSPREF.issue('cp-'+Date.now(), $('#fName').value.trim()||'Untitled project');
     if(n===STEPS.length-1) buildReview();
     hint(); saveDraft();
   }
@@ -266,6 +269,7 @@
   function buildReview(){
     const name=$('#fName').value.trim()||'Untitled project';
     $('#revTitle').textContent=`“${name}” is ready.`;
+    { let r=document.getElementById('revRef'); if(!r){ r=document.createElement('p'); r.id='revRef'; r.className='cp-ref rise'; $('#revSub').before(r); } r.innerHTML=S.ref?'Project reference <b>'+esc(S.ref)+'</b>':''; r.hidden=!S.ref; }
     $('#rvDesc').textContent=$('#fDesc').value.trim()||'No description added.';
     $('#rvUse').textContent=$('#fUse').value.trim()||'—';
     $('#rvBudget').textContent=$('#fBudget').value?gbp(+$('#fBudget').value):'Not set';
@@ -296,7 +300,7 @@
 
   function persist(){
     const name=$('#fName').value.trim()||'Untitled project';
-    const data={
+    const data={ ref:S.ref||'',
       campaign:{ description:$('#fDesc').value.trim(), merchUse:$('#fUse').value.trim(), budget:+$('#fBudget').value||0, attachments:[] },
       defaults:{ delivery:{iso:$('#fDate').value,mode:S.mode}, country:S.country,
         productColours:[...S.pcol], brandMode:S.bmode, brandColours:[...S.bcol], customColours:[],

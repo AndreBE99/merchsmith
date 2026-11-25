@@ -235,7 +235,7 @@
     const recent=all.slice().reverse().slice(0,3);
     const brands=(window.MSBRANDS?MSBRANDS.list():[]).slice(0,8);
     const marquee=(brands.length?brands:['Citrix','Mojo','BagWorks','GreenStock','Lumen','Karst','Ocean Bottle','Senator']);
-    const pcard=p=>{return `<a class="hm-pc" data-id="${p.id}"><div class="hm-pimg">${p.imgUrl||p.image?`<img src="${esc(p.imgUrl||p.image)}" alt="" loading="lazy" decoding="async" onerror="this.style.opacity=0">`:imgEl(p.img,'',p.name)}</div><h3>${esc(p.name)}</h3><div class="hm-from">${gbp(p.priceGuide||p.priceFrom||0)}</div></a>`;};
+    const pcard=p=>{return `<a class="hm-pc" data-id="${p.id}"><div class="hm-pimg">${p.imgUrl||p.image?`<img src="${esc(p.imgUrl||p.image)}" alt="" loading="lazy" decoding="async" onerror="this.style.opacity=0">`:imgEl(p.img,'',p.name)}</div><h3>${esc(p.name)}</h3><div class="hm-from">${gbp(p.priceGuide||p.priceFrom||0)}</div>${window.MSTRADE?MSTRADE.cardHTML(p):''}</a>`;};
     const byId={}; all.forEach(p=>byId[p.id]=p);
 
     // ---- one builder per homepage section (reads MSHOME config, falls back to defaults) ----
@@ -316,7 +316,7 @@
     const colNames=colObjs.map(c=>typeof c==='string'?c:(c&&(c.name||c.base))||'').filter(Boolean);
     return { id:p.id, model:p.code||'', name:p.name, dept:DEPT_ID[p.dept]||'lifestyle', cat:p.cat||p.dept, brand:p.brand||p.supplier, supplier:p.supplier,
       blurb:p.desc||'', priceGuide:p.priceFrom||(guide?guide.unit:0), priceGuideQty:guide?guide.q:(p.moq||100), moq:p.moq||50, lead:p.lead||10,
-      sustainability:p.sustainability||7, colours:colNames.length?colNames:['One colour'], sizes:p.size?[p.size]:['One size'], material:p.material||'', img:'', imgUrl:p.image||'', images:p.images||[], dims:{w:'—',h:'—',d:'—'}, dimensions:p.dimensions||'', branding:p.branding||null,
+      sustainability:p.sustainability!=null?p.sustainability:7, colours:colNames.length?colNames:['One colour'], sizes:p.size?[p.size]:['One size'], material:p.material||'', img:'', imgUrl:p.image||'', images:p.images||[], dims:{w:'—',h:'—',d:'—'}, dimensions:p.dimensions||'', branding:p.branding||null,
       priceBreaks:breaks.length?breaks:[{q:p.moq||100,unit:p.priceFrom||0}], printMethods:p.methods||[], _fromCat:true, _poa:p.priceFrom==null,
       origin:p.origin||'', certifications:p.certifications||[], carton:p.carton||null, weightGr:p.weightGr||null,
       ean:p.ean||'', hsCode:p.hsCode||'', video:p.video||'', gender:p.gender||'', subcat:p.subcat||p.cat||'', custom:p.custom||{}, _cat:p };
@@ -352,6 +352,7 @@
   let SORTBY='featured';
   const SORTS={
     featured:(a,b)=>tierRank(a)-tierRank(b),
+    best:(a,b)=>(tierRank(a)-tierRank(b))||(((b.usage&&b.usage.units)||0)-((a.usage&&a.usage.units)||0)),
     'price-asc':(a,b)=>(a.priceGuide||1e9)-(b.priceGuide||1e9),
     'price-desc':(a,b)=>(b.priceGuide||0)-(a.priceGuide||0),
     name:(a,b)=>String(a.name).localeCompare(String(b.name)),
@@ -405,13 +406,15 @@
   const SUBCAP=14; // sub-category filters shown before “show all”
   function listingView(deptId, opts){
     opts=opts||{};
+    const SQ=new URLSearchParams(location.hash.slice(1)).get('sort'); SORTBY=SQ&&SORTS[SQ]?SQ:'featured';   // menu quick links: #all&sort=best|new|eco|lead
+    const ALLT=opts.all&&({best:'Best sellers',new:'New in',eco:'Eco picks',lead:'Fastest delivery'})[SQ]||'All Products';
     const allMode=!!opts.all;
     const dept = allMode?null:deptById(deptId);
     const sec = (!allMode&&window.MSSTORE&&MSSTORE.sectionOfDept)?MSSTORE.sectionOfDept(deptId):null;
     renderTopNav(allMode?'all':(sec?sec.id:curSectionId()));
     let all = storeProducts().filter(p=>allMode||!deptId || p.dept===deptId);
     crumb(allMode
-      ? [{l:'Home',h:'Merchsmith Project - Autumn Giveaways.html'},{l:'Store'},{l:'All Products'}]
+      ? [{l:'Home',h:'Merchsmith Project - Autumn Giveaways.html'},{l:'Store'},{l:ALLT}]
       : [{l:'Home',h:'Merchsmith Project - Autumn Giveaways.html'},{l:'Store'},{l:sec?sec.name:'Essentials',h:sec?'#section='+sec.id:''},{l:dept?dept.name:'All Products'}]);
     // facet sources
     const adminSubs=(!allMode&&window.MSSTORE&&MSSTORE.subcatsOf)?MSSTORE.subcatsOf(deptId):[];
@@ -436,7 +439,7 @@
     const hero = dept ? `<div class="dept-hero" data-editimg="hero:${esc(dept.id)}">${dept.hero?`<img src="${esc(dept.hero)}" alt="">`:`<image-slot id="depthero-${esc(dept.id)}" shape="rect" fit="cover" placeholder="Category hero image"></image-slot>`}<button class="img-edit" title="Edit image">\u270e</button></div>` : '';
     const featStrip = featured.length ? `<div class="featrow"><div class="featrow-hd"><h2>Featured ${esc(dept.name)}</h2></div>
         <div class="featcards">${featured.map(s=>`<button class="featcard" data-gosub="${esc(s.id)}"><div class="featimg" data-editimg="sub:${esc(dept.id)}:${esc(s.id)}">${s.img?`<img src="${esc(s.img)}" alt="">`:imgEl('','',s.name)}<span class="img-edit" title="Edit image">\u270e</span></div><span>${esc(s.name)}</span></button>`).join('')}</div></div>` : '';
-    view.innerHTML = `<h1 class="page">${dept?esc(dept.name):'All Products'}</h1>
+    view.innerHTML = `<h1 class="page">${dept?esc(dept.name):ALLT}</h1>
       ${briefBanner()}
       <div class="dept-head"><p class="intro">${esc(introTxt)}</p>${hero}</div>
       ${featStrip}
@@ -450,6 +453,7 @@
               <label class="sortsel-w">Sort by
                 <select class="sortsel" id="sortSel">
                   <option value="featured">Featured</option>
+                  <option value="best">Best sellers</option>
                   <option value="price-asc">Price: low to high</option>
                   <option value="price-desc">Price: high to low</option>
                   <option value="name">Name A–Z</option>
@@ -576,13 +580,16 @@
     const i=(p.colours||[]).findIndex(c=>baseColour(c)===want);
     return (i>-1&&gal[i])?gal[i]:(p.imgUrl||'');
   }
+  // sustainability word on thumbnails (same label style as Featured / New); hidden when scores are off
+  const susTag=(p,st)=>window.MSSUS&&(MSDEF||MSSUS.dist().show)?MSSUS.tagHTML(p,st):'';
   function card(p){
     const added = briefAddedIds().includes(String(p.id));
     return `<div class="pcard ${added?'bc-added':''}" data-id="${p.id}">
-      <div class="pimg">${added?'<span class="ptag bc-tag">✓ Added</span>':(p._tier?'<span class="ptag promo">Featured</span>':(p.new?'<span class="ptag">New</span>':(p.recommended?'<span class="ptag">Recommended</span>':'')))}${imgEl(p.img,'',p.name,heroImg(p))}${altImg(p,heroImg(p))}</div>
+      <div class="pimg">${added?'<span class="ptag bc-tag">✓ Added</span>':(p._tier?'<span class="ptag promo">Featured</span>':(p.new?'<span class="ptag">New</span>':(p.recommended?'<span class="ptag">Recommended</span>':'')))}${susTag(p)}${imgEl(p.img,'',p.name,heroImg(p))}${altImg(p,heroImg(p))}</div>
       <h3>${esc(p.name)}</h3>
       <p class="pdesc">${esc(p.blurb)}</p>
       <div class="pmeta"><b>${p.priceGuide?gbp(p.priceGuide):'POA'}</b></div>
+      ${window.MSTRADE?MSTRADE.cardHTML(p):''}
     </div>`;
   }
 
@@ -594,18 +601,23 @@
         <h3>${esc(p.name)}</h3>
         <p class="pdesc">${esc(p.blurb)}</p>
         <div class="pmeta"><b>${p.priceGuide?gbp(p.priceGuide):'POA'}</b></div>
+        ${window.MSTRADE?MSTRADE.cardHTML(p):''}
       </div>
       <div class="prow-side">
-        ${added?'<span class="ptag bc-tag" style="position:static">✓ Added</span>':(p._tier?'<span class="ptag promo" style="position:static">Featured</span>':'')}
+        ${added?'<span class="ptag bc-tag" style="position:static">✓ Added</span>':(p._tier?'<span class="ptag promo" style="position:static">Featured</span>':'')}${susTag(p,'position:static')}
       </div>
     </div>`;
   }
   /* ---------- PRODUCT ---------- */
+  // Evermerch sustainability panel (sus-score.js) — hidden when the distributor turns scores off
+  const susOn=()=>!window.MSSUS||MSDEF||MSSUS.dist().show;
+  const susS=p=>window.MSSUS?MSSUS.score(p):null;
+  function susPanel(p){ if(!window.MSSUS||!susOn()) return ''; return MSSUS.panelHTML(p,{forWho:MSDEF?'admin':'dist'}); }
   const METHOD_NAMES={screenprint:'Screenprint',transfer:'Transfer',dtf:'DTF transfer',embroidery:'Embroidery',pad:'Pad print',laser:'Laser engrave'};
   /* ---- earned selling points: only badges this product actually merits ---- */
   function earnedBadges(p){
     const b=[];
-    if(p.sustainability>=8) b.push(['s-leaf',`Eco score ${p.sustainability}/10`, (p.material?esc(p.material)+' — ':'')+'independently scored, no greenwashing.']);
+    if(susOn()&&p.sustainability>=8){ const s=susS(p); b.push(['s-leaf',s?`Sustainability: ${s.label} (${s.shown}/100)`:`Eco score ${p.sustainability}/10`, (p.material?esc(p.material)+' — ':'')+'scored by Evermerch’s published rules.']); }
     if(p.certifications&&p.certifications.length) b.push(['s-check','Certified', p.certifications.slice(0,3).map(esc).join(' · ')]);
     if(p.lead&&p.lead<=8) b.push(['s-truck',`${p.lead}-day lead time`,'Faster than most of the range — good for tight deadlines.']);
     if(p.moq&&p.moq<=50) b.push(['s-check',`Low minimum · ${p.moq} units`,'Small runs welcome — ideal for events & VIP gifts.']);
@@ -619,8 +631,8 @@
   /* ---- USP story blocks (Merchery-style quote + image pairs) ---- */
   function uspStories(p){
     const stories=[];
-    if(p.sustainability>=7||/recycl|bamboo|organic|bio|rpet|cork|wheat/i.test(p.material||''))
-      stories.push({ q:`“Made to mean it — ${(p.material||'responsibly sourced materials').toLowerCase()}, scored ${p.sustainability}/10 for eco impact.”`, by:'Sustainability, verified per product', img:'assets/products/eco-visual-2.jpg', slot:'usp-eco' });
+    if(susOn()&&(p.sustainability>=7||/recycl|bamboo|organic|bio|rpet|cork|wheat/i.test(p.material||'')))
+      stories.push({ q:`“Made to mean it — ${(p.material||'responsibly sourced materials').toLowerCase()}, scored ${susS(p)?susS(p).shown+'/100':p.sustainability+'/10'} for sustainability.”`, by:'Sustainability, verified per product', img:'assets/products/eco-visual-2.jpg', slot:'usp-eco' });
     else stories.push({ q:`“Built for the long haul — ${(p.material||'quality materials').toLowerCase()}, chosen to survive daily use.”`, by:'Quality first', img:'assets/products/eco-visual-2.jpg', slot:'usp-eco' });
     stories.push({ q:`“Your brand, done properly — ${p.printMethods.length||'multiple'} decoration method${p.printMethods.length===1?'':'s'}, proofed free before you commit.”`, by:'Branded by Merchsmith', img:'assets/products/eco-visual-3.jpg', slot:'usp-brand' });
     // distributor-overridden quotes win (Distributor view → Your product data → Story quote 1/2)
@@ -719,10 +731,11 @@
       ${briefBanner()}
       <div class="pp">
         <div class="pp-gallery">
-          <div class="stage" id="ppStage" title="Click to enlarge">${imgEl(p.img,'',p.name,p.imgUrl)}<button class="pp-zoom" id="ppZoom" title="Enlarge image">⤢</button></div>
-          ${(function(){ const gal=(p.images||[]).filter(u=>/^(https?:|data:image\/)/.test(u)).slice(0,6); return gal.length>1?`<div class="pp-galrow">${gal.map((u,i)=>`<button type="button" class="pp-galth ${i===0?'on':''}" data-gal="${esc(u)}"><img src="${esc(u)}" alt="" loading="lazy"></button>`).join('')}</div>`:''; })()}
+          <div class="stage" id="ppStage">${imgEl(p.img,'',p.name,p.imgUrl)}${(p.images||[]).filter(u=>/^(https?:|data:image\/)/.test(u)).length>1?'<div class="pp-nav prev" role="button" tabindex="0" aria-label="Previous image"></div><div class="pp-nav next" role="button" tabindex="0" aria-label="Next image"></div>':''}<button class="pp-zoom" id="ppZoom" title="Enlarge image">⤢</button></div>
+          ${(function(){ const gal=(p.images||[]).filter(u=>/^(https?:|data:image\/)/.test(u)); return gal.length>1?`<div class="pp-galrow">${gal.map((u,i)=>`<button type="button" class="pp-galth ${i===0?'on':''}" data-gal="${esc(u)}"><img src="${esc(u)}" alt="" loading="lazy"></button>`).join('')}</div>`:''; })()}
         </div>
         <div class="pp-info">
+          ${(()=>{ const t=(p._tier?'<span class="ptag promo">Featured</span>':p.new?'<span class="ptag">New</span>':p.recommended?'<span class="ptag">Recommended</span>':'')+susTag(p); return t?`<div class="pp-tags">${t}</div>`:''; })()}
           <h1>${esc(p.name)}</h1>
           <div class="pp-sku">${p.id.toUpperCase()}</div>
           ${briefCtx()?`<button class="btn ${briefAddedIds().includes(String(p.id))?'btn-added':'btn-fulfil'}" id="fulfilBrief"><svg class="icn" style="width:16px;height:16px"><use href="#s-check"/></svg>${briefAddedIds().includes(String(p.id))?'Added to “'+esc(briefCtx().it.type)+'” — remove?':'Add to “'+esc(briefCtx().it.type)+'” brief'}</button>`:''}
@@ -761,8 +774,10 @@
               <span class="k">Lead time</span><span class="v">${p.lead} working days</span>
             </div>
           </div>
+          ${window.MSTRADE?MSTRADE.panelHTML(p):''}
         </div>
       </div>
+      ${susPanel(p)}
       <!-- earned selling points: only what this product actually merits -->
       ${earnedBadges(p)}
       ${storySection(p)}
@@ -786,7 +801,10 @@
     ap.querySelectorAll('[data-proj]').forEach(b=>b.onclick=()=>{ const v=b.dataset.proj; if(v==='__new'){ window.location.href='Merchsmith Create Project.html'; return; } toast(`Added “${p.name}” to ${v}`); ap.classList.remove('open'); });
     // thumb colour switch — swaps the stage photo when the feed carries a matching variant image
     const gal=(p.images||[]).filter(u=>/^(https?:|data:image\/)/.test(u));
-    const setStage=u=>{ const im=document.querySelector('#ppStage img'); if(im&&u){ im.src=u; } view.querySelectorAll('.pp-galth').forEach(g=>g.classList.toggle('on',g.dataset.gal===u)); };
+    const setStage=u=>{ const im=document.querySelector('#ppStage img'); if(im&&u){ im.src=u; } view.querySelectorAll('.pp-galth').forEach(g=>{ const on=g.dataset.gal===u; g.classList.toggle('on',on); if(on){ const row=g.parentElement; if(row) row.scrollLeft=g.offsetLeft-row.offsetLeft-(row.clientWidth-g.offsetWidth)/2; } }); };
+    // prev / next — click the left or right half of the main image
+    const stepStage=d=>{ if(gal.length<2) return; const ths=[...view.querySelectorAll('.pp-galth')]; let i=ths.findIndex(g=>g.classList.contains('on')); if(i<0) i=0; setStage(gal[(i+d+gal.length)%gal.length]); };
+    view.querySelectorAll('.pp-nav').forEach(n=>{ const d=n.classList.contains('prev')?-1:1; n.onclick=e=>{ e.stopPropagation(); stepStage(d); }; n.onkeydown=e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); stepStage(d); } }; });
     // product-info colour swatches: highlight + swap the stage image when a variant image exists
     view.querySelectorAll('.pp-info .swrow .sw2, .pp-info .swrow .sw').forEach((s,i)=>{ s.style.cursor='pointer'; s.onclick=()=>{ view.querySelectorAll('.pp-info .swrow .sw2, .pp-info .swrow .sw').forEach(x=>x.classList.remove('on')); s.classList.add('on'); const nm=view.querySelector('.pp-info .swrow .swname'); if(nm) nm.textContent=p.colours[i]||''; if(gal[i]) setStage(gal[i]); }; });
     view.querySelectorAll('.pp-galth').forEach(g=>g.onclick=()=>setStage(g.dataset.gal));
@@ -800,11 +818,12 @@
       const esc=e=>{ if(e.key==='Escape') close(); };
       z.onclick=close; document.addEventListener('keydown',esc);
     };
-    { const st=document.getElementById('ppStage'); if(st){ st.onclick=e=>{ if(e.target.closest('image-slot'))return; openZoom(); }; } const zb=document.getElementById('ppZoom'); if(zb)zb.onclick=e=>{ e.stopPropagation(); openZoom(); }; }
+    { const zb=document.getElementById('ppZoom'); if(zb)zb.onclick=e=>{ e.stopPropagation(); openZoom(); }; }
   }
 
   /* ---------- DISTRIBUTOR VIEW: grouped pull-down data + price matrix ---------- */
-  function isDist(){ try{ return !window.MSID || MSID.current()==='distributor' || MSID.current()==='admin'; }catch(e){ return true; } }
+  // Customer view (store-trade.js) hides the distributor panels too, so the page reads exactly as a customer sees it
+  function isDist(){ if(window.MSTRADE&&MSTRADE.customerView()) return false; try{ return !window.MSID || MSID.current()==='distributor' || MSID.current()==='admin'; }catch(e){ return true; } }
   const MARK=[[0,2.20],[60,2.00],[100,1.74],[250,1.56],[500,1.45],[1000,1.36]];
   const markup=tc=>{ let m=MARK[0][1]; for(const b of MARK){ if(tc>=b[0]) m=b[1]; } return m; };
   function sellUnit(unit,q){ const tc=unit*q; let ts=tc*markup(tc); if(ts-tc<60)ts=tc+60; return ts/q; }
@@ -1057,10 +1076,10 @@
         ['Lead time', p.lead+' working days'],['MOQ', p.moq+' units']
       ]))}
       ${acc('sus','Sustainability & compliance','Eco score & certifications',kvRows([
-        ['Sustainability score',`<b style="color:var(--green-deep)">${p.sustainability}/10</b>`],
+        ['Sustainability score',susS(p)?`<b style="color:var(--green-deep)">${susS(p).label} · ${susS(p).shown}/100</b> <small style="color:var(--muted)">evidence ${susS(p).completeness.toLowerCase()}${susOn()?'':' · hidden from customers'}</small>`:`<b style="color:var(--green-deep)">${p.sustainability}/10</b>`],
         ['Material', p.material?esc(p.material):muted()],
-        ['Certifications', (p.certifications&&p.certifications.length)?p.certifications.map(x=>esc(x)).join(' · '):(p.sustainability>=9?'GRS · FSC · OEKO-TEX':(p.sustainability>=7?'GRS · recycled content':'Recycled content'))],
-        ['Recyclable', p.sustainability>=7?'Yes':'Partial'],
+        ['Certifications', susS(p)?(susS(p).certs.length?susS(p).certs.map(x=>esc(x.name)).join(' · '):muted()):((p.certifications&&p.certifications.length)?p.certifications.map(x=>esc(x)).join(' · '):muted())],
+        ['End of life', susS(p)?(susS(p).pillars[4].na?'Data NA':esc(susS(p).pillars[4].reason)):muted()],
         ['Carbon data',muted()],
         ['Compliance / GPSR',muted()]
       ]))}

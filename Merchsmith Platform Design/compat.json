@@ -1,0 +1,481 @@
+{
+  "v": 1,
+  "mode": "omelette",
+  "root": "project/",
+  "title": "Merchsmith Platform Design",
+  "entry": "Merchsmith Statement of Account Preview.html",
+  "pages": [
+    {
+      "path": "Merchsmith Statement of Account Preview.html",
+      "title": "Statement of account preview",
+      "kind": "plain"
+    },
+    {
+      "path": "Merchsmith Developer Index.html",
+      "title": "Merchsmith — Developer Index",
+      "kind": "plain"
+    },
+    {
+      "path": "Merchsmith VAT Invoice Preview.html",
+      "title": "VAT invoice preview",
+      "kind": "plain"
+    },
+    {
+      "path": "Merchsmith Purchase Order Preview.html",
+      "title": "Purchase order preview",
+      "kind": "plain"
+    },
+    {
+      "path": "Merchsmith Pro Forma Preview.html",
+      "title": "Pro forma invoice preview",
+      "kind": "plain"
+    },
+    {
+      "path": "Merchsmith Pay.html",
+      "title": "Pay invoices · Mojo Promotions",
+      "kind": "plain"
+    },
+    {
+      "path": "Merchsmith Orders.html",
+      "title": "Merchsmith — Orders",
+      "kind": "plain"
+    },
+    {
+      "path": "Merchsmith Order Acknowledgement Preview.html",
+      "title": "Order acknowledgement preview",
+      "kind": "plain"
+    },
+    {
+      "path": "Merchsmith Delivery Note Preview.html",
+      "title": "Delivery note preview",
+      "kind": "plain"
+    },
+    {
+      "path": "Merchsmith Credit Note Preview.html",
+      "title": "Credit note preview",
+      "kind": "plain"
+    },
+    {
+      "path": "Merchsmith Basket.html",
+      "title": "Merchsmith — Basket & Checkout",
+      "kind": "plain"
+    },
+    {
+      "path": "Merchsmith Remittance Advice Preview.html",
+      "title": "Remittance advice preview",
+      "kind": "plain"
+    },
+    {
+      "path": "Merchsmith PDF Documents.dc.html",
+      "title": "Merchsmith PDF Documents",
+      "kind": "page"
+    },
+    {
+      "path": "Merchsmith Finance.html",
+      "title": "Merchsmith — Finance",
+      "kind": "plain"
+    },
+    {
+      "path": "Merchsmith Distributor Settings.html",
+      "title": "Merchsmith — Distributor Settings",
+      "kind": "plain"
+    },
+    {
+      "path": "Merchsmith Customer Finance.html",
+      "title": "Merchsmith — Finance",
+      "kind": "plain"
+    },
+    {
+      "path": "Merchsmith Supplier Portal.html",
+      "title": "Merchsmith — Your products",
+      "kind": "plain"
+    },
+    {
+      "path": "Merchsmith Proof Preview.html",
+      "title": "Proof preview",
+      "kind": "plain"
+    },
+    {
+      "path": "Merchsmith Project - Autumn Giveaways.html",
+      "title": "Merchsmith — Project · Autumn Giveaways",
+      "kind": "plain"
+    },
+    {
+      "path": "Merchsmith Project - Autumn Giveaways - Rail Modal.html",
+      "title": "Merchsmith — Project · Autumn Giveaways",
+      "kind": "plain"
+    },
+    {
+      "path": "Merchsmith Gallery - Previous.html",
+      "title": "Merchsmith — Project Table View",
+      "kind": "plain"
+    },
+    {
+      "path": "Xoopar Single Product Fields.html",
+      "title": "One product, every field — XP61145.14A",
+      "kind": "plain"
+    },
+    {
+      "path": "Xoopar Field Map.html",
+      "title": "Xoopar → Merchsmith field map",
+      "kind": "plain"
+    },
+    {
+      "path": "Xoopar API Product Preview.html",
+      "title": "Xoopar API — product preview",
+      "kind": "plain"
+    },
+    {
+      "path": "Supplier Connections Concept.html",
+      "title": "Concept — Supplier connections & product feeds",
+      "kind": "plain"
+    },
+    {
+      "path": "Price Matrix Concept.html",
+      "title": "Concept — Full price matrix & pricing logic",
+      "kind": "plain"
+    },
+    {
+      "path": "Organisations Concept.html",
+      "title": "Concept — Organisations & users",
+      "kind": "plain"
+    },
+    {
+      "path": "Merchsmith Users.html",
+      "title": "Merchsmith — Users",
+      "kind": "plain"
+    },
+    {
+      "path": "Merchsmith Team.html",
+      "title": "Merchsmith — Your Team",
+      "kind": "plain"
+    },
+    {
+      "path": "Merchsmith Store.html",
+      "title": "Merchsmith — Store",
+      "kind": "plain"
+    },
+    {
+      "path": "Merchsmith Status Reference.html",
+      "title": "Merchsmith — Project Table View",
+      "kind": "plain"
+    },
+    {
+      "path": "Merchsmith Sidebar Concept - Hover Rail.html",
+      "title": "Sidebar concept — hover rail",
+      "kind": "plain"
+    },
+    {
+      "path": "Merchsmith Recommended Standard.html",
+      "title": "Merchsmith — how we choose Recommended products",
+      "kind": "plain"
+    },
+    {
+      "path": "Merchsmith Quote.dc.html",
+      "title": "Merchsmith Quote",
+      "kind": "page"
+    },
+    {
+      "path": "Merchsmith Projects.html",
+      "title": "Merchsmith — Your Projects",
+      "kind": "plain"
+    },
+    {
+      "path": "Merchsmith Project Sheet.html",
+      "title": "Merchsmith — Project Sheet",
+      "kind": "plain"
+    },
+    {
+      "path": "Merchsmith Profile.html",
+      "title": "Merchsmith — My profile",
+      "kind": "plain"
+    },
+    {
+      "path": "Merchsmith Platform Brief.html",
+      "title": "Merchsmith — Platform Brief & Concept",
+      "kind": "plain"
+    },
+    {
+      "path": "Merchsmith Page.html",
+      "title": "Mojo Promotions",
+      "kind": "plain"
+    },
+    {
+      "path": "Merchsmith Organisations.html",
+      "title": "Merchsmith — Organisations",
+      "kind": "plain"
+    },
+    {
+      "path": "Merchsmith Org and User Model.html",
+      "title": "Merchsmith — Organisations & users: data model",
+      "kind": "plain"
+    },
+    {
+      "path": "Merchsmith Notifications.html",
+      "title": "Merchsmith — Notifications",
+      "kind": "plain"
+    },
+    {
+      "path": "Merchsmith Home.html",
+      "title": "Merchsmith — Dashboard",
+      "kind": "plain"
+    },
+    {
+      "path": "Merchsmith Field Mapping Reference.html",
+      "title": "Merchsmith — Field Mapping Reference",
+      "kind": "plain"
+    },
+    {
+      "path": "Merchsmith Emails.html",
+      "title": "Merchsmith — Emails",
+      "kind": "plain"
+    },
+    {
+      "path": "Merchsmith Distributor Projects.html",
+      "title": "Merchsmith — Projects",
+      "kind": "plain"
+    },
+    {
+      "path": "Merchsmith Customer Settings.html",
+      "title": "Merchsmith — Customer Settings",
+      "kind": "plain"
+    },
+    {
+      "path": "Merchsmith Create Project.html",
+      "title": "Merchsmith — Create a Project",
+      "kind": "plain"
+    },
+    {
+      "path": "Merchsmith Chats.html",
+      "title": "Merchsmith — Chats",
+      "kind": "plain"
+    },
+    {
+      "path": "Merchsmith Calls.html",
+      "title": "Merchsmith — Calls",
+      "kind": "plain"
+    },
+    {
+      "path": "Merchsmith Calendar.html",
+      "title": "Merchsmith — Calendar",
+      "kind": "plain"
+    },
+    {
+      "path": "Merchsmith Brand Assets.html",
+      "title": "Merchsmith — Brand Assets",
+      "kind": "plain"
+    },
+    {
+      "path": "Merchsmith Admin.html",
+      "title": "Merchsmith — Platform Admin",
+      "kind": "plain"
+    },
+    {
+      "path": "Merchsmith Admin Footer Options.html",
+      "title": "Platform Admin footer — options",
+      "kind": "plain"
+    },
+    {
+      "path": "Merchsmith Accept Invite.html",
+      "title": "Merchsmith — Accept your invitation",
+      "kind": "plain"
+    },
+    {
+      "path": "Footer Option C.html",
+      "title": "Footer option C — Brand-led editorial footer",
+      "kind": "plain"
+    },
+    {
+      "path": "Footer Option B.html",
+      "title": "Footer option B — Compact utility footer",
+      "kind": "plain"
+    },
+    {
+      "path": "Footer Option A.html",
+      "title": "Footer option A — Full marketing footer",
+      "kind": "plain"
+    },
+    {
+      "path": "Branding Builder Concept.html",
+      "title": "Concept — Distributor branding builder",
+      "kind": "plain"
+    },
+    {
+      "path": "Merchsmith Project - Autumn Giveaways - Previous.html",
+      "title": "Merchsmith — Project · Autumn Giveaways",
+      "kind": "plain"
+    },
+    {
+      "path": "Merchsmith Orders - export source.html",
+      "title": "Merchsmith — Orders",
+      "kind": "plain"
+    },
+    {
+      "path": "Merchsmith Card Payments Developer Guide.dc.html",
+      "title": "Merchsmith Card Payments Developer Guide",
+      "kind": "page"
+    },
+    {
+      "path": "Merchsmith Search Spec.dc.html",
+      "title": "Merchsmith Search Spec",
+      "kind": "page"
+    },
+    {
+      "path": "Merchsmith Supplier Onboarding.html",
+      "title": "Supplier setup",
+      "kind": "plain"
+    },
+    {
+      "path": "Merchsmith Distributor Onboarding.html",
+      "title": "Set up your platform",
+      "kind": "plain"
+    },
+    {
+      "path": "Merchsmith Customer Onboarding.html",
+      "title": "Set up your store",
+      "kind": "plain"
+    },
+    {
+      "path": "Merchsmith Gallery.html",
+      "title": "Merchsmith — Gallery",
+      "kind": "plain"
+    },
+    {
+      "path": "Merchsmith Brand Guide.html",
+      "title": "Merchsmith — Brand Guidelines",
+      "kind": "plain"
+    },
+    {
+      "path": "Merchsmith Two-Supplier Developer Guide.dc.html",
+      "title": "Merchsmith Two-Supplier Developer Guide",
+      "kind": "page"
+    },
+    {
+      "path": "Merchsmith Orders (standalone).html",
+      "title": "Merchsmith — Orders",
+      "kind": "plain"
+    },
+    {
+      "path": "Canvas.dc.html",
+      "title": "Canvas",
+      "kind": "page"
+    },
+    {
+      "path": "Design Split Concept.html",
+      "title": "Concept — Visual + Proof split",
+      "kind": "plain"
+    },
+    {
+      "path": "Merchsmith Store Home (Mockup).html",
+      "title": "Merchsmith Store — Home (Mockup)",
+      "kind": "plain"
+    },
+    {
+      "path": "Merchsmith Project Sheet (Detailed).html",
+      "title": "Merchsmith — Project Sheet (Detailed)",
+      "kind": "plain"
+    },
+    {
+      "path": "Merchsmith Store Home (Merchery Style).html",
+      "title": "Merchsmith — Home (Merchery-style mockup)",
+      "kind": "plain"
+    },
+    {
+      "path": "Merchsmith Site Map.html",
+      "title": "Merchsmith — Site Map & Flow",
+      "kind": "plain"
+    },
+    {
+      "path": "Merchsmith Product Feed Spec.html",
+      "title": "Merchsmith — Product Feed Spec (for developer)",
+      "kind": "plain"
+    },
+    {
+      "path": "Merchsmith Logos.html",
+      "title": "Merchsmith — Logo set",
+      "kind": "plain"
+    },
+    {
+      "path": "share/Merchsmith Supplier Portal (shareable).html",
+      "title": "Merchsmith — Your products",
+      "kind": "plain"
+    },
+    {
+      "path": "uploads/Merchsmith.html",
+      "title": "Merchsmith",
+      "kind": "plain"
+    },
+    {
+      "path": "Merchsmith Calls Plan.dc.html",
+      "title": "Merchsmith Calls Plan",
+      "kind": "page"
+    },
+    {
+      "path": "Merchsmith Emails Plan.dc.html",
+      "title": "Merchsmith Emails Plan",
+      "kind": "page"
+    }
+  ],
+  "migratorVersion": "artifact-migrator (claude-design-backend 7793dbc742a6)",
+  "createdAt": "2026-10-30T10:07:05.337Z",
+  "source": {
+    "v": 1,
+    "app": "claude-design",
+    "url": "https://claude.ai/design/p/0e9916d9-4370-43b2-a2de-6c2cfe5519e0",
+    "projectId": "0e9916d9-4370-43b2-a2de-6c2cfe5519e0",
+    "exportedAt": "2026-10-30T10:07:05.337Z"
+  },
+  "report": {
+    "itemsVersion": 2,
+    "pages": {
+      "total": 80,
+      "ok": 76,
+      "partial": 4,
+      "notMigrated": 0
+    },
+    "items": [
+      {
+        "kind": "external_blocked",
+        "path": "Merchsmith Product Feed Spec.html",
+        "text": "https://cdn.ours/…1.png"
+      },
+      {
+        "kind": "external_blocked",
+        "path": "Xoopar API Product Preview.html",
+        "text": "https://xoopar.mw.dev.celaneo.com/api/media-files/3/6/4/a/364a9d4bd317ccbd2be1b7e914d6675640550c10_grok_image_0373cb1a_46cc_4175_8ae3_43bfa94904de.jpeg\nhttps://xoopar.mw.dev.celaneo.com/api/media-files/f/5/4/4/f5441862222b717e52221dd8fdb26db1396fcb6c_image_2.png\nhttps://xoopar.mw.dev.celaneo.com/api/media-files/9/6/d/e/96de2e38c7a6e4ebcdcbfc531b6c5f4f5f94911c_image_3.png\nhttps://xoopar.mw.dev.celaneo.com/api/media-files/8/a/3/0/8a308ecdebc573cae039e9de4b80a674b38d61cc_image_4.png"
+      },
+      {
+        "kind": "external_blocked",
+        "path": "Xoopar Field Map.html",
+        "text": "https://www.xoopar.fr/3112-large_default/Ice-P.jpg"
+      },
+      {
+        "kind": "external_blocked",
+        "path": "Xoopar Single Product Fields.html",
+        "text": "https://www.xoopar.fr/3112-large_default/Ice-P.jpg"
+      },
+      {
+        "kind": "external_blocked",
+        "path": "address.js",
+        "text": "https://api.postcodes.io/postcodes/"
+      },
+      {
+        "kind": "external_blocked",
+        "path": "admin-storelayout.js",
+        "text": "https://…/hero.jpg"
+      },
+      {
+        "kind": "external_blocked",
+        "path": "admin-supplier.js",
+        "text": "https://feed.supplier.com/v7/products.json"
+      },
+      {
+        "kind": "external_blocked",
+        "path": "org-map.js",
+        "text": "https://api.postcodes.io/postcodes/\nhttps://tile.openstreetmap.org/{z}/{x}/{y}.png"
+      }
+    ],
+    "truncated": 0,
+    "truncatedLeftOut": 0
+  }
+}

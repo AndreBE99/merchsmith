@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Merchsmith — Subscription invoice (PDF)</title>
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600&family=Fredoka:wght@500;600&family=Mulish:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="components.css">
+<script src="theme.js?v=13"></script>
+<style>
+*{box-sizing:border-box;}
+body{margin:0;background:var(--paper);font-family:var(--sans);color:var(--ink);-webkit-font-smoothing:antialiased;}
+.header{background:#fff;display:flex;align-items:center;justify-content:space-between;padding:12px 24px;border-bottom:1px solid var(--line-soft);position:relative;z-index:25;}
+.crumbband{background:var(--periwinkle);color:#fff;padding:13px var(--page-gutter);}
+.crumb{font-size:14px;font-weight:600;display:flex;gap:9px;align-items:center;} .crumb .sep{opacity:.6;}
+.main{width:100%;max-width:none;padding:30px var(--page-gutter) 90px;}
+.ptitle{font-family:var(--serif);font-weight:500;font-size:40px;line-height:1;letter-spacing:-.01em;margin:0;}
+.psub{font-size:14.5px;color:var(--text-soft);margin-top:10px;max-width:760px;line-height:1.55;}
+.si-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:22px 0 16px;}
+.si-tabs button{font:inherit;font-size:13.5px;font-weight:700;border:1.5px solid var(--line-soft);background:#fff;color:var(--ink-3);border-radius:999px;padding:8px 16px;cursor:pointer;}
+.si-tabs button.on{background:var(--periwinkle-deep);border-color:var(--periwinkle-deep);color:#fff;}
+.si-open{margin-left:auto;font:inherit;font-size:13.5px;font-weight:700;border:0;border-radius:10px;background:var(--periwinkle-deep);color:#fff;padding:9px 16px;cursor:pointer;}
+.si-frame{display:block;width:100%;max-width:880px;height:1240px;border:0;border-radius:14px;background:#e9e8e4;box-shadow:0 4px 18px rgba(40,44,80,.08);}
+</style>
+</head>
+<body>
+<header class="header"><div class="brand" data-identity-lockup></div></header>
+<div class="crumbband"><div class="crumb"><span>Merchsmith</span><span class="sep">›</span><span>Documents</span><span class="sep">›</span><span class="here">Subscription &amp; onboarding invoices</span></div></div>
+<main class="main">
+  <h1 class="ptitle">Subscription &amp; onboarding invoices</h1>
+  <p class="psub">The PDF Merchsmith sends each distributor for their monthly subscription and the one-off onboarding fee. It opens from <b>View</b> on any invoice in Settings › Billing or Finance › Subscription. Shown here for Mojo Promotions, from their real billing data.</p>
+  <div class="si-tabs" id="siTabs">
+    <button data-k="sub" class="on">Monthly subscription</button>
+    <button data-k="onb">Onboarding fee</button>
+    <button data-k="fail">Payment failed</button>
+    <button class="si-open" id="siOpen">Open in viewer</button>
+  </div>
+  <iframe class="si-frame" id="siFrame" title="Invoice preview"></iframe>
+</main>
+<script src="logos.js"></script>
+<script src="identity.js"></script>
+<script src="sidebar.js?v=28"></script>
+<script src="chrome.js?v=6"></script>
+<script src="admin-data.js?v=10"></script>
+<script src="subinv-doc.js?v=2"></script>
+<script src="billing.js?v=7"></script>
+<script>
+(function(){
+  const A=window.ADMIN; if(!A||!window.MSBILL||!window.MSSUBINV) return;
+  const d=A.distributors.find(x=>x.id==='acme')||A.distributors[0];
+  const inv=MSBILL.invoices(d), sub=inv.find(x=>!x.onboarding), onb=inv.find(x=>x.onboarding);
+  const data={ sub:()=>MSBILL.docData(d,sub), onb:()=>MSBILL.docData(d,onb), fail:()=>Object.assign(MSBILL.docData(d,sub),{status:'failed',paidOn:null}) };
+  let k='sub'; const fr=document.getElementById('siFrame');
+  const html=()=>MSSUBINV.render(data[k]()).replace('<div class="bar">','<div class="bar" style="display:none">');
+  const draw=()=>{ fr.srcdoc=html(); document.querySelectorAll('#siTabs [data-k]').forEach(b=>b.classList.toggle('on',b.dataset.k===k)); };
+  document.querySelectorAll('#siTabs [data-k]').forEach(b=>b.onclick=()=>{ k=b.dataset.k; draw(); });
+  document.getElementById('siOpen').onclick=()=>MSBILL.showDoc('Invoice '+data[k]().no, MSSUBINV.render(data[k]()));
+  draw();
+})();
+</script>
+</body>
+</html>

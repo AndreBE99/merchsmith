@@ -403,11 +403,15 @@ textarea.ov-in{resize:vertical;}
 .pp-revhd h2{font-family:var(--serif);font-weight:500;font-size:24px;margin:0;}
 .pp-revpriv{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:600;color:var(--muted);background:none;border:0;padding:0;white-space:nowrap;}
 /* gallery: variant thumbs + zoom */
-.pp-gallery .stage{cursor:zoom-in;}
+.pp-gallery .stage{cursor:default;}
+.pp-nav{position:absolute;top:0;bottom:0;width:50%;z-index:1;}
+.pp-nav.prev{left:0;cursor:w-resize;}
+.pp-nav.next{right:0;cursor:e-resize;}
+.pp-gallery .pp-zoom{z-index:2;}
 .pp-zoom{position:absolute;right:12px;bottom:12px;width:36px;height:36px;border-radius:10px;border:1px solid var(--line-soft);background:rgba(255,255,255,.92);font-size:17px;color:var(--ink-2);cursor:pointer;line-height:1;}
 .pp-gallery .pp-zoom:hover{color:var(--periwinkle-deep);border-color:var(--periwinkle-deep);}
-.pp-galrow{display:flex;gap:8px;margin:10px 0 0;flex-wrap:wrap;}
-.pp-galth{width:56px;height:56px;border:1.5px solid var(--line-soft);border-radius:10px;background:#fff;padding:3px;cursor:pointer;}
+.pp-galrow{display:flex;gap:8px;margin:10px 0 0;flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px;scroll-behavior:smooth;}
+.pp-galth{flex-shrink:0;width:56px;height:56px;border:1.5px solid var(--line-soft);border-radius:10px;background:#fff;padding:3px;cursor:pointer;}
 .pp-galth.on{border-color:var(--periwinkle-deep);}
 .pp-galth img{width:100%;height:100%;object-fit:contain;}
 .pp-lightbox{position:fixed;inset:0;z-index:400;background:rgba(20,22,28,.82);backdrop-filter:blur(4px);display:grid;place-items:center;cursor:zoom-out;}
@@ -643,6 +647,8 @@ html.embed body{background:#fff!important;} html.embed .main{max-width:none!impo
 <script src="store-feed.js?v=2"></script>
 <script src="ms-data.js"></script>
 <script src="catalogue-data.js?v=7"></script>
+<script src="sus-data.js?v=3"></script>
+<script src="sus-score.js?v=11"></script>
 <script src="field-registry.js?v=1"></script>
 <script src="store-structure.js?v=5"></script>
 <script src="store-home.js?v=7"></script>
@@ -651,12 +657,13 @@ html.embed body{background:#fff!important;} html.embed .main{max-width:none!impo
 <script src="logos.js"></script>
 <script src="identity.js"></script>
 <script src="sidebar.js?v=28"></script>
-<script src="chrome.js?v=5"></script>
+<script src="chrome.js?v=6"></script>
 <script src="colour-map.js?v=1"></script>
 <script src="product-notes.js?v=4"></script>
 <script src="po-lines.js?v=1"></script>
 <script src="two-supplier.js?v=10"></script>
 <script src="product-warnings.js?v=4"></script>
-<script src="store-page.js?v=77"></script>
+<script src="store-trade.js?v=4"></script>
+<script src="store-page.js?v=83"></script>
 </body>
 </html>

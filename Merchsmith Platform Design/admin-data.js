@@ -4,7 +4,7 @@ window.ADMIN = {
     { id:'acme', name:'Mojo Promotions', initials:'MP', domain:'shop.mojopromotions.com', plan:'Scale', status:'active', since:'Mar 2023',
       mrr:'£1,200', customers:8, suppliers:5, users:12, seats:12, cur:'£', activeProjects:23, gmv:'£612,400', lastActive:'Online now',
       owner:'Jess Doyle', ownerEmail:'jess@mojopromotions.com', region:'UK', flag:null,
-      legalName:'Mojo Promotions Ltd', vat:'GB 947 1203 55', website:'mojopromotions.co.uk', phone:'0117 330 6120',
+      legalName:'Mojo Promotions Ltd', vat:'GB 947 1203 55', address:'12 Pritchard Street\nBristol\nBS2 8RH\nUnited Kingdom', website:'mojopromotions.co.uk', phone:'0117 330 6120',
       contactName:'Jess Doyle', contactEmail:'hello@mojopromotions.co.uk', about:'Sustainable promotional merchandise, branded in-house and delivered on time.' },
     { id:'brightside', name:'Brightside Promo', initials:'BP', domain:'store.brightsidepromo.com', plan:'Growth', status:'active', since:'Jul 2023',
       mrr:'£750', customers:14, suppliers:7, users:9, seats:9, cur:'£', activeProjects:31, gmv:'£884,100', lastActive:'12m ago',
@@ -119,6 +119,8 @@ if(window.MSMODE && MSMODE.isBlank()){
              baseTxt:money(cur,base), overageTxt:money(cur,over),
              totalTxt:money(cur,base+over), rateTxt:money(cur,p.overage) };
   }
+  // one-off onboarding fee, charged when a distributor signs up (with their first month). Non-refundable. (Nov 2026)
+  A.onboardingFee={amount:750, label:'One-off onboarding fee', note:'non-refundable', txt:'£750'};
   A.planFor=planFor; A.seatInfo=seatInfo; A.money=money;
   // MRR is base + seat overage — recomputed, so the tile can never drift from the model
   A.recalc=function(){

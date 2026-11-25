@@ -47,6 +47,7 @@ button{font-family:inherit;cursor:pointer;}
 .cp-panel[hidden]{display:none;}
 .cp-eyebrow{font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--periwinkle-deep);margin:6px 0 10px;}
 .cp-h{font-family:var(--serif);font-weight:500;font-size:40px;line-height:1.06;letter-spacing:-.015em;margin:0 0 10px;color:var(--ink);}
+.cp-ref{font-size:13px;color:var(--ink-3);margin:-4px auto 10px;letter-spacing:.02em;} .cp-ref b{font-variant-numeric:tabular-nums;color:var(--ink);}
 .cp-sub{font-size:15.5px;line-height:1.6;color:var(--ink-3);margin:0 0 30px;max-width:54ch;}
 
 /* entrance animation per field */
@@ -595,10 +596,13 @@ html .cp-panel.in{animation:cpInR .5s cubic-bezier(.22,.61,.36,1) both;} html .c
 <script src="identity.js"></script>
 <script src="sidebar.js?v=28"></script>
 <script src="store-feed.js?v=2"></script>
+<script src="sus-data.js?v=3"></script>
+<script src="sus-score.js?v=11"></script>
 <script src="org-data.js?v=11"></script>
 <script src="acct-manager.js?v=3"></script>
 <script src="cust-account.js?v=5"></script>
-<script src="create-project.js?v=12"></script>
+<script src="project-ref.js?v=1"></script>
+<script src="create-project.js?v=13"></script>
 <script>/* Budget step: the customer's payment terms + credit (same rules as the Basket) */
 (function(){ const CUST='citrix', gbp=n=>'£'+Math.round(+n||0).toLocaleString('en-GB'), esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
   function draw(){ const el=document.getElementById('cpTerms'); if(!el||!window.MSCUSTACCT) return; const a=MSCUSTACCT.get(CUST), up=MSCUSTACCT.upfront?MSCUSTACCT.upfront(a.terms):false, lim=+a.creditLimit||0, used=+a.creditUsed||0, avail=Math.max(0,lim-used);

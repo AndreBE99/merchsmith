@@ -40,8 +40,10 @@ a{color:var(--periwinkle-deep);} a:hover{color:var(--periwinkle-ink);}
 <script src="people.js?v=19"></script>
 <script src="store-domain.js?v=3"></script>
 <script src="sidebar.js?v=28"></script>
-<script src="chrome.js?v=5"></script>
-<script src="calls.js?v=6"></script>
+<script src="chrome.js?v=6"></script>
+<script src="ghost-access.js?v=1"></script>
+<script src="calls-int.js?v=8"></script>
+<script src="calls.js?v=10"></script>
 <script>
 // chat.js (loaded by chrome.js) owns the contact rules; wait for it
 (function(){ let n=0; const iv=setInterval(()=>{ if(window.MSChat&&window.MSCALLS||n++>50){ clearInterval(iv); if(window.MSCALLS) MSCALLS.mount(document.getElementById('callRoot')); } },80); })();

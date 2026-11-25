@@ -245,12 +245,13 @@ tr.proj td.cust .clogo{width:34px!important;height:34px!important;min-width:34px
 
 <script src="ms-data.js"></script>
 <script src="dist-projects-data.js?v=5"></script>
+<script src="project-ref.js?v=1"></script>
 <script src="seed-identity.js?v=2"></script>
 <script src="avatars.js?v=3"></script>
 <script src="logos.js"></script>
 <script src="identity.js"></script>
 <script src="sidebar.js?v=28"></script>
-<script src="chrome.js?v=5"></script>
+<script src="chrome.js?v=6"></script>
 <script>
 (function(){
   const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -424,7 +425,7 @@ tr.proj td.cust .clogo{width:34px!important;height:34px!important;min-width:34px
 
   function overdue(r){ return DPROJ.open(r.p) && r.deadline<NOW; }
   function match(r){
-    if(filt.q){ const q=filt.q.toLowerCase(); if(!(r.name.toLowerCase().includes(q)||r.customer.toLowerCase().includes(q)||r.client.toLowerCase().includes(q))) return false; }
+    if(filt.q){ const q=filt.q.toLowerCase(); if(!(r.name.toLowerCase().includes(q)||r.customer.toLowerCase().includes(q)||r.client.toLowerCase().includes(q)||(window.MSPREF&&MSPREF.matches(r.p.id,q)))) return false; }
     if(filt.cust && r.customer!==filt.cust) return false;
     if(activeF.size && !bucketsOf(r).some(b=>activeF.has(b))) return false;
     if(activeP.size && ![...activeP].some(k=>prodBucketsOf(r).indexOf(k)>-1)) return false;
@@ -472,7 +473,7 @@ tr.proj td.cust .clogo{width:34px!important;height:34px!important;min-width:34px
       <td class="chev"><span class="rowh"><span class="pgrip" data-grip title="Drag to re-order"><svg viewBox="0 0 24 24"><circle cx="9" cy="6" r="1.5"/><circle cx="15" cy="6" r="1.5"/><circle cx="9" cy="12" r="1.5"/><circle cx="15" cy="12" r="1.5"/><circle cx="9" cy="18" r="1.5"/><circle cx="15" cy="18" r="1.5"/></svg></span><button class="chevbtn ${expanded.has(r.p.id)?'open':''}" data-exp="${pid}" title="${expanded.has(r.p.id)?'Hide':'Show'} project table">›</button></span></td>
       <td class="cust"><a href="Merchsmith Projects.html?customer=${encodeURIComponent(r.customer)}">${clogo(r.customer)}${esc(r.customer)}</a></td>
       <td class="client"><span class="cwrap">${cavat(r.client)}${esc(r.client)}</span></td>
-      <td class="pjname"><b><a href="Merchsmith Project - Autumn Giveaways.html${r.p.id==='autumn'?'':'?pid='+encodeURIComponent(r.p.id)}">${esc(r.name)}</a></b></td>
+      <td class="pjname"><b><a href="Merchsmith Project - Autumn Giveaways.html${r.p.id==='autumn'?'':'?pid='+encodeURIComponent(r.p.id)}">${esc(r.name)}</a></b>${window.MSPREF?'<br>'+MSPREF.tag(r.p.id):''}</td>
       <td class="num c-items">${r.items}</td>
       <td class="num c-value"><b>${gbp0(r.value)}</b></td>
       <td class="num" style="color:var(--green-deep);font-weight:700">${gbp0(r.profit)}</td>

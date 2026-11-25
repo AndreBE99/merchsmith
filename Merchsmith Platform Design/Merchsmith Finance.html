@@ -428,7 +428,7 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;back
 </svg>
 <script src="names.js?v=2"></script>
 <script src="address.js?v=1"></script>
-<script src="admin-data.js?v=8"></script>
+<script src="admin-data.js?v=10"></script>
 <script src="store-domain.js?v=3"></script>
 <script src="bacs-deadline.js?v=2"></script>
 <script src="two-supplier.js"></script>
@@ -436,14 +436,16 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;back
 <script src="demo-orders.js?v=2"></script>
 <script src="po-lines.js?v=1"></script>
 <script src="order-social.js?v=20"></script>
-<script src="finance-integrations.js?v=2"></script>
+<script src="finance-integrations.js?v=3"></script>
 <script src="acct-manager.js?v=2"></script>
 <script src="payments.js?v=3"></script>
-<script src="finance-tables.js?v=13"></script>
+<script src="project-ref.js?v=1"></script>
+<script src="finance-tables.js?v=14"></script>
 <script src="dashboards.js?v=9"></script>
 <script src="finance-invoices.js?v=7"></script>
 <script src="store-appearance.js?v=4"></script>
-<script src="billing.js?v=3"></script>
+<script src="subinv-doc.js?v=2"></script>
+<script src="billing.js?v=7"></script>
 <script src="markup.js?v=1"></script>
 <script src="discounts.js?v=2"></script>
 <script src="org-data.js?v=8"></script>
@@ -453,6 +455,8 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;back
 <script src="store-feed.js"></script>
 <script src="ms-data.js"></script>
 <script src="catalogue-data.js"></script>
+<script src="sus-data.js?v=3"></script>
+<script src="sus-score.js?v=11"></script>
 <script src="product-notes.js?v=4"></script>
 <script src="dist-storerange.js?v=27"></script>
 <script src="ms-brands.js?v=2"></script>
@@ -469,7 +473,7 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;back
 <script src="org-profile.js?v=14"></script>
 <script src="sidebar.js?v=28"></script>
 <script src="site-content.js"></script>
-<script src="chrome.js?v=5"></script>
+<script src="chrome.js?v=6"></script>
 <script>
 const ML=window.MSLead;
 const toast=(()=>{ const el=document.getElementById('toast'); let t; return ()=>{ el.classList.add('show'); clearTimeout(t); t=setTimeout(()=>el.classList.remove('show'),1400); }; })();
@@ -1011,7 +1015,7 @@ function renderSubscription(){
     <div class="seatbar big ${s.extra?'over':''}"><i style="width:${pct}%"></i></div>
     <p class="subline">${s.extra
       ? `<b>${s.used} of ${s.included} included seats used</b>, ${s.extra} extra at ${s.rateTxt} per seat — <b>${s.overageTxt}</b> added to your ${s.baseTxt} base this month.`
-      : `<b>${s.used} of ${s.included} included seats used.</b> You can add ${s.included-s.used} more at no extra cost; after that each seat is ${s.rateTxt} a month.`}</p>`;
+      : `<b>${s.used} of ${s.included} included seats used.</b> You can add ${s.included-s.used} more at no extra cost; after that each seat is ${s.rateTxt} a month.`}</p>${window.MSBILL?(()=>{ const I=MSBILL.invoices(me), L=I.find(x=>!x.onboarding), O=I.find(x=>x.onboarding); return (L||O)?`<p class="subline subinv">${L?`Latest invoice ${MSBILL.invLink(me,L)}`:''}${O?`${L?' · ':''}Onboarding fee invoice ${MSBILL.invLink(me,O)}`:''}${L?` · <a href="#tab=billing&sub=plan" data-subbill>All invoices ›</a>`:''}</p>`:''; })():''}`;
   const roles=document.getElementById('subRoles');
   if(roles) roles.innerHTML=`<div class="rolecols">
     <div><h4 class="rolh bill">Billable — counts as a seat</h4><ul class="rolelist">${(A.seatRoles||[]).map(r=>`<li>${r}</li>`).join('')}</ul></div>

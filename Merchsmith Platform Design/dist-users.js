@@ -42,12 +42,35 @@
   const S={tab:'people',q:'',f:{},k:'org',dir:1};
 
   function draw(){ if(!host) return; const all=rows(), c=k=>all.filter(r=>st(r.u)===k).length;
-    host.innerHTML=`<!--tabs-->
-      <div class="du-stats">${[['People',all.length],['Active',c('active')],['Invited',c('invited')],['Deactivated',c('deactivated')],['Organisations',ORGS.length]].map(([l,v])=>`<div><b>${v.toLocaleString('en-GB')}</b><span>${l}</span></div>`).join('')}</div>
-      <div class="du-tabs"><button class="${S.tab==='people'?'on':''}" data-dt="people">People <i>${all.length}</i></button><button class="${S.tab==='audit'?'on':''}" data-dt="audit">Audit log</button></div>
-      <div data-db></div>`;
+    host.innerHTML='<div data-db></div>';
+    const body=host.querySelector('[data-db]'); S.tab==='audit'?drawAudit(body):drawPeople(body,all);
     host.querySelectorAll('[data-dt]').forEach(b=>b.onclick=()=>{ S.tab=b.dataset.dt; draw(); });
-    const body=host.querySelector('[data-db]'); S.tab==='audit'?drawAudit(body):drawPeople(body,all); }
+    const ab=host.querySelector('[data-dadd]'); if(ab) ab.onclick=()=>addUser(); }
+  // the right-hand end of the top bar: People / Audit log switch (like Table / Map) and + Add user (like + Add customer)
+  const topEnd=n=>`<div class="du-view ot-view"><button class="${S.tab==='people'?'on':''}" data-dt="people"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>People</button><button class="${S.tab==='audit'?'on':''}" data-dt="audit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>Audit log</button></div>${canAdd()?'<button class="du-add btn ghost" data-dadd><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add user</button>':''}`;
+  /* + Add user: pick the organisation and team, then the same person form the Team page and Organisations use
+     (MSPEOPLE.userForm → MSPEOPLE.addUser), so the new person shows here, on their organisation and in the audit log */
+  const canAdd=()=>!!(P&&P.userForm&&P.addUser)&&['admin','distributor'].includes(window.MSID&&MSID.current?MSID.current():'distributor');
+  function addUser(){ if(!canAdd()) return;
+    const grp=[['team','Your team'],['customer','Customers'],['supplier','Suppliers']];
+    const w=document.createElement('div'); w.className='du-scrim';
+    w.innerHTML=`<div class="du-modal" role="dialog" aria-modal="true" aria-label="Add user"><div class="du-mh"><b>Add user</b><button class="du-x" data-aux aria-label="Close">×</button></div>
+      <p class="du-msub">Choose who the person belongs to. They’re invited by email and appear in this list straight away.</p>
+      <label class="du-mf"><span>Organisation</span><select data-auorg>${grp.map(([t,l])=>{ const L=ORGS.filter(g=>g.type===t); return L.length?`<optgroup label="${l}">${L.map(g=>`<option value="${esc(g.key)}">${esc(g.name)}</option>`).join('')}</optgroup>`:''; }).join('')}</select></label>
+      <label class="du-mf"><span>Team</span><select data-auteam></select></label>
+      <div class="du-mfoot"><button class="du-mbtn ghost" data-aux>Cancel</button><button class="du-mbtn" data-aunext>Continue</button></div></div>`;
+    document.body.appendChild(w);
+    const os=w.querySelector('[data-auorg]'), ts=w.querySelector('[data-auteam]'), g=()=>ORGS.find(x=>x.key===os.value);
+    const fill=()=>{ const T=g().teams()||[]; ts.innerHTML=T.map(t=>`<option>${esc(t.name)}</option>`).join(''); ts.disabled=T.length<2; };
+    fill(); os.onchange=fill;
+    const close=()=>w.remove();
+    w.onclick=e=>{ if(e.target===w||e.target.closest('[data-aux]')) close(); };
+    w.querySelector('[data-aunext]').onclick=()=>{ const G=g(), T=G.teams()||[], team=ts.value||(T[0]&&T[0].name)||'Contacts'; close();
+      P.userForm({ title:'Add user · '+G.name, kind:G.type==='team'?'team':G.type==='customer'?'cust':'sup', orgType:G.type==='team'?'distributor':G.type,
+        teamNames:T.length>1?T.map(t=>t.name):[], team, peers:T.flatMap(t=>t.users||[]),
+        onSave:f=>{ const t=T.find(x=>x.name===(f.team||team))||T[0]; const u=P.addUser(G.type==='team'?'mojo':G.key,t?t.name:team,Object.assign({title:f.title||f.role},f));
+          if(t){ t.users=t.users||[]; t.users.push(u); } S.tab='people'; draw(); } }); };
+  }
   function drawPeople(body,all){ const f=S.f, q=S.q.toLowerCase(), col=COLS.find(c=>c[0]===S.k)||COLS[0];
     let L=all.filter(r=>(!f.type||r.g.type===f.type)&&(!f.org||r.g.key===f.org)&&(!f.role||role(r.u)===f.role)&&(!f.status||st(r.u)===f.status)&&(!f.am||(am(r.g,r.u)||{}).n===f.am)&&(f.flagged!=='on'||uF(r))&&(f.flagged!=='off'||!uF(r))&&(!(f.flagged==='amber'||f.flagged==='red')||(uF(r)||{}).level===f.flagged)
       &&(!q||((r.u.n||'')+' '+(r.u.email||'')+' '+r.g.name+' '+(r.u.title||'')).toLowerCase().includes(q)));
@@ -55,7 +78,7 @@
     const opt=(k,l,vals)=>`<select data-df="${k}" class="${f[k]?'on':''}"><option value="">${l}: all</option>${vals.map(([v,t])=>`<option value="${esc(v)}"${f[k]===v?' selected':''}>${esc(t)}</option>`).join('')}</select>`;
     const ams=window.MSAM?MSAM.list().filter(m=>all.some(r=>(am(r.g,r.u)||{}).n===m.n)).map(m=>[m.n,m.n]):[];
     const can=['admin','distributor'].includes(window.MSID&&MSID.current?MSID.current():'distributor');
-    body.innerHTML=`<div class="du-tools"><div class="du-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input data-dq value="${esc(S.q)}" placeholder="Search by name, email, organisation or job title"></div>
+    body.innerHTML=`<div class="du-top toolbar"><div class="du-search search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input data-dq value="${esc(S.q)}" placeholder="Search users…"></div>${topEnd(all.length)}</div><div class="du-tools ot-filters">
         ${opt('type','Type',Object.entries(TL))}${opt('org','Organisation',ORGS.map(g=>[g.key,g.name]))}${opt('role','Role',[...new Set(all.map(r=>role(r.u)))].sort().map(r=>[r,r]))}${opt('am','Account manager',ams)}${opt('status','Status',[['active','Active'],['invited','Invited'],['deactivated','Deactivated']])}${opt('flagged','Flag',[['on','Any flag'],['amber','Warning'],['red','Action needed'],['off','Not flagged']])}
         ${Object.values(f).some(Boolean)?'<button class="du-clear" data-dclear>Clear filters</button>':''}</div>
       <div class="du-wrap"><table class="du-tbl"><thead><tr>${COLS.map(([k,l])=>`<th data-ds="${k}"${k==='flag'?' title="Warning flag" class="du-fh"':''}>${k==='flag'?'<svg viewBox="0 0 24 24"><path d="M5 21V4h11l-1.5 4L16 12H5"/></svg>':l}<span>${S.k===k?(S.dir>0?' ↑':' ↓'):''}</span></th>`).join('')}<th>Contact</th></tr></thead><tbody>
@@ -132,17 +155,33 @@
     const esc2=e=>{ if(e.key==='Escape'){ close(); document.removeEventListener('keydown',esc2); } }; document.addEventListener('keydown',esc2); }
 
   function drawAudit(body){ const keys=new Set(ORGS.map(g=>g.key)), L=(P&&P.audit?P.audit():[]).filter(e=>keys.has(e.org)).slice(0,150);
-    body.innerHTML=`<div class="du-log">${L.length?L.map(e=>{ const g=ORGS.find(x=>x.key===e.org); return `<div class="du-lr"><span class="du-lt">${new Date(e.at).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</span><span><b>${esc(e.actor)}</b> · ${esc((P.LBL&&P.LBL[e.action])||e.action)}${e.user?` · <b>${esc(e.user)}</b>`:''}${e.detail?` <i>${esc(e.detail)}</i>`:''}</span><span class="du-lo">${esc(g?g.name:e.org)}</span></div>`; }).join('')
+    body.innerHTML=`<div class="du-top toolbar"><span class="du-sp"></span>${topEnd(null)}</div><div class="du-log">${L.length?L.map(e=>{ const g=ORGS.find(x=>x.key===e.org); return `<div class="du-lr"><span class="du-lt">${new Date(e.at).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</span><span><b>${esc(e.actor)}</b> · ${esc((P.LBL&&P.LBL[e.action])||e.action)}${e.user?` · <b>${esc(e.user)}</b>`:''}${e.detail?` <i>${esc(e.detail)}</i>`:''}</span><span class="du-lo">${esc(g?g.name:e.org)}</span></div>`; }).join('')
       :'<div class="du-empty">Nothing yet. Invites, edits, role changes and deactivations for your team, customers and suppliers are logged here.</div>'}</div>`; }
 
   const css=`
-  .du-tabs{display:inline-flex;gap:2px;background:var(--paper-2);border-radius:999px;padding:3px;margin:22px 0 12px;} .du-tabs button{font:inherit;font-size:13px;font-weight:800;color:var(--ink-3);background:none;border:0;border-radius:999px;padding:8px 16px;cursor:pointer;white-space:nowrap;} .du-tabs button.on{background:#fff;color:var(--periwinkle-deep);box-shadow:0 1px 4px rgba(20,22,45,.14);} .du-tabs i{font-style:normal;font-size:10.5px;background:var(--periwinkle-deep);color:#fff;border-radius:999px;padding:1px 7px;margin-left:4px;}
+  .du-top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 16px;} .du-sp{flex:1;}
+.du-view{display:flex;border:1.5px solid var(--line-soft);border-radius:10px;overflow:hidden;background:#fff;flex:none;}
+.du-view button{font:inherit;font-size:12.5px;font-weight:700;border:0;background:#fff;color:var(--ink-3);padding:9px 14px;cursor:pointer;white-space:nowrap;}
+.du-view button{display:flex;align-items:center;gap:6px;} .du-view svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;}
+.du-view button+button{border-left:1.5px solid var(--line-soft);} .du-view button.on{background:var(--ink);color:#fff;}
+.du-view i{font-style:normal;font-size:10.5px;background:var(--paper-2);color:var(--ink-3);border-radius:999px;padding:1px 7px;margin-left:4px;} .du-view button.on i{background:rgba(255,255,255,.2);color:#fff;}
+.du-tabs{display:inline-flex;gap:2px;background:var(--paper-2);border-radius:999px;padding:3px;}
+.du-add{display:inline-flex;align-items:center;gap:8px;font:inherit;font-size:14px;font-weight:700;background:#fff;color:var(--periwinkle-deep);border:1.5px solid var(--line-soft);border-radius:11px;padding:10px 18px;cursor:pointer;white-space:nowrap;}
+.du-add svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;}
+.du-add:hover{border-color:var(--periwinkle);}
+.du-scrim{position:fixed;inset:0;background:rgba(20,22,45,.35);z-index:1700;display:grid;place-items:start center;padding:10vh 16px;}
+.du-modal{background:#fff;border-radius:16px;width:min(440px,100%);padding:18px 22px;box-shadow:0 24px 60px rgba(20,22,45,.3);display:flex;flex-direction:column;gap:12px;}
+.du-mh{display:flex;justify-content:space-between;align-items:center;} .du-mh b{font-family:var(--serif);font-weight:500;font-size:21px;} .du-x{border:0;background:none;font-size:24px;color:var(--muted);cursor:pointer;line-height:1;}
+.du-msub{margin:0;font-size:13px;color:var(--text-soft);line-height:1.5;}
+.du-mf{display:flex;flex-direction:column;gap:5px;} .du-mf span{font-size:12.5px;font-weight:700;color:var(--ink-2);}
+.du-mf select{font:inherit;font-size:14px;border:1.5px solid var(--line-soft);border-radius:10px;padding:9px 11px;background:#fff;color:var(--ink);} .du-mf select:disabled{background:var(--paper);color:var(--ink-2);}
+.du-mfoot{display:flex;justify-content:flex-end;gap:8px;margin-top:4px;} .du-mbtn{font:inherit;font-size:13.5px;font-weight:700;border:0;border-radius:10px;padding:9px 16px;cursor:pointer;background:var(--periwinkle-deep);color:#fff;} .du-mbtn.ghost{background:#fff;color:var(--ink);border:1.5px solid var(--line-soft);} .du-tabs button{font:inherit;font-size:13px;font-weight:800;color:var(--ink-3);background:none;border:0;border-radius:999px;padding:8px 16px;cursor:pointer;white-space:nowrap;} .du-tabs button.on{background:#fff;color:var(--periwinkle-deep);box-shadow:0 1px 4px rgba(20,22,45,.14);} .du-tabs i{font-style:normal;font-size:10.5px;background:var(--periwinkle-deep);color:#fff;border-radius:999px;padding:1px 7px;margin-left:4px;}
   .du-stats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin:22px 0 4px;} @media(max-width:900px){.du-stats{grid-template-columns:repeat(3,minmax(0,1fr));}}
   .du-stats>div{background:#fff;border:1px solid var(--line-soft);border-top:3px solid var(--periwinkle-deep);border-radius:14px;padding:14px 16px;} .du-stats>div:nth-child(2){border-top-color:var(--spearmint);} .du-stats>div:nth-child(3){border-top-color:var(--sky);} .du-stats>div:nth-child(4){border-top-color:var(--blossom);} .du-stats>div:nth-child(5){border-top-color:var(--sprout,#9FD792);}
   .du-stats b{display:block;font-family:var(--serif);font-weight:500;font-size:28px;line-height:1.1;color:var(--ink);} .du-stats span{font-size:10.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3);}
   .du-sum{display:flex;gap:6px 18px;flex-wrap:wrap;font-size:13px;color:var(--ink-3);margin:0 0 14px;} .du-sum b{color:var(--ink);font-size:14px;}
-  .du-tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px;} .du-search{display:flex;align-items:center;gap:8px;background:#fff;border:1.5px solid var(--line-soft);border-radius:11px;padding:8px 12px;flex:1 1 300px;} .du-search svg{width:17px;height:17px;fill:none;stroke:var(--ink-3);stroke-width:1.8;stroke-linecap:round;} .du-search input{border:0;background:none;font:inherit;font-size:13.5px;width:100%;} .du-search input:focus{outline:0;}
-  .du-tools select{font:inherit;font-size:12.5px;font-weight:700;color:var(--ink-2);background:#fff;border:1.5px solid var(--line-soft);border-radius:999px;padding:7px 12px;cursor:pointer;} .du-tools select.on{border-color:var(--periwinkle-deep);color:var(--periwinkle-deep);background:var(--tint-peri);} .du-clear{border:0;background:none;font:inherit;font-size:12.5px;font-weight:700;color:var(--periwinkle-deep);cursor:pointer;}
+  .du-tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px;} .du-search{display:flex;align-items:center;gap:9px;background:#fff;border:1px solid var(--line-soft);border-radius:11px;padding:9px 13px;flex:1;min-width:220px;} .du-search svg{width:17px;height:17px;fill:none;stroke:var(--muted);stroke-width:1.8;stroke-linecap:round;} .du-search input{border:0;background:none;font:inherit;font-size:14px;width:100%;} .du-search input:focus{outline:0;}
+  .du-tools select{font:inherit;font-size:12.5px;font-weight:700;color:var(--ink-2);background:#fff;border:1.5px solid var(--line-soft);border-radius:999px;padding:6px 12px;cursor:pointer;} .du-tools select.on{border-color:var(--periwinkle-deep);color:var(--periwinkle-deep);background:var(--tint-peri);} .du-clear{border:0;background:none;font:inherit;font-size:12.5px;font-weight:700;color:var(--periwinkle-deep);cursor:pointer;}
   .du-wrap{overflow-x:auto;background:#fff;border:1px solid var(--line-soft);border-radius:16px;} .du-tbl{width:100%;min-width:1380px;border-collapse:collapse;font-size:13px;}
   .du-tbl th{text-align:left;font-size:10.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3);padding:12px;border-bottom:1px solid var(--line-soft);white-space:nowrap;cursor:pointer;user-select:none;} .du-tbl th:last-child{cursor:default;} .du-tbl th span{color:var(--periwinkle-deep);}
   .du-tbl td{padding:10px 12px;border-bottom:1px solid var(--paper-2);white-space:nowrap;color:var(--ink-2);vertical-align:middle;} .du-tbl tbody tr{cursor:pointer;} .du-tbl tbody tr:hover td{background:var(--paper);} .du-tbl tbody tr:last-child td{border-bottom:0;} .du-tbl tr.dead td{opacity:.55;}

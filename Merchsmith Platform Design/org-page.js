@@ -44,11 +44,13 @@
     const n=(location.hash.split('&')[0]||''); if(n!==k){ k=n; window.scrollTo(0,0); } }); })();
 
   // ---- customer cards ----
+  // flag for the account manager: no active Admin, or the only Admin(s) inactive for 60+ days
+  function aaFlag(c){ const M=window.MSADMINACC; if(!M||c.status==='draft') return ''; const h=M.health(c.teams); return h.none||h.allIdle?'<div class="aa-flag">'+(h.none?'No active Admin':'Admin inactive 60+ days')+'</div>':''; }
   function custCard(c){
     const us=allUsers(c).slice(0,4);
     return `<div class="ocard" data-kind="cust" data-id="${c.id}">
       <div class="ocard-top"><div class="ologo brandmark">${orgMark(c.name,c.initials)}</div>
-        <div style="flex:1"><h3>${esc(c.name)}</h3><div class="otype">Customer · ${esc(c.domain)}</div></div>${chip(c.status)}</div>
+        <div style="flex:1"><h3>${esc(c.name)}</h3><div class="otype">Customer · ${esc(c.domain)}</div>${aaFlag(c)}</div>${chip(c.status)}</div>
       <div class="obody">
         <div class="orow"><span class="k">Projects</span><span class="v">${c.projects}</span></div>
         <div class="orow"><span class="k">Open approvals</span><span class="v">${c.openApprovals||'—'}</span></div>
@@ -98,7 +100,10 @@
   const scrim=document.getElementById('scrim'), drawer=document.getElementById('drawer');
   function openDrawer(html){ drawer.innerHTML=html; scrim.classList.add('open'); drawer.classList.add('open'); document.body.style.overflow='hidden';
     drawer.querySelectorAll('[data-x]').forEach(b=>b.onclick=close);
-    if(window.MSNOTES) drawer.querySelectorAll('[data-entkey]').forEach(h=>MSNOTES.wire(h,h.dataset.entkey)); }
+    if(window.MSNOTES) drawer.querySelectorAll('[data-entkey]').forEach(h=>MSNOTES.wire(h,h.dataset.entkey));
+    if(window.MSACT) MSACT.wire(drawer); }
+  // Activity timeline (activity.js): logged emails, calls, chat and meetings for this record
+  const actSec=(kind,key,name,people)=>window.MSACT?MSACT.sectionHTML({kind,key,name,people:(people||[]).filter(Boolean)}):'';
   function close(){ scrim.classList.remove('open'); drawer.classList.remove('open'); document.body.style.overflow=''; }
   scrim.onclick=close;
 
@@ -152,12 +157,14 @@
         <span class="k">Last order</span><span class="v">${esc(c.lastOrder||'—')}</span>
       </div></div>
       ${serviceBlock(c)}
+      ${window.MSADMINACC?MSADMINACC.blockHTML(c):''}
       <div class="dwr-sec"><h4>Teams &amp; users</h4>
         ${c.teams.map(t=>`<div class="teamblock"><div class="th"><b>${esc(t.name)}</b><span>${t.users.length} ${t.users.length===1?'user':'users'}</span></div>
           ${t.users.map(urow).join('')}
           <button class="addline"><svg class="icn" style="width:15px;height:15px"><use href="#i-plus"/></svg>Add user to ${esc(t.name)}</button></div>`).join('')}
         <button class="addline"><svg class="icn" style="width:15px;height:15px"><use href="#i-plus"/></svg>Manage teams</button>
       </div>
+      ${actSec('org',c.id,c.name,c.teams.flatMap(t=>t.users).filter(u=>u.status!=='invited'&&u.status!=='deactivated').map(u=>u.n))}
       ${commentsBlock(c,'cust:'+c.id)}
     </div>`;
   }
@@ -239,6 +246,7 @@
 
       ${ordersBlock(s,'sup')}
       ${serviceBlock(s)}
+      ${actSec('org',s.id,s.name,(s.contacts||[]).filter(u=>u.status!=='invited'&&u.status!=='deactivated').map(u=>u.n))}
       ${commentsBlock(s,'sup:'+s.id)}
     </div>`;
   }
@@ -470,6 +478,7 @@
       ${productsBlock(userProducts(u,ctx), ctx.kind==='sup'?'Products handled':'Products ordered')}
       ${window.MSNOTES?'':`<div class="dwr-sec"><h4>Recent activity</h4>
         <div class="acts">${acts.map(a=>`<div class="actrowp"><div class="dot"></div><div><b>${a.t}</b><span>${a.d}</span></div></div>`).join('')}</div></div>`}
+      ${ctx.kind==='team'?'':actSec('person',(ctx.org&&ctx.org.id||'')+':'+(u.email||u.n),u.n,[u.n])}
       ${userCommentsBlock(u,uid)}
       <div class="dwr-sec prof-foot">
         ${canEditRec(rec)?`<button class="btn ghost sm" data-editu="${uid}">Edit user</button>`:''}
@@ -577,6 +586,7 @@
   }
   function orgByKey(key){ const [k,id]=key.split(':'); return k==='cust'?D.customers.find(x=>x.id===id):D.suppliers.find(x=>x.id===id); }
   function reopen(o){ if(D.customers.includes(o)) openDrawer(custDrawer(o)); else openDrawer(supDrawer(o)); }
+  if(window.MSADMINACC) MSADMINACC.wire(drawer,id=>D.customers.find(x=>x.id===id),c=>{ openDrawer(custDrawer(c)); refreshCustCards(); toast('Admin access updated for '+c.name); });
   document.addEventListener('click', e=>{
     const pin=e.target.closest('[data-pin]'); if(pin){ const parts=pin.dataset.pin.split(':'); const idx=+parts.pop(); const o=orgByKey(parts.join(':')); if(o&&o.comments[idx]){ o.comments[idx].pinned=!o.comments[idx].pinned; reopen(o); } return; }
     const send=e.target.closest('[data-cmtsend]'); if(send){ const key=send.dataset.cmtsend; const inp=document.querySelector(`.cmt-input[data-cmtkey="${key}"]`); const v=inp&&inp.value.trim(); if(!v) return; const o=orgByKey(key); if(o){ o.comments=o.comments||[]; o.comments.push({who:'Jess Doyle',role:'Admin',when:'Just now',text:v,pinned:false}); if(window.MSComments){ const isC=key.split(':')[0]==='cust'; MSComments.add({text:v, ctxType:'org', ctxLabel:o.name, deepLink:'Merchsmith Organisations.html#tab='+(isC?'customers':'suppliers')}); } reopen(o); toast('Comment added'); } return; }

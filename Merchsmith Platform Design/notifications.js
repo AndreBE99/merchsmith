@@ -58,6 +58,9 @@ window.MSNOTIF=window.MSNOTIF||(function(){
     {id:'email_reply',cat:'emails',label:'Reply to one of your emails',r:['admin','distributor'],imp:1},
     {id:'email_bounce',cat:'emails',label:'An email couldn’t be delivered',r:['admin','distributor'],em:1},
     {id:'domain',cat:'platform',label:'Store domain or email domain status',r:['admin','distributor'],imp:1,em:1},
+    {id:'reconnect',cat:'platform',label:'Phone system or mailbox needs reconnecting',r:['admin','distributor'],imp:1,em:1},
+    {id:'ghost_req',cat:'platform',label:'Merchsmith support asks to view your account',r:['distributor'],imp:1,em:1},
+    {id:'ghost_ok',cat:'platform',label:'Answer to your request to view an account',r:['admin'],imp:1},
     {id:'sup_price',cat:'suppliers',label:'Supplier price change',r:['distributor']},
     {id:'sup_stock',cat:'suppliers',label:'Low stock on a product you sell',r:['distributor'],imp:1},
     {id:'feed_error',cat:'suppliers',label:'Product feed failed',r:['admin','distributor','supplier'],imp:1,em:1},
@@ -255,10 +258,12 @@ window.MSNOTIF=window.MSNOTIF||(function(){
   setInterval(barTick,30000); window.addEventListener('ms-notif-change',barTick); window.addEventListener('storage',e=>{ if(e.key===KEY) barTick(); });
 
   /* ---------- Notifications page ---------- */
-  function mount(root){ const S={tab:(location.hash.match(/tab=(\w+)/)||[])[1]||'inbox',f:'all',cat:'',q:''}, isA=role()==='admin';
+  // mount(root, {only:'bar'}) shows just that section with no tab strip (used by Distributor Settings › Store › Announcement bar)
+  function mount(root,opt){ opt=opt||{}; const S={tab:opt.only||(location.hash.match(/tab=(\w+)/)||[])[1]||'inbox',f:'all',cat:'',q:''}, isA=role()==='admin';
     const isD=role()==='distributor';
-    const TABS=[['inbox','Inbox'],['settings','Settings'],...(isA?[['announce','Announcements & bar']]:isD?[['bar','Announcement bar']]:[])];
-    function draw(){ root.innerHTML=`<div class="nt-ptabs">${TABS.map(([k,l])=>`<button class="${S.tab===k?'on':''}" data-ntab="${k}">${l}${k==='inbox'&&unread()?` <b>${unread()}</b>`:''}</button>`).join('')}</div><div data-nbody></div>`;
+    // a distributor's Announcement bar now lives in Distributor Settings › Store; the Notifications page keeps Inbox + Settings
+    const TABS=opt.only?[[opt.only,'']]:[['inbox','Inbox'],['settings','Settings'],...(isA?[['announce','Announcements & bar']]:[])];
+    function draw(){ root.innerHTML=(opt.only?'':`<div class="nt-ptabs">${TABS.map(([k,l])=>`<button class="${S.tab===k?'on':''}" data-ntab="${k}">${l}${k==='inbox'&&unread()?` <b>${unread()}</b>`:''}</button>`).join('')}</div>`)+`<div data-nbody></div>`;
       root.querySelectorAll('[data-ntab]').forEach(b=>b.onclick=()=>{ S.tab=b.dataset.ntab; history.replaceState(null,'','#tab='+S.tab); draw(); });
       const body=root.querySelector('[data-nbody]'); ({inbox:drawInbox,settings:drawSettings,announce:drawAnn,bar:b=>drawBars(b)})[S.tab](body); }
     function drawInbox(body){ const all=items().filter(n=>cell(n.ev,'app')&&!muted(n)).slice().sort((a,b)=>new Date(b.at)-new Date(a.at));
@@ -360,7 +365,7 @@ window.MSNOTIF=window.MSNOTIF||(function(){
       body.querySelectorAll('[data-bgo]').forEach(x=>x.onclick=()=>{ upd(o=>{ const y=o.bars.find(z=>z.id===x.dataset.bgo); y.draft=false; y.from=new Date().toISOString(); if(y.to&&new Date(y.to)<=new Date()) y.to=''; y.v=(y.v||0)+1; }); ntoast('Bar is live'); drawBars(body); showBar(); });
       body.querySelectorAll('[data-bdel]').forEach(x=>x.onclick=()=>{ if(!confirm('Delete this bar?')) return; upd(o=>{ o.bars=o.bars.filter(z=>z.id!==x.dataset.bdel); }); drawBars(body); showBar(); }); }
     draw(); window.addEventListener('ms-notif-change',()=>{ if(S.tab==='inbox'&&!document.activeElement.matches('input,textarea')) draw(); });
-    window.addEventListener('hashchange',()=>{ const t=(location.hash.match(/tab=(\w+)/)||[])[1]; if(t&&t!==S.tab&&TABS.some(x=>x[0]===t)){ S.tab=t; draw(); } }); }
+    if(!opt.only) window.addEventListener('hashchange',()=>{ const t=(location.hash.match(/tab=(\w+)/)||[])[1]; if(t&&t!==S.tab&&TABS.some(x=>x[0]===t)){ S.tab=t; draw(); } }); }
 
   const css=`
   .nt-bell{position:relative;cursor:pointer;display:inline-grid;place-items:center;border-radius:50%;transition:background .18s,color .18s;}

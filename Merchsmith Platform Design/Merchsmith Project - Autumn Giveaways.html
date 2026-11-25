@@ -129,6 +129,7 @@ a{color:inherit;}
 .main{max-width:none;margin:0;padding:30px var(--page-gutter) 60px;}
 .titlerow{display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap;}
 .titleleft{display:flex;align-items:center;gap:18px;}
+.ptwrap{display:flex;flex-direction:column;align-items:flex-start;gap:5px;} .pref-h{font-size:12px!important;padding-left:8px;}
 .ptitle{font-family:var(--serif);font-weight:500;font-size:40px;line-height:1;letter-spacing:-.01em;margin:0;white-space:nowrap;flex:none;}
 .titleleft{flex:none;}
 .avatars{display:flex;align-items:center;}
@@ -1099,6 +1100,61 @@ html.gview #rows .row>.cell:nth-child(4) .priceblock>*{justify-content:flex-star
 html.gview #rows .row>.cell:nth-child(4),html.gview #rows .row>.cell:nth-child(4) .kv,html.gview #rows .row>.cell:nth-child(4) .kv .k,html.gview #rows .row>.cell:nth-child(4) .priceblock,html.gview #rows .row>.cell:nth-child(4) .priceblock>*{text-align:center!important;align-items:center!important;justify-content:center!important;}
 html.gview #rows .row>.cell:nth-child(4) .qtybox,html.gview #rows .row>.cell:nth-child(4) .priceblock>*{margin-left:auto!important;margin-right:auto!important;}
 </style>
+<style id="galleryShowcase">
+/* ===== Gallery view = product showcase (Nov 2026). List = action status; Gallery = the product.
+   The table rows stay in the DOM (filters, search and the pop-out still use them) but are hidden;
+   #gshow is rebuilt from the visible rows. ===== */
+.gshow{display:none;}
+html.gview main #rows.rows{display:none!important;}
+html.gview .gshow{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;margin-top:6px;}
+@media(min-width:2100px){html.gview .gshow{grid-template-columns:repeat(3,minmax(0,1fr));}}
+@media(max-width:900px){html.gview .gshow{grid-template-columns:minmax(0,1fr);}}
+.gs-card{position:relative;background:#fff;border:1px solid var(--line-soft);border-radius:18px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 1px 3px rgba(20,22,45,.04);transition:box-shadow .2s,transform .2s;min-width:0;}
+.gs-card:hover{box-shadow:0 10px 30px rgba(20,22,45,.09);transform:translateY(-2px);}
+.gs-card.dim{opacity:.6;}
+.gs-gal{position:relative;background:#fff;border-bottom:1px solid var(--line-soft);}
+.gs-stage{aspect-ratio:4/3;display:grid;place-items:center;padding:4%;cursor:pointer;}
+.gs-stage img{width:100%;height:100%;object-fit:contain;}
+/* thumbnail row: same look as the store product page (.pp-galrow / .pp-galth) */
+.gs-stage{position:relative;}
+/* prev / next: click the left or right half of the main image, as on the live store product page */
+.gs-nav{position:absolute;top:0;bottom:0;width:50%;z-index:1;}
+.gs-nav.prev{left:0;cursor:w-resize;}
+.gs-nav.next{right:0;cursor:e-resize;}
+.gs-galrow{display:flex;gap:8px;flex-wrap:nowrap;overflow-x:auto;scroll-behavior:smooth;padding:0 16px 14px;}
+.gs-galth{flex-shrink:0;width:56px;height:56px;border:1.5px solid var(--line-soft);border-radius:10px;background:#fff;padding:3px;cursor:pointer;}
+.gs-galth.on{border-color:var(--periwinkle-deep);}
+.gs-galth img{width:100%;height:100%;object-fit:contain;}
+/* expand to the pop-out: the same corner tab as the list rows (.row .expand) */
+.gs-expand{position:absolute;top:-1px;right:-1px;z-index:4;background:var(--periwinkle);color:#fff;width:30px;height:30px;border-radius:0 18px 0 12px;display:grid;place-items:center;cursor:pointer;opacity:0;transition:opacity .15s;}
+.gs-card:hover .gs-expand,.gs-expand:focus-visible{opacity:1;} .gs-expand .icn{width:15px;height:15px;}
+@media(hover:none){.gs-expand{opacity:1;}}
+.gs-badges{position:absolute;top:12px;left:12px;display:flex;gap:5px;flex-wrap:wrap;pointer-events:none;}
+.gs-bdg{font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;border-radius:999px;padding:3px 9px;white-space:nowrap;}
+.gs-bdg.new{background:var(--zest);color:#5a4c00;} .gs-bdg.rec{background:var(--tint-peri);color:var(--periwinkle-deep);} .gs-bdg.eco{background:var(--tint-green);color:var(--green-deep);}
+.gs-bdg.st{background:var(--paper-2);color:var(--ink-3);}
+.gs-body{padding:18px 22px;display:flex;flex-direction:column;flex:1;min-width:0;}
+.gs-name{font-family:var(--serif);font-weight:500;font-size:25px;line-height:1.15;margin:0 0 8px;}
+.gs-name .pm-infoic{font-size:16px;} .gs-name button:not(.pm-infoic){font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;text-align:left;cursor:pointer;} .gs-name button:hover{color:var(--periwinkle-deep);}
+.gs-blurb{font-size:14.5px;color:var(--ink-2);margin:0 0 14px;line-height:1.55;}
+.gs-facts{display:flex;flex-wrap:wrap;gap:10px 28px;margin:0 0 14px;}
+.gs-fact{display:flex;flex-direction:column;gap:2px;}
+.gs-fact .k{font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);}
+.gs-fact .v{font-size:15px;font-weight:700;color:var(--ink);}
+.gs-fact .v small{font-size:12px;font-weight:500;color:var(--muted);}
+.gs-brand{background:var(--paper);border-radius:12px;padding:11px 14px;margin:0 0 14px;}
+.gs-brand h5{margin:0 0 6px;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);}
+.gs-brand ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px;}
+.gs-brand li{font-size:13.5px;color:var(--ink-2);}
+.gs-bsm{margin:0 0 14px;} .gs-bsm .bsm{border-radius:14px;}
+.gs-act{margin-top:auto;display:flex;gap:8px;flex-wrap:wrap;padding-top:12px;border-top:1px solid var(--line-soft);}
+.gs-btn{display:inline-flex;align-items:center;gap:7px;font:inherit;font-size:13px;font-weight:700;border-radius:10px;padding:9px 14px;text-decoration:none;cursor:pointer;white-space:nowrap;border:1.5px solid var(--line-soft);background:#fff;color:var(--periwinkle-deep);}
+.gs-btn:hover{border-color:var(--periwinkle-deep);}
+.gs-btn.pri{background:var(--periwinkle-deep);border-color:var(--periwinkle-deep);color:#fff;}
+.gs-btn.pri:hover{background:var(--periwinkle-ink);}
+.gs-btn svg{width:15px;height:15px;}
+.gs-empty{grid-column:1/-1;text-align:center;color:var(--muted);font-weight:600;padding:40px 0;}
+</style>
 <style id="pmTopRow">
 /* modal: product row along the top, no left rail */
 .pm-body{grid-template-columns:minmax(0,1fr)!important;}
@@ -1307,7 +1363,8 @@ html.ovmodal main>*:not(#pmodal):not(script):not(style){visibility:hidden;}
 <main class="main">
   <div class="titlerow">
     <div class="titleleft">
-      <h1 class="ptitle">Autumn Giveaways</h1>
+      <div class="ptwrap"><h1 class="ptitle">Autumn Giveaways</h1>
+      <span class="pref pref-h" id="projRef" title="Project reference"></span></div>
       <div class="avatars">
         <span class="av" title="Jess Doyle"><img src="assets/avatars/av1.jpg" alt="Jess Doyle"></span>
         <span class="av" title="Mara Whitfield"><img src="assets/avatars/av2.jpg" alt="Mara Whitfield"></span>
@@ -1316,6 +1373,7 @@ html.ovmodal main>*:not(#pmodal):not(script):not(style){visibility:hidden;}
       </div>
     </div>
     <div class="titletools">
+      <button class="brief-btn" data-msact-open='{"kind":"project","key":"autumn","name":"Autumn Giveaways","people":["Sara Kemp","Tom Reed"]}' title="Emails, calls, chat and meetings on this project" hidden><svg class="icn bb-doc"><use href="#ic-chat"/></svg>Activity</button>
       <button class="brief-btn" id="briefToggle" title="Project brief"><svg class="icn bb-doc"><use href="#ic-doc"/></svg>View brief <svg class="icn bb-caret"><use href="#ic-caret"/></svg></button>
       <button class="addbtn"><svg class="icn"><use href="#ic-plus"/></svg>Add Product</button>
     </div>
@@ -1387,6 +1445,8 @@ html.ovmodal main>*:not(#pmodal):not(script):not(style){visibility:hidden;}
   </div>
 
   <div class="rows" id="rows"></div>
+  <!-- gallery view: product showcase (built from the same rows, see renderGShow) -->
+  <div class="gshow" id="gshow" aria-live="polite"></div>
 
 </main>
 
@@ -1447,10 +1507,15 @@ html.ovmodal main>*:not(#pmodal):not(script):not(style){visibility:hidden;}
 <script src="delivery-confirm.js"></script>
 <script src="image-slot.js"></script>
 <script src="store-feed.js?v=2"></script>
+<script src="sus-data.js?v=3"></script>
+<script src="sus-score.js?v=11"></script>
 <script src="dist-projects-data.js?v=5"></script>
+<script src="project-ref.js?v=1"></script>
+<script>addEventListener('DOMContentLoaded',()=>{ const el=document.getElementById('projRef'); if(el&&window.MSPREF){ const pid=new URLSearchParams(location.search).get('pid')||'autumn'; el.textContent=MSPREF.of(pid); } });</script>
 <script src="two-supplier.js?v=10"></script>
 <script src="product-warnings.js?v=4"></script>
-<script src="product-modal.js?v=151"></script>
+<script src="sample-policy.js?v=1"></script>
+<script src="product-modal.js?v=153"></script>
 <script src="store-listing.js?v=1"></script>
 <script src="order-data.js?v=8"></script>
 <script src="po-lines.js?v=1"></script>
@@ -2622,7 +2687,7 @@ function updateTabCircle(tabKey, st){
 function recomputeProductStatus(p){
   if(['bulb','pause','archived'].includes(p.status.type)){ updateHeaderStat(p,false); return; }
   const a=p.actions;
-  const sampleOK = (p.design&&p.design.sampleCfg&&p.design.sampleCfg.notRequired) ? true : a[2].st==='approved';
+  const sampleOK = ((window.MSSAMPLE?MSSAMPLE.cfg(p):(p.design&&p.design.sampleCfg)||{}).notRequired) ? true : a[2].st==='approved';
   const ready=(a[0].st==='approved'||a[0].st==='unbranded') && a[1].st==='approved' && sampleOK && a[3].st==='instock' && deliveryReady(p);
   const wasOrder=p.status.type==='order';
   p.status = ready ? {type:'order'} : {type:'clock',label:'In Progress'};
@@ -2928,6 +2993,101 @@ document.getElementById('pmScrim').addEventListener('click', ()=>closeModal());
 document.getElementById('pmPrev').addEventListener('click', ()=>{ pmIndex=(pmIndex-1+ordered.length)%ordered.length; pmTab='design'; renderModal(); });
 document.getElementById('pmNext').addEventListener('click', ()=>{ pmIndex=(pmIndex+1)%ordered.length; pmTab='design'; renderModal(); });
 document.addEventListener('keydown', e=>{ if(!pmodal.classList.contains('open'))return; if(e.key==='Escape')closeModal(); if(e.key==='ArrowLeft')document.getElementById('pmPrev').click(); if(e.key==='ArrowRight')document.getElementById('pmNext').click(); });
+// ---- Gallery view = product showcase (Nov 2026) ----
+// Same products as the list, one card each: large scrollable images, name, store description, branding chosen.
+// Built from the visible list rows, so search and filters apply to both views; Product details opens the same pop-out.
+(function(){
+  const host=document.getElementById('gshow'); if(!host||!rowsEl) return;
+  const esc=v=>String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  const feed=n=>(window.STORE&&Array.isArray(STORE.products))?STORE.products.find(x=>x.name===n):null;
+  const SV={l:'<path d="M15 5l-7 7 7 7"/>',r:'<path d="M9 5l7 7-7 7"/>',ext:'<path d="M14 5h5v5M19 5l-8 8M18 14v5H5V6h5"/>',det:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18"/>'};
+  const svg=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${SV[k]}</svg>`;
+  function imagesOf(p,sp){ const l=['assets/products/'+p.img+'.png'];
+    if(sp&&sp.img&&sp.img!==p.img&&STORE.assets&&STORE.assets.indexOf(sp.img)>-1) l.push('assets/products/'+sp.img+'.png');
+    if(sp&&sp.dept) l.push('assets/products/'+sp.dept+'.png');
+    return [...new Set(l)]; }
+  // branding chosen: the pop-out's choice first; else the design's decoration once it is past the idea stage
+  function brandingOf(p,sp){
+    if(p.actions&&p.actions[0]&&p.actions[0].st==='unbranded') return ['Unbranded'];
+    let t=''; try{ t=quoteFields(p,sp).chosen||''; }catch(e){}
+    if(t) return t.split(' · ');
+    if(ideaSubmitted(p)||(p.status&&p.status.type==='bulb')) return [];
+    const d=(typeof designData!=='undefined'&&designData[p.name])||null;
+    if(!d||d.designName==='Unbranded') return d?['Unbranded']:[];
+    return (d.deco||[]).filter(x=>x[0]&&x[0]!=='No decoration').map(x=>x[0]+(x[1]&&x[1]!=='—'?' · '+x[1].replace('colour/s','colour(s)'):''));
+  }
+  // branding under the image: the pop-out's own Branding summary (colour, positions, method, colours, size, artwork),
+  // shown only once branding has been chosen (or the item is unbranded); falls back to a plain list
+  function brandHTML(p,br){
+    let h=''; try{ if(window.MSModal&&MSModal.brandSummary) h=MSModal.brandSummary(p,(typeof ROLE!=='undefined'?ROLE:'dist')); }catch(e){}
+    if(h&&!/bsm-none/.test(h)) return `<div class="gs-bsm">${h}</div>`;
+    return br.length?`<div class="gs-brand"><h5>Branding chosen</h5><ul>${br.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`:''; }
+  // price + lead time under the description: taken from the product's own list row, so both views always agree
+  function factsHTML(p,i){
+    const row=rowsEl.querySelectorAll('.row')[i];
+    const role=(typeof ROLE!=='undefined'?ROLE:'dist');
+    let unit='—';
+    const u=row&&row.querySelector('.priceblock .unit');
+    if(u) unit=u.innerHTML.trim();
+    if(role==='dist'&&unit!=='—'&&!/<small>/.test(unit)) unit+=' <small>each</small>';
+    const lbl=role==='dist'?'Cost':((typeof priceApproved==='function'&&priceApproved(p))?'Price':'Est. price');
+    let lead='—';
+    const n=row&&[...row.querySelectorAll('.leadcell .dl2-note')].map(x=>x.textContent).find(t=>/Lead time:/.test(t));
+    if(n) lead=n.replace(/^.*Lead time:\s*/,'').replace(/\s*·.*$/,'');
+    else { try{ lead=custLeadDays(p)+' working days'; }catch(e){} }
+    return `<div class="gs-facts"><div class="gs-fact"><span class="k">${lbl}</span><span class="v">${unit}</span></div><div class="gs-fact"><span class="k">Lead time</span><span class="v">${esc(lead)}</span></div></div>`; }
+  const ST={pause:'Paused',archived:'Archived'};
+  function card(p,i){
+    const sp=feed(p.name)||{}, im=imagesOf(p,sp), br=brandingOf(p,sp);
+    const t=p.status&&p.status.type, dim=t==='pause'||t==='archived';
+    const bdg=[dim?`<span class="gs-bdg st">${ST[t]}</span>`:'', sp.new?'<span class="gs-bdg new">New</span>':'', sp.recommended?'<span class="gs-bdg rec">Recommended</span>':'', sp.sustainability>=8?`<span class="gs-bdg eco">Eco ${sp.sustainability}/10</span>`:''].join('');
+    const many=im.length>1;
+    return `<article class="gs-card${dim?' dim':''}" data-i="${i}">
+      <span class="gs-expand" data-open="${i}" role="button" tabindex="0" title="Open product" aria-label="Open ${esc(p.name)}"><svg class="icn"><use href="#ic-expand"/></svg></span>
+      <div class="gs-gal">
+        <div class="gs-stage" data-open="${i}"><img src="${esc(im[0])}" alt="${esc(p.name)}" loading="lazy">${many?'<span class="gs-nav prev" role="button" tabindex="0" aria-label="Previous image"></span><span class="gs-nav next" role="button" tabindex="0" aria-label="Next image"></span>':''}</div>
+        <div class="gs-badges">${bdg}</div>
+        ${many?`<div class="gs-galrow">${im.map((src,k)=>`<button type="button" class="gs-galth${k?'':' on'}" data-gal="${esc(src)}" aria-label="Image ${k+1}"><img src="${esc(src)}" alt="" loading="lazy"></button>`).join('')}</div>`:''}
+      </div>
+      <div class="gs-body">
+        <h3 class="gs-name"><button type="button" data-store="${i}" title="Product details">${esc(p.name)}</button><button type="button" class="pm-infoic" data-store="${i}" title="Product details" aria-label="Product details"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg></button></h3>
+        ${sp.blurb?`<p class="gs-blurb">${esc(sp.blurb)}</p>`:''}
+        ${factsHTML(p,i)}
+        ${brandHTML(p,br)}
+      </div></article>`; }
+  function render(){
+    if(!document.documentElement.classList.contains('gview')) return;
+    const rs=[...rowsEl.querySelectorAll('.row')], out=[];
+    rs.forEach((row,i)=>{ if(row.style.display==='none') return; const p=ordered[i]; if(p) out.push(card(p,i)); });
+    host.innerHTML=out.join('')||'<div class="gs-empty">No products match these filters.</div>';
+    // thumbnails swap the main image, as on the store product page (.pp-galrow / .pp-galth)
+    host.querySelectorAll('.gs-gal').forEach(g=>{ const im=g.querySelector('.gs-stage img');
+      const ths=[...g.querySelectorAll('.gs-galth')], row=g.querySelector('.gs-galrow');
+      const pick=b=>{ if(im) im.src=b.dataset.gal; ths.forEach(x=>x.classList.toggle('on',x===b)); if(row) row.scrollLeft=b.offsetLeft-row.offsetLeft-(row.clientWidth-b.offsetWidth)/2; };
+      ths.forEach(b=>b.onclick=e=>{ e.stopPropagation(); pick(b); });
+      // prev / next halves of the main image (loops round at the ends)
+      g.querySelectorAll('.gs-nav').forEach(n=>{ const d=n.classList.contains('prev')?-1:1;
+        const step=()=>{ if(ths.length<2) return; let k=ths.findIndex(x=>x.classList.contains('on')); if(k<0) k=0; pick(ths[(k+d+ths.length)%ths.length]); };
+        n.onclick=e=>{ e.stopPropagation(); step(); };
+        n.onkeydown=e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); e.stopPropagation(); step(); } }; });
+    }); }
+  // View product page: the store's own product page, shown in the same side panel the pop-out uses (Product details),
+  // so it never leaves the project page (a link to the Store page would lose the #product= part inside the editor)
+  function openStore(i){ const p=ordered[i], pin=document.getElementById('pmPinfo'), pb=document.getElementById('pmPinfoBody'), cb=document.getElementById('pmPinfoClose'); if(!p||!pin||!pb) return;
+    if(pin.parentElement!==document.body) document.body.appendChild(pin);
+    const h=pinfoHTML(p); pb.classList.toggle('fr',/pm-storefr/.test(h)); pb.innerHTML=h;
+    if(window.MSLISTING&&!/pm-storefr/.test(h)) MSLISTING.wire(pb,p,()=>openStore(i));
+    if(cb) cb.onclick=()=>pin.classList.remove('open');
+    requestAnimationFrame(()=>pin.classList.add('open')); }
+  host.addEventListener('click',e=>{ const ed=e.target.closest('.gs-bsm [data-gotab]'); if(ed){ e.preventDefault(); const c=ed.closest('[data-i]'); window.__pmDTab='builder'; if(c) openModal(+c.dataset.i,'design'); return; }
+    const st=e.target.closest('[data-store]'); if(st){ e.preventDefault(); openStore(+st.dataset.store); return; }
+    const o=e.target.closest('[data-open]'); if(o) openModal(+o.dataset.open); });
+  host.addEventListener('keydown',e=>{ const x=e.target.closest&&e.target.closest('.gs-expand'); if(x&&(e.key==='Enter'||e.key===' ')){ e.preventDefault(); openModal(+x.dataset.open); } });
+  let q=0; const later=()=>{ if(q) return; q=requestAnimationFrame(()=>{ q=0; render(); }); };
+  new MutationObserver(later).observe(rowsEl,{subtree:true,attributes:true,attributeFilter:['style']});
+  let gv=null; new MutationObserver(()=>{ const v=document.documentElement.classList.contains('gview'); if(v!==gv){ gv=v; later(); } }).observe(document.documentElement,{attributes:true,attributeFilter:['class']});
+  window.renderGShow=render; render();
+})();
 window.ordered = ordered;
 // ---- embed mode: modal + comments escape the iframe — ask the parent to open them full-window ----
 if(EMBED && !OVERLAY){
@@ -3146,10 +3306,12 @@ window.__currentModalProduct = () => (typeof pmIndex!=='undefined' ? ordered[pmI
 <script src="logos.js"></script>
 <script src="identity.js"></script>
 <script src="sidebar.js?v=28"></script>
-<script src="chrome.js?v=5"></script>
+<script src="chrome.js?v=6"></script>
 <script src="avatars.js"></script>
 <script src="comments.js"></script>
-<script src="project-brief.js?v=4"></script>
+<script src="project-brief.js?v=5"></script>
+<script src="ghost-access.js?v=1"></script>
+<script src="activity.js?v=1"></script>
 <script>(function(){ const th=document.querySelector('.thead'); if(!th) return; const s=document.createElement('div'); s.style.cssText='height:1px;margin-bottom:-1px'; th.before(s); new IntersectionObserver(([e])=>th.classList.toggle('stuck',!e.isIntersecting&&e.boundingClientRect.top<innerHeight/2),{rootMargin:'-'+((parseInt(getComputedStyle(document.documentElement).getPropertyValue('--ms-headh'))||0)+1)+'px 0px 0px 0px'}).observe(s); })();</script>
 <script>/* status pill titles */document.querySelectorAll('#rows .status .statchip,#rows .status .orderbtn').forEach(e=>{ if(!e.title) e.title=e.textContent.trim(); });</script>
 <script>/* uipSortOpen */(function(){ document.addEventListener('click',()=>setTimeout(()=>{ const d=document.getElementById('ttMoreDrop'), m=d&&d.closest('.moremenu'); if(m) m.classList.toggle('open',!!(d.offsetParent&&getComputedStyle(d).display!=='none'&&getComputedStyle(d).visibility!=='hidden')); },0)); const s=document.getElementById('sortCtl'); 
@@ -3248,7 +3410,9 @@ window.__currentModalProduct = () => (typeof pmIndex!=='undefined' ? ordered[pmI
   // pop-out row bar + its column titles line up with the list exactly: same left edge and width as #rows
   function sync(){ const bar=document.getElementById('pmRowBar'); const L=document.getElementById('rows'); if(!bar||!L) return;
     const pm=document.getElementById('pmodal'); if(!pm||!pm.classList.contains('open')) return;
-    const lr=L.getBoundingClientRect(), pr=bar.offsetParent?bar.offsetParent.getBoundingClientRect():{left:0};
+    // in the gallery view the list rows are hidden (0 wide), so line the row bar up with the gallery cards instead
+    const G=document.getElementById('gshow'), ref=(document.documentElement.classList.contains('gview')&&G&&G.offsetWidth)?G:L;
+    const lr=ref.getBoundingClientRect(), pr=bar.offsetParent?bar.offsetParent.getBoundingClientRect():{left:0};
     const cs=getComputedStyle(bar); const padL=parseFloat(cs.paddingLeft)||0, padR=parseFloat(cs.paddingRight)||0;
     bar.style.setProperty('box-sizing','border-box','important');
     bar.style.setProperty('margin-left',(lr.left-pr.left-padL)+'px','important');

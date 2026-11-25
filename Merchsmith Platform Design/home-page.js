@@ -16,7 +16,7 @@
   function tlist(arr){ return `<div class="list">${arr.map(t=>`<div class="lrow"><span class="dot ${t.warn?'warn':''}"></span><span class="lt">${esc(t.t)}</span><span class="tag ${t.warn?'warn':''}">${esc(t.tag)}</span></div>`).join('')}</div>`; }
   function alist(arr){ return `<div class="list">${arr.map(a=>`<div class="lrow"><span class="av">${av(a.who)}</span><span class="lt"><b>${esc(a.who)}</b> ${esc(a.t)}<small>${esc(a.w)}</small></span></div>`).join('')}</div>`; }
   function ranks(arr){ return `<div class="rank">${arr.map(r=>`<div class="r"><span class="n">${esc(r.n)}</span><span class="v">${esc(r.v)}</span><span class="track"><i style="width:${r.pct}%"></i></span></div>`).join('')}</div>`; }
-  function progs(arr){ return arr.map(p=>`<div class="prow"><div class="ph"><b>${esc(p.n)}</b><span class="st">${esc(p.stage||p.note||'')} ${p.d?'· '+esc(p.d):''}</span></div><div class="tk"><i style="width:${p.pct!=null?p.pct:100}%"></i></div></div>`).join(''); }
+  function progs(arr){ return arr.map(p=>`<div class="prow"><div class="ph"><b>${esc(p.n)}${window.MSPREF&&MSPREF.of(p.n)?' '+MSPREF.tag(p.n):''}</b><span class="st">${esc(p.stage||p.note||'')} ${p.d?'· '+esc(p.d):''}</span></div><div class="tk"><i style="width:${p.pct!=null?p.pct:100}%"></i></div></div>`).join(''); }
 
   const VIEWS = {
     admin(d){ return `

@@ -121,6 +121,10 @@ window.MSFEED = (function(){
   }
 
   // assemble a platform product from price-side fields + optional product-feed record (pr)
+  // stock per colour from the item-level stock feed: [{c:colour,q:in stock,po:on order,due:date}] — sizes of one colour are summed
+  function stockByColour(codes, stockIdx, pr){ const m={}; (codes||[]).forEach(ic=>{ const st=stockIdx[ic]; if(!st) return; const c=(pr&&pr.itemColour&&pr.itemColour[ic])||''; if(!c) return;
+      const x=m[c]||(m[c]={c,q:0,po:0,due:null}); x.q+=st.direct||0; x.po+=st.nextPo||0; if(st.nextPo&&st.nextPoDate&&(!x.due||st.nextPoDate<x.due)) x.due=st.nextPoDate; });
+    const out=Object.values(m); return out.length>1?out:null; }
   function buildProduct(o){
     const pr=o.pr||null;
     const name = (pr&&pr.name) || o.priceName || o.code;
@@ -231,6 +235,8 @@ window.MSFEED = (function(){
           size:first.size||'', gender:first.gender&&first.gender!=='None'?first.gender:'',
           ean:first.eanCode||'', hsCode:first.hsCode||'', video:first.videoUrl1||first.videoUrl2||'',
           itemCodes:items.map(i=>String(i.itemCode)),
+          // colour of each item code — lets stock be kept per colour (Nov 2026)
+          itemColour:Object.fromEntries(items.map(i=>{ const c=arr((i.colors||{}).color)[0]; return [String(i.itemCode), c?decode(c.colorDesc||c.baseColor||''):'']; })),
           attrs };
       }));
       return idx;
@@ -268,8 +274,6 @@ window.MSFEED = (function(){
               setup:band.setup, breaks:band.breaks, sizeBands:d.bands.length>1?d.bands.map(b=>b.sizeCm2):null };
           });
           const methods=[...new Set(decoration.map(d=>d.method))];
-        // Licensed / retail goods carry no decoration data — they sell unbranded ("Product only").
-        const productOnly=!methods.length && !T(r,'printing_zone_size') && !MZ(r,'minimum_printing_quantity');
           const totalStock=variants.reduce((s,v)=>s+((v.stock&&v.stock.direct)||0),0);
           const locs=[...new Set(variants.map(v=>v.stock&&v.stock.location).filter(Boolean))];
           const pr=prodIdx[String(m.modelcode)]||null;
@@ -279,7 +283,7 @@ window.MSFEED = (function(){
             moq:num(firstItem.minDecoQty)||(breaks[0]&&breaks[0].q)||50,
             lead:leadFromLocation(locs[0]||'PL'), methods, decoration,
             clearance:variants.some(v=>v.clearance), variants:variants.map(v=>v.code),
-            stock:{ total:totalStock, locations:locs }, currency:firstItem.currency||'GBP', pr
+            stock:{ total:totalStock, locations:locs, byColour:stockByColour(variants.map(v=>v.code), stockIdx, pr) }, currency:firstItem.currency||'GBP', pr
           }));
         }));
       });
@@ -293,7 +297,7 @@ window.MSFEED = (function(){
         out.push(buildProduct({
           code, priceName:'', groupDesc:'', breaks:[], rrp:null, moq:null,
           lead:leadFromLocation(locs[0]||'PL'), methods:[], decoration:[],
-          clearance:false, variants:pr.itemCodes, stock:{ total:totalStock, locations:locs },
+          clearance:false, variants:pr.itemCodes, stock:{ total:totalStock, locations:locs, byColour:stockByColour(pr.itemCodes, stockIdx, pr) },
           currency:'GBP', pr, unpriced:true
         }));
       });
@@ -488,7 +492,7 @@ window.MSFEED = (function(){
       priceFrom:p.priceFrom, breaks:p.breaks, rrp:p.rrp, moq:p.moq, lead:p.lead, sustainability:p.sustainability,
       colours:p.colours, methods:p.methods, clearance:p.clearance, variantCount:p.variantCount, currency:p.currency,
       decoration:(p.decoration||[]).map(d=>({ code:d.code, method:d.method, impMethod:d.impMethod, dependence:d.dependence })),
-      stock: p.stock?{ total:p.stock.total, locations:p.stock.locations }:null,
+      stock: p.stock?{ total:p.stock.total, locations:p.stock.locations, byColour:p.stock.byColour||null }:null,
       image:p.image||'', images:p.images||[], brand:p.brand||'', material:p.material||'', origin:p.origin||'',
       certifications:p.certifications||[], carton:p.carton||null, weightGr:p.weightGr||null, dimensions:p.dimensions||'', branding:p.branding||null,
       size:p.size||'', gender:p.gender||'', ean:p.ean||'', hsCode:p.hsCode||'', video:p.video||'', desc:p.desc||'', subcat:p.subcat||'', unpriced:!!p.unpriced,

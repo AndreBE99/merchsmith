@@ -11,6 +11,9 @@
    the chat, project, order or invoice it was about), My emails (what I
    get and how often).
 
+   Mailbox (mailbox.js, Nov 2026): each user can connect their own Gmail / Outlook — personal emails
+   then go from their mailbox and emails with known contacts are logged. Automatic emails stay here.
+
    PROTOTYPE: nothing is sent. Delivery, opens, DNS checks and inbound
    replies are simulated. Going live = Postmark / SendGrid / Amazon SES
    (outbound + inbound parse webhook). Store: ms-email-v1.
@@ -155,7 +158,7 @@ window.MSEMAIL=window.MSEMAIL||(function(){
     const PPL=people(), recs=RECORDS();
     el.className='em-drawer on';
     el.innerHTML=`<div class="em-scrim" data-cx></div><aside class="em-dp em-cp" role="dialog" aria-label="New email">
-      <div class="em-dh"><div><b>${d?'Draft':'New email'}</b><span>From ${esc(fromLine())}</span></div><button class="em-x" data-cx aria-label="Close">×</button></div>
+      <div class="em-dh"><div><b>${d?'Draft':'New email'}</b><span>From ${esc((window.MSMAILBOX&&MSMAILBOX.fromLabel())||fromLine())}</span></div><button class="em-x" data-cx aria-label="Close">×</button></div>
       <div class="em-cf" data-rcp="to"><span>To</span><div class="em-chips" data-chips="to"></div><button class="pp-link" data-showcc>${st.showCc?'':'Cc / Bcc'}</button></div>
       <div data-ccrow${st.showCc?'':' hidden'}><div class="em-cf" data-rcp="cc"><span>Cc</span><div class="em-chips" data-chips="cc"></div></div><div class="em-cf" data-rcp="bcc"><span>Bcc</span><div class="em-chips" data-chips="bcc"></div></div></div>
       <datalist id="emPpl">${PPL.map(p=>`<option value="${esc(p.name)} <${esc(p.email)}>">${esc(p.org)}</option>`).join('')}</datalist>
@@ -219,7 +222,7 @@ window.MSEMAIL=window.MSEMAIL||(function(){
       upd(o2=>{ (o2.sent[OWN()]=o2.sent[OWN()]||seedSent(OWN())).unshift({id,tpl:'custom',custom:{subject:v.subject,html:v.html,layout:v.layout,sig:v.sig,sigHtml:v.sigHtml,attach:v.attach,cc:v.cc,bcc:v.bcc},to:v.to[0],toList:v.to,by:m.name||'you',
           at:new Date().toISOString(),sendAt:sendAt?sendAt.toISOString():null,status:sendAt?'scheduled':'delivered',thread:v.link,replies:[]});
         if(st.id) o2.drafts[OWN()]=(o2.drafts[OWN()]||[]).filter(x=>x.id!==st.id); });
-      st.sent=true; close(); toast(sendAt?'Scheduled for '+fDT(sendAt):'Sent to '+v.to.map(r=>r.name||r.email).join(', ')+(v.link?' · logged on '+v.link.label:'')); REDRAW(); };
+      st.sent=true; close(); toast(sendAt?'Scheduled for '+fDT(sendAt):'Sent to '+v.to.map(r=>r.name||r.email).join(', ')+(v.link?' · logged on '+v.link.label:'')+(window.MSMAILBOX&&MSMAILBOX.fromLabel()?' · in your '+MSMAILBOX.fromLabel().split('from your ')[1]+' Sent folder':'')); REDRAW(); };
     setTimeout(()=>{ const f=st.to.length?q('[data-csub]'):q('[data-rin="to"]'); if(f) f.focus(); },50); }
 
   // Email buttons anywhere: <el data-email-to='{"name","email","org"}' data-email-link='{"type","label","href"}'>
@@ -230,12 +233,12 @@ window.MSEMAIL=window.MSEMAIL||(function(){
   function mount(root){
     if(!ok()){ root.innerHTML='<div class="em-card" style="margin-top:22px;max-width:560px"><h4>Emails isn’t available</h4><p class="em-sm">Email settings are managed by your distributor and Merchsmith. You can change which emails you get in your profile.</p><div class="em-row"><a class="pp-btn sm" href="Merchsmith Profile.html">Go to my profile</a></div></div>'; return; }
     const S={tab:(location.hash.match(/tab=(\w+)/)||[])[1]||'sent',f:'all',q:'',sel:null,tpl:null,cat:''};
-    const TABS=[['sent','Sent'],['drafts','Drafts'],['snips','Saved replies'],['templates','Templates'],['domain','Sending domain'],['reply','Reply by email'],['mine','My emails']];
+    const TABS=[['sent','Sent'],['drafts','Drafts'],['snips','Saved replies'],['templates','Templates'],['domain','Sending domain'],['reply','Reply by email'],['mine','My emails'],['mailbox','Mailbox']];
     function draw(){ const L=sent(), nb=L.filter(e=>e.status==='bounced').length, nr=L.reduce((n,e)=>n+e.replies.filter(r=>!r.seen).length,0);
-      root.innerHTML=`<div class="em-tabs">${TABS.map(([k,l])=>`<button class="em-tab${S.tab===k?' on':''}" data-etab="${k}">${l}${k==='sent'&&(nb||nr)?` <b>${nb+nr}</b>`:''}${k==='drafts'&&drafts().length?` <i>${drafts().length}</i>`:''}</button>`).join('')}</div><div data-ebody></div>`;
+      root.innerHTML=`${window.MSMAILBOX&&MSMAILBOX.banner?MSMAILBOX.banner(S.tab==='mailbox'):''}<div class="em-tabs">${TABS.map(([k,l])=>`<button class="em-tab${S.tab===k?' on':''}" data-etab="${k}">${l}${k==='sent'&&(nb||nr)?` <b>${nb+nr}</b>`:''}${k==='drafts'&&drafts().length?` <i>${drafts().length}</i>`:''}</button>`).join('')}</div><div data-ebody></div>`;
       root.querySelectorAll('[data-etab]').forEach(b=>b.onclick=()=>{ S.tab=b.dataset.etab; S.tpl=null; history.replaceState(null,'','#tab='+S.tab); draw(); });
       const body=root.querySelector('[data-ebody]');
-      ({sent:drawSent,drafts:drawDrafts,snips:drawSnips,templates:drawTemplates,domain:drawDomain,reply:drawReply,mine:drawMine})[S.tab](body);
+      ({sent:drawSent,drafts:drawDrafts,snips:drawSnips,templates:drawTemplates,domain:drawDomain,reply:drawReply,mine:drawMine,mailbox:b=>{ if(window.MSMAILBOX) MSMAILBOX.render(b); else b.innerHTML='<p class="em-sm">Mailbox didn’t load. Refresh the page.</p>'; }})[S.tab](body);
       if(S.sel) drawDetail(S.sel); }
 
     /* ----- sent log ----- */

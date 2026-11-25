@@ -9,6 +9,7 @@
 <link rel="stylesheet" href="tokens.css">
 <link rel="stylesheet" href="components.css">
 <script>if(/[?&]scope=platform\b/.test(location.search)) window.MS_SCOPE='platform';</script>
+<script>if(/[?&]embed=1\b/.test(location.search))document.documentElement.classList.add('embed');</script>
 <script src="theme.js?v=13"></script>
 <style>
 *{box-sizing:border-box;}
@@ -21,6 +22,10 @@ a{color:var(--periwinkle-deep);} a:hover{color:var(--periwinkle-ink);}
 .crumb .sep{opacity:.6;}
 .ptitle{font-family:var(--serif);font-weight:500;font-size:36px;line-height:1;margin:0;}
 .psub{font-size:14px;color:var(--text-soft);margin-top:9px;max-width:680px;line-height:1.55;}
+/* ?embed=1: shown inside Organisations › Users — no header, menu or page title */
+html.embed .header,html.embed .ms-side,html.embed .ms-sidegrip,html.embed .ms-footer,html.embed .msid-switch,html.embed .crumbband,html.embed .chat-fab,html.embed .chat-panel,html.embed footer,html.embed .main>.ptitle{display:none!important;}
+html.embed .ms-layout{display:block!important;} html.embed .ms-content{margin-left:0!important;width:100%!important;}
+html.embed body{background:var(--paper)!important;} html.embed .main{padding:22px 0 40px!important;}
 </style>
 </head>
 <body>
@@ -39,12 +44,12 @@ a{color:var(--periwinkle-deep);} a:hover{color:var(--periwinkle-ink);}
 <script src="people.js?v=19"></script>
 <script src="store-domain.js?v=3"></script>
 <script src="sidebar.js?v=28"></script>
-<script src="chrome.js?v=5"></script>
+<script src="chrome.js?v=6"></script>
 <script src="org-data.js?v=11"></script>
 <script src="acct-manager.js?v=3"></script>
 <script src="ms-comments.js"></script>
 <script src="product-notes.js?v=5"></script>
 <script src="flags.js?v=2"></script>
-<script src="dist-users.js?v=17"></script>
+<script src="dist-users.js?v=20"></script>
 </body>
 </html>

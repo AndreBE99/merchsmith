@@ -40,13 +40,21 @@ a{color:inherit}
         {name:'Shoulder strap',method:'Transfer',deco:'1 colour',colours:[{name:'White',hex:'#ffffff',pms:'White'}],size:'55 × 18 mm',area:'60 × 20 mm'},
         {name:'Back panel',method:'Woven patch',deco:'Full colour',colours:[{name:'Citrix Blue',hex:'#006cfb',pms:'PMS 2172 C'},{name:'Black',hex:'#1b1b1f',pms:'Black C'}],size:'80 × 50 mm',area:'200 × 200 mm'}],
       pages:['assets/products/bag.png','assets/products/bags.png']}};
-  const q=new URLSearchParams(location.search), ex=q.get('ex')||'';
+  // which example: ?ex= or #ex= (the design viewer drops ?query strings, so the switch works in-page and keeps it in the hash)
+  const q=new URLSearchParams(location.search), hx=(/[#&]ex=([a-z]+)/.exec(location.hash)||[])[1]||'';
   let live=null; try{ live=JSON.parse(S('ms-proof-doc')||'null'); }catch(e){}
-  const cur=EX[ex]?ex:(live?'':'one'), D=Object.assign({},base,cur?EX[cur]:live);
-  const R=MSPROOF.render(D); document.getElementById('proofCss').textContent=R.css; document.title=R.title;
-  const wrap=document.getElementById('pvWrap'); wrap.innerHTML=R.body;
-  document.getElementById('pvTitle').innerHTML='<b>Proof · '+(D.product||'')+'</b> · A3 landscape · '+document.querySelectorAll('.page').length+' page'+(document.querySelectorAll('.page').length>1?'s':'');
-  const sw=document.getElementById('pvSw'); [['','Live product',!!live],['one','One position',true],['multi','Several positions',true]].filter(x=>x[2]).forEach(([k,l])=>{ const a=document.createElement('a'); a.textContent=l; a.href=location.pathname+(k?'?ex='+k:''); if(k===cur) a.className='on'; sw.appendChild(a); });
+  const wrap=document.getElementById('pvWrap'), sw=document.getElementById('pvSw');
+  function draw(ex){
+    const cur=EX[ex]?ex:(live?'':'one'), D=Object.assign({},base,cur?EX[cur]:live);
+    const R=MSPROOF.render(D); document.getElementById('proofCss').textContent=R.css; document.title=R.title;
+    wrap.innerHTML=R.body; const n=wrap.querySelectorAll('.page').length;
+    document.getElementById('pvTitle').innerHTML='<b>Proof · '+(D.product||'')+'</b> · A3 landscape · '+n+' page'+(n>1?'s':'');
+    sw.querySelectorAll('a').forEach(a=>a.classList.toggle('on',a.dataset.ex===cur));
+    try{ history.replaceState(null,'',location.pathname+location.search+(cur?'#ex='+cur:'')); }catch(e){}
+    window.scrollTo(0,0); }
+  [['','Live product',!!live],['one','One position',true],['multi','Several positions',true]].filter(x=>x[2]).forEach(([k,l])=>{ const a=document.createElement('a'); a.textContent=l; a.href='#ex='+(k||'live'); a.dataset.ex=k;
+    a.onclick=e=>{ e.preventDefault(); draw(k); }; sw.appendChild(a); });
+  draw(q.get('ex')||hx);
   const fit=()=>{ const z=Math.min(1,(innerWidth-48)/1587); wrap.style.zoom=z; }; fit(); addEventListener('resize',fit);
   document.getElementById('pvPrint').onclick=()=>print();
   document.getElementById('pvBack').onclick=()=>{ if(history.length>1) history.back(); else location.href='Merchsmith Project - Autumn Giveaways.html'; };

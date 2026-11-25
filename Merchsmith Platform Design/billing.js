@@ -21,7 +21,16 @@
      adminLines(d)          kv rows for the Platform Admin drawer
    ============================================================ */
 window.MSBILL=(function(){
-  const KEY='ms-billing', VAT=0.2;
+  const KEY='ms-billing', VAT=0.2, VKEY='ms-dist-vat';
+  /* VAT on Merchsmith's invoices to a distributor — set by Platform Admin only (Nov 2026).
+     Default: charged for UK distributors, not charged elsewhere (B2B outside the UK).
+     Store: localStorage 'ms-dist-vat' = { [distributorId]: {on:bool, reason:key} } */
+  const VAT_REASONS={reverse:'Reverse charge — customer to account for VAT',outside:'Outside the scope of UK VAT',zero:'Zero-rated',exempt:'VAT exempt'};
+  const vload=()=>{ try{ return JSON.parse(localStorage.getItem(VKEY)||'{}')||{}; }catch(e){ return {}; } };
+  function vatOf(d){ const o=vload()[d.id]; const on=o&&('on' in o)?!!o.on:(!d.region||d.region==='UK'); return {on, rate:on?VAT:0, reason:on?'':(o&&o.reason)||'reverse', reasonTxt:on?'':VAT_REASONS[(o&&o.reason)||'reverse']}; }
+  function setVat(id,on,reason){ const o=vload(); o[id]={on:!!on,reason:reason||(o[id]&&o[id].reason)||'reverse'}; try{ localStorage.setItem(VKEY,JSON.stringify(o)); }catch(e){} try{ window.dispatchEvent(new CustomEvent('ms-billing-change',{detail:{id}})); }catch(e){} }
+  const vatAmt=(d,net)=>Math.round(net*vatOf(d).rate*100)/100;
+  const vatLbl=d=>vatOf(d).on?'VAT 20%':'VAT not charged';
   const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
   const load=()=>{ try{ return JSON.parse(localStorage.getItem(KEY)||'null'); }catch(e){ return null; } };
   const save=o=>{ try{ localStorage.setItem(KEY,JSON.stringify(o)); }catch(e){} };
@@ -51,17 +60,55 @@ window.MSBILL=(function(){
   // billing date = join day each month; Direct Debit collects on it but is requested 3 working days before
   function next(d){ const s=A().seatInfo(d), j=new Date(d.joined||Date.now()), now=new Date(), day=j.getDate();
     let n=new Date(now.getFullYear(),now.getMonth(),day); if(n<=now) n=new Date(now.getFullYear(),now.getMonth()+1,day);
-    const net=s.total, vat=Math.round(net*VAT*100)/100; return {date:n, net, vat, gross:net+vat, method:get(d.id).method, billing:s.billing}; }
+    const net=s.total, vat=vatAmt(d,net); return {date:n, net, vat, gross:net+vat, method:get(d.id).method, billing:s.billing}; }
   function invoices(d){ const out=[], s=A().seatInfo(d), j=new Date(d.joined||Date.now()), day=j.getDate(), now=new Date(), b=get(d.id);
     for(let i=1;i<=12;i++){ const dt=new Date(now.getFullYear(),now.getMonth()-i+(now.getDate()>=day?1:0),day); if(dt<j) break;
-      const net=d.status==='suspended'&&i<3?0:s.plan.base+s.overage, vat=Math.round(net*VAT*100)/100;
+      const net=d.status==='suspended'&&i<3?0:s.plan.base+s.overage, vat=vatAmt(d,net);
       const st=d.status==='past_due'&&i===1?'failed':'paid';
       out.push({no:'MS-'+dt.getFullYear()+String(dt.getMonth()+1).padStart(2,'0')+'-'+String(d.id).slice(0,4).toUpperCase(),date:dt,net,vat,gross:net+vat,status:st,
         lines:[[s.plan.name+' plan · base',s.plan.base],...(s.extra?[[s.extra+' additional seat'+(s.extra===1?'':'s')+' × '+s.rateTxt,s.overage]]:[])],method:b.method}); }
-    return out.filter(x=>x.net>0||x.status==='failed'); }
+    const res=out.filter(x=>x.net>0||x.status==='failed');
+    // one-off onboarding fee, invoiced on the day they signed up (non-refundable)
+    const F=A().onboardingFee; if(F&&d.joined&&d.status!=='invited'){ const net=F.amount, vat=vatAmt(d,net);
+      res.push({no:'MS-ONB-'+String(d.id).slice(0,4).toUpperCase(),date:j,net,vat,gross:net+vat,status:'paid',onboarding:true,lines:[[F.label+' ('+F.note+')',net]],method:b.method}); }
+    return res; }
 
+  // the upcoming invoice, for a preview before it is taken
+  function nextInvoice(d){ const n=next(d), s=A().seatInfo(d), dt=n.date;
+    return {no:'MS-'+dt.getFullYear()+String(dt.getMonth()+1).padStart(2,'0')+'-'+String(d.id).slice(0,4).toUpperCase(),date:dt,net:n.net,vat:n.vat,gross:n.gross,status:'due',
+      lines:[[s.plan.name+' plan · base',s.plan.base]],method:n.method}; }
+  // open an invoice by number from anywhere (admin drawer, subscription pages)
+  function openByNo(id,no){ const d=(A().distributors||[]).find(x=>x.id===id); if(!d) return; const inv=invoices(d).find(x=>x.no===no)||(nextInvoice(d).no===no?nextInvoice(d):null); if(inv) openInvoice(d,inv); }
+  const invLink=(d,inv,label)=>inv?`<button type="button" class="bl-ilk" data-blinvopen="${esc(d.id)}|${esc(inv.no)}">${esc(label||inv.no)}</button>`:'';
+  document.addEventListener('click',e=>{ const t=e.target.closest('[data-blinvopen]'); if(!t) return; e.preventDefault(); const [id,no]=t.dataset.blinvopen.split('|'); openByNo(id,no); });
+  /* ---------- invoice PDF data (subinv-doc.js renders it) ---------- */
+  function docData(d,inv){ const b=get(d.id), det=b.details||{}, s=A().seatInfo(d), F=A().onboardingFee||{};
+    const org=(window.MSORG&&MSORG.get&&d.id==='acme'&&MSORG.get('distributor'))||{};
+    const end=new Date(inv.date); end.setMonth(end.getMonth()+1); end.setDate(end.getDate()-1);
+    const lines=inv.onboarding
+      ?[{desc:F.label||'One-off onboarding fee',sub:'Platform set-up: store and domain, brand and colourway, supplier connections and team onboarding',tag:'Non-refundable',qty:1,amount:inv.net}]
+      :[{desc:s.plan.name+' plan — monthly base',sub:'The whole platform · '+s.plan.seats+' distributor seats included',qty:1,amount:s.plan.base}]
+        .concat(s.extra&&inv.net>s.plan.base?[{desc:'Additional seats',sub:'Seats beyond the '+s.plan.seats+' included, at '+s.rateTxt+' each per month',qty:s.extra,unit:s.plan.overage,amount:s.overage}]:[]);
+    const addr=String(det.address||org.address||d.address||'').split(/\n|,\s*/).filter(Boolean);
+    return { kind:inv.onboarding?'onboarding':'subscription', no:inv.no, date:inv.date, period:inv.onboarding?null:[inv.date,end],
+      status:inv.status==='failed'?'failed':inv.status==='due'?'due':'paid', dueOn:inv.status==='due'?inv.date:null, paidOn:inv.status==='paid'?inv.date:null, cur:d.cur||'£', net:inv.net, vat:inv.vat, vatRate:vatOf(d).rate, vatNote:vatOf(d).reasonTxt, gross:inv.gross,
+      lines, account:{name:d.name,id:d.id,plan:s.plan.name,seats:s.plan.seats},
+      billTo:{company:det.company||d.legalName||d.name,lines:addr,vat:det.vat||d.vat||'',email:det.email||d.ownerEmail||'',po:det.po||''},
+      method:inv.method?methodText(inv.method):'', methodType:(inv.method||{}).type||'' }; }
   /* ---------- invoice view (printable) ---------- */
+  /* in-page document viewer (same pattern as Orders' docViewer) — new windows are blocked in embedded views */
+  function showDoc(title,html){ document.querySelectorAll('.bl-dv').forEach(x=>x.remove());
+    const v=document.createElement('div'); v.className='bl-dv';
+    v.innerHTML=`<div class="bl-dvm" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="bl-dvh"><b>${esc(title)}</b><button type="button" class="btn sm" data-dvpdf>Download PDF</button><button type="button" class="bl-dvx" data-dvx aria-label="Close">×</button></div><div class="bl-dvb"><iframe class="bl-dvf" title="${esc(title)}"></iframe></div></div>`;
+    document.body.appendChild(v);
+    const f=v.querySelector('iframe'); f.srcdoc=html.replace('<div class="bar">','<div class="bar" style="display:none">');
+    const close=()=>{ v.remove(); document.removeEventListener('keydown',k); }, k=e=>{ if(e.key==='Escape') close(); };
+    document.addEventListener('keydown',k); v.addEventListener('mousedown',e=>{ if(e.target===v) close(); });
+    v.querySelector('[data-dvx]').onclick=close;
+    v.querySelector('[data-dvpdf]').onclick=()=>{ try{ f.contentWindow.focus(); f.contentWindow.print(); }catch(e){} };
+    return v; }
   function openInvoice(d,inv){ const b=get(d.id), det=b.details||{};
+    if(window.MSSUBINV) return showDoc((inv.onboarding?'Onboarding invoice ':inv.status==='due'?'Next invoice (preview) ':'Subscription invoice ')+inv.no, MSSUBINV.render(docData(d,inv)));
     const w=window.open('','_blank'); if(!w) return;
     w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${esc(inv.no)}</title><style>
       body{font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:#222;margin:48px auto;max-width:720px;padding:0 24px;font-size:14px;}
@@ -76,8 +123,9 @@ window.MSBILL=(function(){
         <div><b>Bill to</b><br>${esc(det.company||d.legalName||d.name)}<br>${esc(det.address||'').replace(/\n/g,'<br>')}${det.vat?`<br><span class="mut">VAT ${esc(det.vat)}</span>`:''}${det.po?`<br><span class="mut">PO ${esc(det.po)}</span>`:''}</div></div>
       <table><thead><tr><th>Description</th><th class="r">Amount</th></tr></thead><tbody>
         ${inv.lines.map(([l,v])=>`<tr><td>${esc(l)}</td><td class="r">${money(d,v)}</td></tr>`).join('')}
-        <tr><td class="mut">Subtotal</td><td class="r">${money(d,inv.net)}</td></tr><tr><td class="mut">VAT 20%</td><td class="r">${money(d,inv.vat)}</td></tr>
+        <tr><td class="mut">Subtotal</td><td class="r">${money(d,inv.net)}</td></tr><tr><td class="mut">${esc(vatLbl(d))}</td><td class="r">${money(d,inv.vat)}</td></tr>
         <tr class="tot"><td>Total</td><td class="r">${money(d,inv.gross)}</td></tr></tbody></table>
+      ${inv.onboarding?'<p class="mut">One-off charge on sign-up. This fee is non-refundable.</p>':''}
       <p class="mut">${inv.status==='paid'?'Paid by '+esc(methodText(inv.method)):'Payment failed on '+esc(methodText(inv.method))+'. Please update your payment method.'}</p>
       </body></html>`); w.document.close(); }
 
@@ -170,9 +218,9 @@ window.MSBILL=(function(){
       el.innerHTML=`
       ${failed||exp?`<div class="bl-banner"><b>${failed?'Your last payment failed':'Your card has expired'}</b><span>${failed?'We’ll retry automatically. Update your payment method to avoid your account being suspended.':'Add a new payment method before your next billing date.'}</span><button class="btn" data-blmethod>Update payment method</button></div>`:''}
       <div class="card">
-        <div class="card-h"><h2>Next payment</h2></div>
+        <div class="card-h"><h2>Next payment</h2>${n.billing?'<button class="btn ghost" data-blnext style="margin-left:auto">Preview invoice</button>':''}</div>
         ${n.billing?`<div class="bl-next"><div><b>${money(d,n.gross)}</b><span>on ${fmtD(n.date)}</span></div>
-          <div class="bl-break"><span>Plan and seats</span><b>${money(d,n.net)}</b><span>VAT 20%</span><b>${money(d,n.vat)}</b></div></div>
+          <div class="bl-break"><span>Plan and seats</span><b>${money(d,n.net)}</b><span>${esc(vatLbl(d))}</span><b>${money(d,n.vat)}</b></div></div>
           <p class="lede" style="margin:14px 0 0">${mt?(mt.type==='bacs'?`Collected by Direct Debit. You’ll get an email at least 3 working days before.`:`Charged to your ${esc(mt.brand)} card automatically.`):'Add a payment method so your next payment can be taken.'} The amount follows your seats; see <a href="#tab=subscription" data-bltab="subscription" style="color:var(--periwinkle-deep);font-weight:700;text-decoration:none">Subscription</a>.</p>`
         :`<p class="lede" style="margin:0">Your account isn’t being billed at the moment.</p>`}
       </div>
@@ -197,25 +245,41 @@ window.MSBILL=(function(){
       <div class="card">
         <div class="card-h"><h2>Invoices</h2></div>
         ${inv.length?`<div class="bl-inv"><div class="bl-ih"><span>Invoice</span><span>Date</span><span>Amount</span><span>Status</span><span></span></div>
-          ${inv.map((x,i)=>`<div class="bl-ir"><b>${esc(x.no)}</b><span>${fmtD(x.date)}</span><span>${money(d,x.gross)}</span><span><i class="bl-st ${x.status}">${x.status==='paid'?'Paid':'Failed'}</i></span><button class="dm-copy" data-blinv="${i}">View</button></div>`).join('')}</div>`
+          ${inv.map((x,i)=>`<div class="bl-ir"><b>${esc(x.no)}${x.onboarding?' <small class="bl-onb">Onboarding fee</small>':''}</b><span>${fmtD(x.date)}</span><span>${money(d,x.gross)}</span><span><i class="bl-st ${x.status}">${x.status==='paid'?'Paid':'Failed'}</i></span><button class="dm-copy" data-blinv="${i}">View</button></div>`).join('')}</div>`
         :'<p class="lede" style="margin:0">No invoices yet.</p>'}
       </div>`;
       el.querySelectorAll('[data-blmethod]').forEach(b=>b.onclick=()=>methodModal(d,draw));
       const de=el.querySelector('[data-bldetails]'); if(de) de.onclick=()=>detailsModal(d,draw);
       el.querySelectorAll('[data-blinv]').forEach(b=>b.onclick=()=>openInvoice(d,inv[+b.dataset.blinv]));
+      const nx=el.querySelector('[data-blnext]'); if(nx) nx.onclick=()=>openInvoice(d,nextInvoice(d));
       el.querySelectorAll('[data-bltab]').forEach(a=>a.onclick=e=>{ e.preventDefault(); location.hash='tab='+a.dataset.bltab; });
     };
     draw();
   }
 
   /* ---------- Platform Admin ---------- */
-  function adminLines(d){ const b=get(d.id), mt=b.method, exp=expired(mt);
-    return `<span class="k">Payment method</span><span class="v">${mt?esc(methodText(mt)):'<span style="color:#b4232c">None</span>'}${mt&&mt.type==='bacs'?` <i class="bl-ms ${mt.mandateStatus}">${mt.mandateStatus==='active'?'Mandate active':'Mandate pending'}</i>`:''}${exp?' <i class="bl-ms failed">Expired</i>':''}${b.failed||d.status==='past_due'?' <i class="bl-ms failed">Last payment failed</i>':''}</span>`; }
+  // Platform Admin only: VAT on/off for this distributor (distributors see the result, not the switch)
+  function vatCtl(d){ const v=vatOf(d);
+    return `<span class="k">VAT</span><span class="v bl-vat" data-vatfor="${esc(d.id)}"><button type="button" class="bl-vsw${v.on?' on':''}" role="switch" aria-checked="${v.on}" aria-label="Charge VAT to ${esc(d.name)}" data-vattog></button><b>${v.on?'Charged at 20%':'Not charged'}</b>${v.on?'':`<select data-vatreason aria-label="Reason VAT is not charged">${Object.keys(VAT_REASONS).map(k=>`<option value="${k}"${k===v.reason?' selected':''}>${esc(VAT_REASONS[k])}</option>`).join('')}</select>`}<small>Shown on their invoices. Only Platform Admin can change this.</small></span>`; }
+  document.addEventListener('click',e=>{ const t=e.target.closest('[data-vattog]'); if(!t) return; const w=t.closest('[data-vatfor]'), id=w.dataset.vatfor, d=(A().distributors||[]).find(x=>x.id===id); if(!d) return;
+    setVat(id,!vatOf(d).on); w.outerHTML=vatCtl(d).replace(/^<span class="k">VAT<\/span>/,''); });
+  document.addEventListener('change',e=>{ const t=e.target.closest('[data-vatreason]'); if(!t) return; const id=t.closest('[data-vatfor]').dataset.vatfor; setVat(id,false,t.value); });
+  function adminLines(d){ const b=get(d.id), mt=b.method, exp=expired(mt), F=A().onboardingFee;
+    return `${vatCtl(d)}${F?`<span class="k">Onboarding fee</span><span class="v">${esc((d.cur||'£')+Number(F.amount).toLocaleString('en-GB'))}${vatOf(d).on?' + VAT':''} · ${esc(F.note)} · ${d.status==='invited'||!d.joined?'due when they sign up':'paid '+fmtD(d.joined)}${d.status!=='invited'&&d.joined?' · '+invLink(d,invoices(d).find(x=>x.onboarding),'View invoice'):''}</span>`:''}${(()=>{ const L=invoices(d).find(x=>!x.onboarding); return L?`<span class="k">Latest invoice</span><span class="v">${invLink(d,L)} · ${fmtD(L.date)} · ${money(d,L.gross)} · ${L.status==='failed'?'<i class="bl-ms failed">Failed</i>':'Paid'}</span>`:''; })()}<span class="k">Payment method</span><span class="v">${mt?esc(methodText(mt)):'<span style="color:#b4232c">None</span>'}${mt&&mt.type==='bacs'?` <i class="bl-ms ${mt.mandateStatus}">${mt.mandateStatus==='active'?'Mandate active':'Mandate pending'}</i>`:''}${exp?' <i class="bl-ms failed">Expired</i>':''}${b.failed||d.status==='past_due'?' <i class="bl-ms failed">Last payment failed</i>':''}</span>`; }
 
   const css=`
   .bl-seg{display:flex;gap:0;border:1.5px solid var(--line-soft);border-radius:11px;overflow:hidden;margin-bottom:16px;}
   .bl-seg button{flex:1;font:inherit;font-size:13.5px;font-weight:700;color:var(--ink-3);background:#fff;border:0;padding:10px;cursor:pointer;}
   .bl-seg button+button{border-left:1.5px solid var(--line-soft);} .bl-seg button.on{background:var(--ink);color:#fff;}
+  .bl-onb{display:inline-block;margin-left:6px;font-size:10.5px;font-weight:800;letter-spacing:.03em;text-transform:uppercase;color:var(--muted);}
+  .bl-vat{display:flex;align-items:center;gap:8px;flex-wrap:wrap;} .bl-vat small{flex-basis:100%;font-size:11.5px;color:var(--muted);} .bl-vat select{font:inherit;font-size:12.5px;border:1.5px solid var(--line-soft);border-radius:8px;padding:4px 8px;background:#fff;max-width:100%;}
+  .bl-vsw{width:34px;height:20px;border-radius:999px;border:0;background:var(--line,#ccc);position:relative;cursor:pointer;flex:none;} .bl-vsw::after{content:'';position:absolute;top:3px;left:3px;width:14px;height:14px;border-radius:50%;background:#fff;transition:transform .15s;} .bl-vsw.on{background:var(--spearmint,#36C0A0);} .bl-vsw.on::after{transform:translateX(14px);}
+  .bl-dv{position:fixed;inset:0;z-index:2200;background:rgba(16,24,40,.55);display:grid;place-items:center;padding:24px;}
+  .bl-dvm{background:#fff;border-radius:16px;width:min(1000px,100%);height:min(88vh,1100px);display:flex;flex-direction:column;overflow:hidden;box-shadow:0 24px 64px rgba(16,24,40,.35);}
+  .bl-dvh{display:flex;align-items:center;gap:12px;padding:14px 18px;border-bottom:1px solid var(--line-soft);} .bl-dvh b{flex:1;font-size:15px;}
+  .bl-dvx{width:36px;height:36px;border-radius:50%;border:0;background:var(--paper-2);font-size:20px;cursor:pointer;flex:none;}
+  .bl-dvb{flex:1;min-height:0;background:#e9e8e4;display:flex;} .bl-dvf{flex:1;border:0;width:100%;height:100%;}
+  .bl-ilk{color:var(--periwinkle-deep);font-weight:700;text-decoration:underline;cursor:pointer;background:none;border:0;padding:0;font:inherit;}
   .bl-secure{margin-right:auto;font-size:12px;font-weight:700;color:var(--muted);}
   .bl-chk{display:flex;gap:9px;align-items:flex-start;font-size:13px;color:var(--ink-2);margin-top:14px;line-height:1.45;cursor:pointer;}
   .bl-chk input{margin-top:3px;flex:none;}
@@ -245,5 +309,5 @@ window.MSBILL=(function(){
   @media(max-width:640px){.bl-ih{display:none;}.bl-ir{grid-template-columns:1fr 1fr;}}`;
   const tag=document.createElement('style'); tag.textContent=css; document.head.appendChild(tag);
 
-  return { get, setMethod, setDetails, invoices, next, methodText, expired, panel, adminLines, openInvoice };
+  return { get, setMethod, setDetails, invoices, next, nextInvoice, methodText, expired, panel, adminLines, openInvoice, openByNo, showDoc, invLink, docData, vatOf, setVat, VAT_REASONS };
 })();

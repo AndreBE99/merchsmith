@@ -123,6 +123,7 @@ body{margin:0;background:var(--paper);font-family:var(--sans);color:var(--ink);-
     <button class="settab active" data-sec="profile">Organisation profile</button>
     <button class="settab" data-sec="logos">Platform logos</button>
     <button class="settab" data-sec="account">Account</button>
+    <button class="settab" data-sec="team" id="tabTeam" hidden>Your team</button>
     <button class="settab" data-sec="discounts" id="tabDiscounts" hidden>Discounts</button>
   </div>
 
@@ -131,6 +132,8 @@ body{margin:0;background:var(--paper);font-family:var(--sans);color:var(--ink);-
   <div class="card sec sec-profile" style="background:none;border:0;box-shadow:none;padding:0"><div id="orgProfileMount"></div></div>
 
   <div class="card sec sec-account" hidden style="background:none;border:0;box-shadow:none;padding:0;margin-top:0"><div id="amMount"></div><div id="custAcctMount"></div><p class="lede" id="cfTermsMoved" style="margin:14px 2px 0">Trading terms, credit and the invoice contact are now under <a href="Merchsmith Customer Finance.html#tab=terms">Finance → Terms &amp; invoicing</a>.</p></div>
+
+  <div class="card sec sec-team" hidden style="background:none;border:0;box-shadow:none;padding:0"></div>
 
   <div class="card sec sec-discounts" hidden>
     <div class="card-h"><h2>Distributor discounts</h2><span class="tag">Distributor only</span></div>
@@ -164,7 +167,7 @@ body{margin:0;background:var(--paper);font-family:var(--sans);color:var(--ink);-
 <script>(function(){ const go=()=>{ const el=document.getElementById('amMount'); if(!el||!window.MSAM) return; el.innerHTML=MSAM.cardHTML('citrix'); MSAM.wireCard(el,'citrix'); }; document.readyState==='loading'?document.addEventListener('DOMContentLoaded',go):go(); window.addEventListener('ms-am-change',go); window.addEventListener('storage',e=>{ if(e.key==='ms-acct-mgr') go(); }); })();</script>
 <script src="org-profile.js?v=14"></script>
 <script src="sidebar.js?v=28"></script>
-<script src="chrome.js?v=5"></script>
+<script src="chrome.js?v=6"></script>
 <script>
 const toast=(()=>{ const el=document.getElementById('toast'); let t; return ()=>{ el.classList.add('show'); clearTimeout(t); t=setTimeout(()=>el.classList.remove('show'),1400); }; })();
 function relock(){ try{ if(window.MSID&&MSID.relock) MSID.relock(); }catch(e){} try{ if(window.MSTheme&&MSTheme.persist) MSTheme.persist(); }catch(e){} }
@@ -233,10 +236,17 @@ function closeCrop(){ if(!cropRoot) return; const s=cropRoot.querySelector('imag
   const ROLE = ['cust','dist'].includes(localStorage.getItem('ms-role')) ? localStorage.getItem('ms-role') : 'dist';
   const tabBtn=document.getElementById('tabDiscounts');
   if(ROLE==='dist' && tabBtn) tabBtn.hidden=false;
+  // Your team (customer): the Team page embedded, loaded the first time the tab opens
+  const teamTab=document.getElementById('tabTeam'); if(ROLE==='cust'&&teamTab) teamTab.hidden=false;
+  function loadTeam(){ const el=document.querySelector('.sec-team'); if(!el||el.querySelector('iframe')) return;
+    el.innerHTML='<iframe class="teamframe" src="Merchsmith Team.html?embed=1" title="Your team" style="width:100%;height:calc(100vh - 250px);min-height:520px;border:0;border-radius:16px;background:#fff;margin-top:22px;display:block;opacity:0;transition:opacity .12s"></iframe>';
+    const fr=el.querySelector('iframe'); let done=false; const show=()=>{ if(!done){ done=true; fr.style.opacity='1'; } };
+    fr.addEventListener('load',()=>{ let n=0; const t=setInterval(()=>{ let ok=false; try{ ok=!!fr.contentDocument.querySelector('#teams .teamblock'); }catch(e){ ok=true; } if(ok||++n>40){ clearInterval(t); show(); } },50); }); setTimeout(show,3000); }
   document.querySelectorAll('#setTabs .settab').forEach(t=>t.onclick=()=>{
     document.querySelectorAll('#setTabs .settab').forEach(x=>x.classList.toggle('active',x===t));
     document.querySelectorAll('.card.sec').forEach(c=>{ c.hidden=!c.classList.contains('sec-'+t.dataset.sec); });
     history.replaceState(null,'','#tab='+t.dataset.sec);
+    if(t.dataset.sec==='team') loadTeam();
   });
   // deep links from the left menu: #tab=profile|account|branding|discounts (legacy #profile / #account still work)
   function fromHash(){ const h=location.hash, m=(h.match(/tab=(\w+)/)||[])[1]||(/profile/.test(h)?'profile':/account|terms/.test(h)?'account':'');
