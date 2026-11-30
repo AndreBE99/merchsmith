@@ -1,6 +1,15 @@
 /* projects-page.js — Your Projects home */
 (function(){
   const P = window.PROJECTS;
+  /* Draft → Live (proj-state.js): projects made on the platform (the Create project wizard, or shared with
+     this customer by Mojo) join the seeded list. A draft shows a Draft tag and lives under Drafts too. */
+  const DP=id=>window.DPROJ&&(DPROJ.raw||DPROJ.all)().find(x=>x.id===id);
+  const isDraft=p=>{ const d=DP(p.id); return !!(d&&window.MSPSTATE&&MSPSTATE.isDraft(d)); };
+  const projHref=p=>'Merchsmith Project - Autumn Giveaways.html'+(p&&p.dproj?'#pid='+encodeURIComponent(p.id):'');
+  try{ if(window.DPROJ){ const MAP={idea:'idea',quote:'prog',proof:'prog',ordered:'ready',prod:'ordered',delivered:'deliver'};
+    DPROJ.all().filter(d=>d.customer==='Citrix'&&!d.closed&&!P.some(x=>x.id===d.id)).forEach(d=>{ const t=d.created||d.last||Date.now();
+      P.push({id:d.id,name:d.name,ts:t,created:new Date(t).toLocaleString('en-GB',{weekday:'short',day:'numeric',month:'short',year:'numeric',hour:'numeric',minute:'2-digit'}),
+        flag:!!d.flag,comments:d.comments||0,team:(window.MSPSTATE?MSPSTATE.people(d).map(x=>x.n):[d.am]).filter(Boolean),items:d.items.map(i=>({n:i.n,st:MAP[i.st]||'idea'})),dproj:true}); }); } }catch(e){}
   const esc = s => (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;');
   const av = n => { const u=window.MSAvatar&&MSAvatar.url(n); return u?`<img src="${u}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%">`:n.split(/\s+/).map(w=>w[0]).slice(0,2).join('').toUpperCase(); };
   const AVC = ['#7b85c5','#51768c','#c66a4a','#3a9d6b','#8246af','#d2453a'];
@@ -22,7 +31,7 @@
   const ORDER = {idea:0,prog:1,ready:2,ordered:3,deliver:4,action:1};
   function progress(p){ // % through pipeline
     const w={idea:5,prog:45,ready:70,ordered:90,deliver:100,action:40};
-    return Math.round(p.items.reduce((a,i)=>a+(w[i.st]||0),0)/p.items.length);
+    return p.items.length?Math.round(p.items.reduce((a,i)=>a+(w[i.st]||0),0)/p.items.length):0;
   }
   function summary(p){
     const act=p.items.filter(i=>i.st==='action').length;
@@ -59,10 +68,10 @@
         ${p.items.some(it=>it.crit)?'':''}
       </div>
       <h3 class="pc-title" data-open="${p.id}">${esc(p.name)}</h3>
-      <div class="pc-date">${window.MSPREF?MSPREF.tag(p.id)+' · ':''}Created: ${esc(p.created)}${ARCH.has(p.id)?' · <b class="pc-archd">Archived</b>':''}</div>
+      <div class="pc-date">${isDraft(p)?'<span class="psx-chip" title="Draft: only samples can be ordered until Mojo makes it live">Draft</span> ':''}${window.MSPREF?MSPREF.tag(p.id)+' · ':''}Created: ${esc(p.created)}${ARCH.has(p.id)?' · <b class="pc-archd">Archived</b>':''}</div>
       <div class="pc-duerow">${left(p)!=null?(d=>`<div class="pc-due ${d<=3?'r':d<=7?'a':''}"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>${d<0?'Order deadline passed':d===0?'Order today to keep your dates':'Order within <b>'+d+' day'+(d===1?'':'s')+'</b>'}<span>by ${new Date(p.orderBy).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})}</span></div>`)(left(p)):'<span></span>'}${sm&&sm.urgent?`<span class="pc-urgentchip">${esc(sm.txt)}</span>`:(sm?`<span class="pc-urgentchip" style="color:var(--green-deep);background:var(--tint-green)">${esc(sm.txt)}</span>`:'')}</div>
       <div class="pc-prog" title="${progress(p)}% through pipeline"><i style="width:${progress(p)}%"></i></div>
-      <div class="pc-itemshd"><span>${p.items.length} item${p.items.length>1?'s':''}</span><span>Status</span></div>
+      <div class="pc-itemshd"><span>${p.items.length} item${p.items.length===1?'':'s'}</span><span>Status</span></div>
       <ul class="pc-items">${items.map(it=>{ const m=ST[it.st]||ST.idea; const k=it.st in ST?it.st:'idea'; return `<li class="pc-item"><span class="pc-th"><img src="${thumb(it.n)}" alt="" loading="lazy"></span><span class="nm"><a class="pc-plk" href="Merchsmith Project - Autumn Giveaways.html#product=${encodeURIComponent(it.n)}" data-prod="1">${esc(it.n)}</a>${it.crit?'<span class="pc-crit" title="Critical delivery date">Critical</span>':''}</span><span class="pstat"><span class="slbl l-${k}">${m.lbl}</span><span class="sdot d-${k}" title="${m.lbl}" aria-hidden="true"></span></span></li>`; }).join('')}</ul>
       <div class="pc-foot">
         <span class="pc-check ${sel.has(p.id)?'on':''}" data-check="${p.id}"><svg class="icn"><use href="#p-check"/></svg></span>
@@ -73,7 +82,7 @@
 
   function render(){
     let list=P.slice();
-    if(scope==='drafts') list=[]; else if(scope==='archived') list=list.filter(p=>ARCH.has(p.id)); else { list=list.filter(p=>!ARCH.has(p.id)); if(scope==='open') list=list.filter(p=>!p.delivered); else if(scope==='delivered') list=list.filter(p=>p.delivered); }
+    if(scope==='drafts') list=list.filter(p=>!ARCH.has(p.id)&&isDraft(p)); else if(scope==='archived') list=list.filter(p=>ARCH.has(p.id)); else { list=list.filter(p=>!ARCH.has(p.id)); if(scope==='open') list=list.filter(p=>!p.delivered); else if(scope==='delivered') list=list.filter(p=>p.delivered); }
     if(stF) list=list.filter(p=>p.items.some(i=>stF==='act'?i.st==='action':i.st===stF));
     if(who) list=list.filter(p=>p.team.includes(who));
     if(fCrit) list=list.filter(p=>p.items.some(i=>i.crit)); if(fFlag) list=list.filter(p=>p.flag); if(fSts.size) list=list.filter(p=>p.items.some(i=>fSts.has(i.st)));
@@ -90,7 +99,7 @@
     const STEPN=['Basics','Budget & timing','Brand & finish','Products','Review'];
     const dcard=d=>{ const st=Math.max(0,Math.min(4,+d.step||0)), pc=Math.round((st+1)/5*100), when=d.at?new Date(d.at).toLocaleDateString('en-GB',{day:'numeric',month:'short'}):'today';
       return `<div class="pcard pc-draftc" data-draft="${esc(d.id)}"><div class="pc-top"><span class="pc-arch" data-ddel="${esc(d.id)}" title="Delete draft" aria-label="Delete draft ${esc(d.name||'Untitled')}"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></span></div>
-        <div class="pc-title">${esc(d.name||'Untitled project')}</div><div class="pc-date"><span class="pc-dtag">Draft</span> Saved ${when}</div>
+        <div class="pc-title">${esc(d.name||'Untitled project')}</div><div class="pc-date"><span class="pc-dtag">Setup not finished</span> Saved ${when}</div>
         ${d.desc?`<p class="pc-ddesc">${esc(String(d.desc).slice(0,140))}</p>`:''}
         <div class="pc-dprog"><span>Step ${st+1} of 5 · ${STEPN[st]}</span><span class="pc-dbar"><i style="width:${pc}%"></i></span></div>
         <div class="pc-dfoot"><button type="button" class="pc-dbtn" data-dres="${esc(d.id)}">Continue setup<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div></div>`; };
@@ -114,14 +123,14 @@
     const fl=e.target.closest('[data-flag]'); if(fl){ e.stopPropagation(); const p=P.find(x=>x.id===fl.dataset.flag); if(p){ p.flag=!p.flag; render(); } return; }
     const chk=e.target.closest('[data-check]'); if(chk){ const id=chk.dataset.check; sel.has(id)?sel.delete(id):sel.add(id); render(); return; }
     if(e.target.closest('[data-prod]')){ e.stopPropagation(); return; }
-    const open=e.target.closest('[data-open]'); if(open){ location.href='Merchsmith Project - Autumn Giveaways.html'; return; }
+    const open=e.target.closest('[data-open]'); if(open){ location.href=projHref(P.find(x=>x.id===open.dataset.open)); return; }
     const dres=e.target.closest('[data-dres]'), dcd=!dres&&!e.target.closest('[data-ddel]')&&e.target.closest('[data-draft]');
     if(dres||dcd){ const id=(dres||dcd).dataset.dres||(dres||dcd).dataset.draft; if(id!=='cur'){ const D=JSON.parse(localStorage.getItem('ms-project-drafts')||'[]'), d=D.find(x=>x.id===id); const cur=localStorage.getItem('ms-project-draft'); if(cur&&cur.length>2){ try{ const cd=JSON.parse(cur); if(cd&&(cd.name||cd.desc)) D.unshift(Object.assign({id:'dr'+Date.now().toString(36),at:new Date().toISOString()},cd)); }catch(e2){} } if(d){ localStorage.setItem('ms-project-draft',JSON.stringify(d)); localStorage.setItem('ms-project-drafts',JSON.stringify(D.filter(x=>x.id!==id))); } } location.href='Merchsmith Create Project.html'; return; }
     const ddel=e.target.closest('[data-ddel]'); if(ddel){ e.stopPropagation(); if(!confirm('Delete this unfinished project?')) return; const id=ddel.dataset.ddel; if(id==='cur') localStorage.setItem('ms-project-draft',''); else localStorage.setItem('ms-project-drafts',JSON.stringify(JSON.parse(localStorage.getItem('ms-project-drafts')||'[]').filter(x=>x.id!==id))); toast('Draft deleted'); render(); return; }
     const ar=e.target.closest('[data-arch]'); if(ar){ e.stopPropagation(); const id=ar.dataset.arch, on=ARCH.has(id); on?ARCH.delete(id):ARCH.add(id); saveArch(); toast(on?'Project unarchived':'Project archived · find it under Archived'); render(); return; }
     const pr=e.target.closest('[data-operson]'); if(pr){ e.stopPropagation(); return; }
     const add=e.target.closest('[data-addc]'); if(add){ e.stopPropagation(); addCollab(add.dataset.addc); return; }
-    const c=e.target.closest('.pcard'); if(c){ if(selMode){ const id=c.dataset.id; sel.has(id)?sel.delete(id):sel.add(id); render(); } else location.href='Merchsmith Project - Autumn Giveaways.html'; }
+    const c=e.target.closest('.pcard'); if(c){ if(selMode){ const id=c.dataset.id; sel.has(id)?sel.delete(id):sel.add(id); render(); } else location.href=projHref(P.find(x=>x.id===c.dataset.id)); }
   });
   document.getElementById('scopeSeg').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b)return; scope=b.dataset.s; document.querySelectorAll('#scopeSeg button').forEach(x=>x.classList.toggle('on',x===b)); render(); });
   document.getElementById('searchBtn').onclick=()=>{ const sb=document.getElementById('searchbox'); sb.classList.toggle('on'); if(sb.classList.contains('on')) document.getElementById('search').focus(); };
@@ -143,7 +152,9 @@
     pop(b,'',draw); };
   document.getElementById('createBtn').onclick=()=>{ let d=null; try{ d=JSON.parse(localStorage.getItem('ms-project-draft')||'null'); }catch(e){} if(d&&(d.name||d.desc)&&!confirm('You have an unfinished project “'+(d.name||'Untitled')+'”. Start a new one anyway? The draft stays in Your Projects.')) return; if(d&&(d.name||d.desc)){ const D=JSON.parse(localStorage.getItem('ms-project-drafts')||'[]'); D.unshift(Object.assign({id:'dr'+Date.now().toString(36),at:new Date().toISOString()},d)); localStorage.setItem('ms-project-drafts',JSON.stringify(D.slice(0,10))); localStorage.setItem('ms-project-draft',''); } window.location.href='Merchsmith Create Project.html?new=1'; };
 
-  function addCollab(id){ const p=P.find(x=>x.id===id); if(!p) return; const pool=[...new Set([...custT,...mojo])].filter(n=>!p.team.includes(n));
+  function addCollab(id){ const p=P.find(x=>x.id===id); if(!p) return;
+    // platform projects share through proj-state.js (a draft tells only the people it's shared with)
+    if(p.dproj&&window.MSPSTATE){ MSPSTATE.pick(id,'cust',()=>{ const d=DP(id); if(d) p.team=MSPSTATE.people(d).map(x=>x.n); render(); }); return; } const pool=[...new Set([...custT,...mojo])].filter(n=>!p.team.includes(n));
     const w=document.createElement('div'); w.className='pj-scrim'; w.innerHTML=`<div class="pj-modal" role="dialog" aria-modal="true" aria-label="Add a collaborator"><div class="pj-mh"><b>Add collaborators · ${esc(p.name)}</b><button type="button" data-x aria-label="Close">×</button></div>
       <input class="pj-q" placeholder="Search people" aria-label="Search people"><div class="pj-list">${pool.map(n=>`<label class="pj-p"><input type="checkbox" value="${esc(n)}"><span class="av" style="background:${AVC[hh(n)%AVC.length]}">${av(n)}</span><span><b>${esc(n)}</b><small>${esc(orgOf(n))}</small></span></label>`).join('')||'<p class="pj-none">Everyone is already on this project.</p>'}</div>
       <div class="pj-cur"><span>On this project</span>${p.team.map(n=>`<span class="pj-tag">${esc(n)}${p.team.length>1?`<button type="button" data-rm="${esc(n)}" aria-label="Remove ${esc(n)}">×</button>`:''}</span>`).join('')}</div>

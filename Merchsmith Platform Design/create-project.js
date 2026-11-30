@@ -273,7 +273,7 @@
     $('#rvDesc').textContent=$('#fDesc').value.trim()||'No description added.';
     $('#rvUse').textContent=$('#fUse').value.trim()||'—';
     $('#rvBudget').textContent=$('#fBudget').value?gbp(+$('#fBudget').value):'Not set';
-    $('#rvDate').textContent=fmtDate($('#fDate').value)+(S.mode==='nofail'?' · no-fail':' · approx');
+    $('#rvDate').textContent=S.mode==='asap'?'As soon as possible':fmtDate($('#fDate').value)+(S.mode==='nofail'?' · critical date':' · approx');
     $('#rvCountry').textContent=COUNTRIES[S.country];
     $('#rvQty').textContent=(+$('#fQty').value||0).toLocaleString()+' / item';
     $('#rvPcol').innerHTML=S.pcol.size?`<span class="rev-chips">${[...S.pcol].map(c=>`<span class="rev-chip"><i style="background:${PCHEX[c]||'#bbb'}"></i>${esc(c)}</span>`).join('')}</span>`:'<span style="color:var(--muted)">Not set</span>';
@@ -312,6 +312,18 @@
     all[PROJECT]=data;
     try{ localStorage.setItem('ms-project-brief', JSON.stringify(all)); localStorage.setItem('ms-project-title', name); }catch(e){}
     clearDraft();
+    // the finished setup becomes a real project, as a DRAFT (proj-state.js): products are ideas, only samples
+    // can be ordered, and nobody is notified until it is shared (customer) or made live (account manager)
+    let pid='';
+    try{ if(window.DPROJ&&DPROJ.create){ const side=((window.MSID&&MSID.current&&MSID.current())==='customer')?'cust':'dist';
+      const who=((window.MSID&&MSID.get&&MSID.get())||{}).who||(side==='cust'?'Sara Kemp':'Jess Doyle');
+      pid=DPROJ.create({customer:LEADC||CUSTOMER,lead:LEADID||undefined,client:side==='cust'?who:'',name,am:side==='dist'?who:'',deadline:$('#fDate').value?+new Date($('#fDate').value):undefined,
+        items:S.items.filter(it=>it.type).map(it=>({n:it.type,qty:+it.qty||0,val:Math.round((+it.qty||0)*(+it.unit||0))}))})||'';
+      // a project the lead already made has no products yet: the setup's product ideas become its products
+      const pr=pid&&DPROJ.all().find(x=>x.id===pid), its=S.items.filter(it=>it.type).map(it=>({n:it.type,st:'idea',qty:+it.qty||0,val:Math.round((+it.qty||0)*(+it.unit||0))}));
+      if(pr&&!pr.items.length&&its.length&&DPROJ.setItems) DPROJ.setItems(pid,its);
+      if(pid&&window.MSPSTATE) MSPSTATE.created(pid,side,who); } }catch(e){}
+    return pid;
   }
 
   /* ---------- header co-brand ---------- */
@@ -321,8 +333,26 @@
   }
 
   /* ---------- init ---------- */
+  // ASAP: the date box is cleared and greyed; choosing a date again leaves ASAP
+  function dateSync(){ const d=$('#fDate'); if(!d) return; d.disabled=S.mode==='asap'; d.style.opacity=S.mode==='asap'?'.45':''; if(S.mode==='asap') d.value=''; }
+  /* #lead=<id>&proj=<name> (Leads › Set up): fill the setup from the lead. Needed by → Delivery date
+     (Critical → Critical date, ASAP → ASAP, a plain date → Approximate); what they need, their message and
+     the rough value fill the use, description and budget. The finished project is that lead's project. */
+  let LEADC='', LEADID=''; const HASH0=location.hash;   // read before init() tidies the address
+  function fromLead(setSeg){ const h=HASH0, m=h.match(/[#&]lead=([^&]+)/); if(!m) return;
+    let l=null; try{ l=((JSON.parse(localStorage.getItem('ms-leads-v1')||'null')||{}).items||[]).find(x=>x.id===decodeURIComponent(m[1])); }catch(e){}
+    if(!l) return; const pn=decodeURIComponent((h.match(/[#&]proj=([^&]*)/)||[])[1]||'');
+    let cn=l.company||''; try{ const c=l.custId&&window.ORG_DATA&&(ORG_DATA.customers||[]).find(x=>x.id===l.custId); if(c) cn=c.name; }catch(e){}
+    LEADC=cn; LEADID=l.id; step=0;
+    $('#fName').value=pn||l.subject||''; if(l.subject) $('#fUse').value=l.subject; if(l.message) $('#fDesc').value=l.message;
+    if(l.value) $('#fBudget').value=Math.round(l.value);
+    if(l.needAsap) S.mode='asap'; else if(l.needBy){ $('#fDate').value=String(l.needBy).slice(0,10); S.mode=l.needCrit?'nofail':'approx'; }
+    setSeg('fMode',S.mode); dateSync(); runbar&&runbar(); hint&&hint();
+    try{ history.replaceState(null,'',location.pathname); }catch(e){}
+    saveDraft(); const n=$('#cpDraft'); if(n) setTimeout(()=>{ n.textContent='Filled in from the '+(cn||'lead')+' lead'; },1200); }
   function init(){
-    const qs=new URLSearchParams(location.search), fresh=qs.has('new'); const draft=fresh?null:loadDraft(); if(draft){ applyDraft(draft); } if(fresh){ step=0; try{ history.replaceState(null,'',location.pathname); }catch(e){} }
+    const qs=new URLSearchParams(location.search), fresh=qs.has('new')||/^#new\b|[#&]new\b|[#&]lead=/.test(location.hash); /* #new too: the viewer drops ?query links */ const draft=fresh?null:loadDraft(); if(draft){ applyDraft(draft); } if(fresh){ try{ const old=loadDraft(); if(old&&(old.name||old.desc)){ const D=JSON.parse(localStorage.getItem('ms-project-drafts')||'[]'); D.unshift(Object.assign({id:'dr'+Date.now().toString(36),at:new Date().toISOString()},old)); localStorage.setItem('ms-project-drafts',JSON.stringify(D)); localStorage.setItem(DRAFT_KEY,''); } }catch(e){} /* a new project keeps any unfinished setup in Your Projects */
+    step=0; try{ history.replaceState(null,'',location.pathname); }catch(e){} }
     renderSteps();
     chipRow($('#fPcol'), PRODUCT_COLOURS, S.pcol, 'pcol');
     chipRow($('#fBcol'), BRAND_COLOURS, S.bcol, 'bcol');
@@ -330,11 +360,11 @@
     renderItems();
     // reflect restored segmented states
     const setSeg=(id,val)=>{ const el=$('#'+id); if(el)el.querySelectorAll('button').forEach(b=>b.classList.toggle('on', b.dataset.v===String(val))); };
-    setSeg('fMode',S.mode); setSeg('fCountry',S.country); setSeg('fBmode',S.bmode);
+    setSeg('fMode',S.mode); setSeg('fCountry',S.country); setSeg('fBmode',S.bmode); dateSync();
     setSeg('fSampReq',S.sampReq?'1':'0'); setSeg('fSampType',S.sampType);
     renderBcol();
     $('#fSampType').classList.toggle('dim',!S.sampReq);
-    seg('fMode', v=>S.mode=v);
+    seg('fMode', v=>{ S.mode=v; dateSync(); });   // ASAP needs no date
     seg('fCountry', v=>S.country=+v);
     seg('fBmode', v=>{ S.bmode=v; renderBcol(); });
     seg('fSampReq', v=>{ S.sampReq=(v==='1'); $('#fSampType').classList.toggle('dim',!S.sampReq); });
@@ -354,9 +384,10 @@
     $('#btnNext').onclick=next;
     $('#btnBack').onclick=back;
     $('#ctaFind').onclick=()=>{ persist(); const first=S.items[0]; if(first){ const dep=CAT_DEPT[first.cat]||'lifestyle'; try{ localStorage.setItem('ms-brief-pending', JSON.stringify({project:PROJECT,itemId:first.id})); }catch(e){} window.location.href='Merchsmith Store.html#dept='+dep; } else { window.location.href='Merchsmith Store.html'; } };
-    $('#ctaOpen').onclick=()=>{ persist(); window.location.href='Merchsmith Project - Autumn Giveaways.html'; };
+    $('#ctaOpen').onclick=()=>{ const pid=persist(); window.location.href='Merchsmith Project - Autumn Giveaways.html'+(pid?'#pid='+encodeURIComponent(pid):''); };
     window.addEventListener('beforeunload',()=>{ if(launched)return; try{ localStorage.setItem(DRAFT_KEY, JSON.stringify(serialize())); }catch(e){} });
     document.addEventListener('keydown',e=>{ if(e.key==='Enter' && e.target.tagName!=='TEXTAREA' && e.target.tagName!=='INPUT' && step<STEPS.length-1 && !$('#btnNext').disabled){ e.preventDefault(); next(); } });
+    fromLead(setSeg);
     showStep(step);
   }
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',init); else init();

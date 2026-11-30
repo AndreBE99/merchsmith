@@ -11,7 +11,9 @@
      · org admins edit anyone in their org; everyone edits their own profile
      · a distributor admin has full edit over their customers' users
      · people are DEACTIVATED, never deleted — kept for history, seat freed
-     · distributor roles are the five billable seat roles
+     · distributor roles are the six billable seat roles; a person can hold several (u.roles)
+     · each organisation has one Owner (u.owner): everything an Admin has, plus closing the
+       account, the plan and handing over ownership (Nov 2026, Merchsmith User Roles.html)
 
    Keys:  orgKey = 'mojo' | customer id | supplier id | 'merchsmith'
           user key = lower-cased seed email || name (stable across edits)
@@ -28,7 +30,7 @@ window.MSPEOPLE=(function(){
 
   /* ---------- roles & seats ---------- */
   const ROLES={
-    distributor:['Admin','Account Manager','Studio','Production Manager','Finance'],
+    distributor:['Admin','Sales Manager','Account Manager','Production Manager','Studio','Finance'],
     customer:['Admin','Buyer','Finance','Viewer'],
     supplier:['Admin','Contact'],
     merchsmith:['Owner','Admin','Support','Billing']
@@ -45,11 +47,18 @@ window.MSPEOPLE=(function(){
     ['deactivate','Deactivate / reactivate'],['manageTeams','Create, rename, delete teams'],
     ['editOrg','Edit organisation details & logo'],['editCustomers','Edit customer users'],
     ['finance','See costs, margin & invoices'],['approveOrders','Approve quotes & orders'],
-    ['manageRange','Change the product range'],['resetRange','Reset the product range']];
+    ['manageRange','Change the product range'],['resetRange','Reset the product range'],
+    ['margin','See costs and margin on orders'],['teamFinance','See the team’s sales and profit'],['requestRange','Ask for range changes (an Admin approves)'],
+    ['credit','Change credit limits and payment terms'],['requestCredit','Ask Finance to change credit terms'],['assignLeads','Assign or reassign leads'],
+    ['erasure','Request erasure of a person’s data'],['closeAccount','Close the account'],['changePlan','Change plan and payment method'],['handOver','Hand over ownership']];
   const PERMS={
+    // Nov 2026 decisions (Merchsmith User Roles.html): Owner is a flag that also counts as Admin
     distributor:{ invite:['Admin'], editUsers:['Admin'], changeRoles:['Admin'], deactivate:['Admin'], manageTeams:['Admin'],
-      editOrg:['Admin'], editCustomers:['Admin','Account Manager'], finance:['Admin','Finance'],
-      approveOrders:['Admin','Account Manager'], manageRange:['Admin','Account Manager'], resetRange:['Admin'] },
+      editOrg:['Admin'], editCustomers:['Admin','Sales Manager','Account Manager'], finance:['Admin','Finance'],
+      margin:['Admin','Sales Manager','Account Manager','Production Manager','Finance'], teamFinance:['Admin','Sales Manager','Finance'],
+      approveOrders:['Admin','Sales Manager','Account Manager'], manageRange:['Admin'], requestRange:['Studio'], resetRange:['Admin'],
+      credit:['Finance'], requestCredit:['Admin','Sales Manager','Account Manager'], assignLeads:['Admin'], erasure:['Admin'],
+      closeAccount:['Owner'], changePlan:['Owner'], handOver:['Owner'] },
     customer:{ invite:['Admin'], editUsers:['Admin'], changeRoles:['Admin'], deactivate:['Admin'], manageTeams:['Admin'],
       editOrg:['Admin'], finance:['Admin'], approveOrders:['Admin','Buyer'] },
     supplier:{ invite:['Admin'], editUsers:['Admin'], changeRoles:['Admin'], deactivate:['Admin'], manageTeams:['Admin'], editOrg:['Admin'] },
@@ -59,9 +68,19 @@ window.MSPEOPLE=(function(){
   };
   const TYPE_OF={admin:'merchsmith',distributor:'distributor',customer:'customer',supplier:'supplier'};
   // can the signed-in person do `action`? (Merchsmith operators act across every org)
+  // every role a person holds: the Owner flag (which includes Admin) plus u.roles, or u.role for older records
+  function rolesOf(u){ if(!u) return []; let R=(u.roles&&u.roles.length?u.roles:[u.role]).filter(Boolean).map(normRole);
+    if(u.owner){ R=['Owner'].concat(R); if(!R.includes('Admin')) R.splice(1,0,'Admin'); } return [...new Set(R)]; }
+  // the signed-in distributor's own record (seed + saved edits), so their roles and Owner flag count
+  function viewerRecord(){ const v=viewer(); if(v.id!=='distributor') return null; const D=window.ORG_DATA||{};
+    const seed=(D.mojoTeams||[]).flatMap(t=>t.users||[]).find(u=>lk(u.n)===lk(v.name));
+    const s=st(), rec=seed?Object.assign({},seed,(s.users.mojo||{})[ukey(seed)]||{}):(s.added.mojo||[]).find(a=>lk(a.n)===lk(v.name));
+    return rec||null; }
+  function viewerRoles(){ const v=viewer(); if(v.id==='admin') return [normRole((window.MSID&&MSID.get&&MSID.get().role)==='Operator'?'Owner':v.role)];
+    const g=(window.MSID&&MSID.get&&MSID.get())||{}; if(g.roles&&g.roles.length) return rolesOf({roles:g.roles,owner:g.owner});
+    const r=viewerRecord(); return r?rolesOf(r):[v.role]; }
   function can(action){ const v=viewer(); const t=TYPE_OF[v.id]||'distributor';
-    const role=v.id==='admin'?normRole((window.MSID&&MSID.get&&MSID.get().role)==='Operator'?'Owner':v.role):v.role;
-    return ((PERMS[t]||{})[action]||[]).includes(role); }          // every distributor role is a paid seat
+    const ok=(PERMS[t]||{})[action]||[]; return viewerRoles().some(r=>ok.includes(r)); }          // every distributor role is a paid seat
   function recordSeats(orgKey,teams){ const s=st(); s.seats=s.seats||{}; const n=seatsUsed(teams); if(s.seats[orgKey]!==n){ s.seats[orgKey]=n; save(); } return n; }
   function seatsUsed(teams){
     return (teams||[]).flatMap(t=>t.users||[]).filter(u=>u.status!=='deactivated'&&BILLABLE.includes(normRole(u.role))).length; }
@@ -79,6 +98,11 @@ window.MSPEOPLE=(function(){
     teams.forEach(t=>(t.users||[]).forEach(u=>{ u._org=orgKey; u.role=normRole(u.role); const p=P[ukey(u)];
       if(!p) return; const {team,...rest}=p; Object.assign(u,rest); if(team&&team!==t.name) moves.push([u,t,team]); }));
     moves.forEach(([u,from,to])=>{ from.users.splice(from.users.indexOf(u),1); byName(to).users.push(u); });
+    // erasure requests Merchsmith has carried out (erasure.js, 'ms-erasure-v1'): the person stays as a
+    // deactivated, anonymous record so history still adds up, but their personal details are gone
+    try{ const E=(JSON.parse(localStorage.getItem('ms-erasure-v1')||'null')||{}).items||[];
+      E.filter(e=>e.status==='done'&&e.org===orgKey&&e.kind!=='lead').forEach(e=>teams.forEach(t=>(t.users||[]).forEach(u=>{ if(ukey(u)===e.ukey)
+        Object.assign(u,{n:'Erased person',firstName:'Erased',lastName:'person',title:'',email:'',tel:'',photo:'',site:'',defaultAddress:'',status:'deactivated',last:'Erased',erased:true,owner:false}); }))); }catch(e){}
     // people added since the seed
     (s.added[orgKey]||[]).forEach(a=>{ if(teams.some(t=>t.users.some(u=>ukey(u)===a._ukey))) return;
       const u=Object.assign({},a); u._org=orgKey; byName(a.team||'General').users.push(u); });
@@ -95,7 +119,8 @@ window.MSPEOPLE=(function(){
     s.log.unshift({at:new Date().toISOString(),org:orgKey,user:u?(u.n||''):'',ukey:u?ukey(u):'',actor:actor(),action,detail:detail||''});
     if(s.log.length>1500) s.log.length=1500; }
   const LBL={invited:'Invited',edited:'Details edited',role:'Role changed',team:'Moved team',deactivated:'Deactivated',reactivated:'Reactivated',
-    photo:'Photo updated',teamCreated:'Team created',teamRenamed:'Team renamed',teamDeleted:'Team deleted',orgEdited:'Organisation edited',joined:'Accepted invitation'};
+    photo:'Photo updated',teamCreated:'Team created',teamRenamed:'Team renamed',teamDeleted:'Team deleted',orgEdited:'Organisation edited',joined:'Accepted invitation',
+    ownerAsked:'Asked to become Owner',ownerChanged:'Ownership handed over',erasureRequested:'Erasure requested'};
   function activity(orgKey,u){ const k=ukey(u); return (st().log||[]).filter(e=>e.org===orgKey&&e.ukey===k); }
   function audit(filter){ let l=st().log||[]; if(filter&&filter.org) l=l.filter(e=>e.org===filter.org); return l; }
 
@@ -103,7 +128,8 @@ window.MSPEOPLE=(function(){
   function isAdded(orgKey,u){ return (st().added[orgKey]||[]).some(a=>a._ukey===ukey(u)); }
   function saveUser(orgKey,u,fields){
     const s=st(); const k=ukey(u);
-    { const ch=[]; if(fields.role&&normRole(fields.role)!==normRole(u.role)) log(orgKey,u,'role',normRole(u.role)+' → '+fields.role);
+    { const ch=[]; if(fields.roles&&fields.roles.join(', ')!==rolesOf(Object.assign({},u,{owner:false})).join(', ')) log(orgKey,u,'role',rolesOf(Object.assign({},u,{owner:false})).join(' + ')+' → '+fields.roles.join(' + '));
+      else if(fields.role&&!fields.roles&&normRole(fields.role)!==normRole(u.role)) log(orgKey,u,'role',normRole(u.role)+' → '+fields.role);
       if(fields.team&&fields.team!==u.team&&u.team!==undefined) log(orgKey,u,'team','→ '+fields.team);
       if(fields.photo!==undefined) log(orgKey,u,'photo',fields.photo?'':'removed');
       ['n','title','email','tel'].forEach(f=>{ if(fields[f]!==undefined&&(fields[f]||'')!==(u[f]||'')) ch.push({n:'name',title:'title',email:'email',tel:'phone'}[f]); });
@@ -146,6 +172,7 @@ window.MSPEOPLE=(function(){
   function viewer(){ const id=(window.MSID&&MSID.current&&MSID.current())||'distributor';
     const g=(window.MSID&&MSID.get&&MSID.get())||{}; return {id,name:g.who||'',role:normRole(g.role||'')}; }
   const isAdminRole=r=>/admin|owner/i.test(r||'');
+  const isOwner=u=>!!(u&&u.owner);
   // may the signed-in person edit this user, belonging to orgKey of `kind`?
   function canEdit(kind,u){
     const v=viewer(); if(v.id==='admin') return true;                    // Merchsmith operators
@@ -209,6 +236,8 @@ window.MSPEOPLE=(function(){
     const u=opts.user||{}, kind=opts.kind||'team';
     const roles=ROLES[opts.orgType||'distributor']||ROLES.distributor;
     const teams=opts.teamNames||[];
+    // distributor people can hold several roles: tick boxes instead of one drop-down
+    const multi=(opts.orgType||'distributor')==='distributor'&&kind==='team', cur=opts.user?rolesOf(Object.assign({},u,{owner:false})):[opts.defaultRole||'Account Manager'];
     let pic; // undefined = unchanged, '' = removed, data URL = new
     const nKey=(opts.user&&opts.orgKey&&window.MSNOTES)?'user:'+opts.orgKey+':'+ukey(u):'';
     const notesHost=nKey?`<details class="pp-notes"><summary>Notes, comments &amp; history</summary><div data-entkey="${esc(nKey)}">${MSNOTES.panelHTML(nKey)}</div></details>`:'';
@@ -218,12 +247,13 @@ window.MSPEOPLE=(function(){
         <label class="pp-f"><span>Job title</span><input data-f="title" value="${esc(u.title||'')}"></label>
         <label class="pp-f"><span>Email</span><input data-f="email" type="email" value="${esc(u.email||'')}"></label>
         <label class="pp-f"><span>Telephone</span><input data-f="tel" value="${esc(u.tel||'')}"></label>
-        <label class="pp-f"><span>Role</span><select data-f="role" ${opts.lockRole?'disabled':''}>${roles.map(r=>`<option ${normRole(u.role)===r?'selected':''}>${r}</option>`).join('')}</select></label>
+        ${multi?'':`<label class="pp-f"><span>Role</span><select data-f="role" ${opts.lockRole?'disabled':''}>${roles.map(r=>`<option ${normRole(u.role)===r?'selected':''}>${r}</option>`).join('')}</select></label>`}
         ${teams.length?`<label class="pp-f"><span>${kind==='sup'?'Group':'Team'}</span><select data-f="team">${teams.map(t=>`<option ${opts.team===t?'selected':''}>${esc(t)}</option>`).join('')}</select></label>`:''}
       </div>
+      ${multi?`<div class="pp-f pp-roles"><span>Roles${opts.lockRole?'':' · tick all that apply'}</span><div class="pp-rl">${roles.map(r=>`<label class="pp-rc"><input type="checkbox" data-role="${esc(r)}"${cur.includes(r)?' checked':''}${opts.lockRole?' disabled':''}>${esc(r)}</label>`).join('')}</div>${u.owner?'<small>Owner of the account. Ownership is handed over from their profile, not here.</small>':'<small>Someone with several roles gets everything each role allows, and their dashboard combines them.</small>'}</div>`:''}
       ${opts.orgType==='distributor'&&!opts.user?`<p class="pp-note">Every distributor role is a billable seat.${opts.seatNote?' '+esc(opts.seatNote):''}</p>`:''}
       ${opts.lockRole?`<p class="pp-note">Only an admin can change your role.</p>`:''}
-      ${opts.user&&!opts.self?`<div class="pp-status"><div><b>${u.status==='deactivated'?'Deactivated':u.status==='invited'?'Invitation pending':'Active'}</b>
+      ${opts.user&&!opts.self?`<div class="pp-status"><div><b>${u.status==='deactivated'?'Deactivated':u.status==='invited'?'Invitation pending':u.status==='draft'?'Not invited':'Active'}</b>
         <span>${u.status==='deactivated'?'Kept for history. Does not count as a seat and cannot sign in.':'Deactivating keeps their history and frees the seat.'}</span></div>
         ${u.status==='invited'?`${opts.orgKey?`<a class="pp-btn ghost sm" target="_blank" href="Merchsmith Accept Invite.html?org=${encodeURIComponent(opts.orgKey)}&u=${encodeURIComponent(ukey(u))}">Preview invitation ↗</a>`:''}<button type="button" class="pp-btn ghost sm" data-ppresend>Resend invite</button><button type="button" class="pp-btn ghost sm" data-pprevoke>Revoke</button>`:
           u.status==='deactivated'?`<button type="button" class="pp-btn ghost sm" data-ppstatus="active">Reactivate</button>`:
@@ -245,7 +275,8 @@ window.MSPEOPLE=(function(){
       const get=k=>{ const el=R.querySelector('[data-f="'+k+'"]'); return el?el.value.trim():undefined; };
       const f={n:get('n'),title:get('title'),email:get('email'),tel:get('tel')}; const np=window.MSNAME?MSNAME.parts(R.querySelector('[data-f="n"]')):{};
       if(np.firstName!==undefined){ if(!np.firstName){ R.querySelector('[data-nm="first"]').focus(); toast('Add a first name'); return; } Object.assign(f,np); }
-      if(!opts.lockRole) f.role=get('role'); if(teams.length) f.team=get('team');
+      if(multi){ if(!opts.lockRole){ const rs=[...R.querySelectorAll('[data-role]:checked')].map(x=>x.dataset.role); if(!rs.length){ toast('Tick at least one role'); return; } f.roles=rs; f.role=rs[0]; } }
+      else if(!opts.lockRole) f.role=get('role'); if(teams.length) f.team=get('team');
       if(!f.n){ R.querySelector('[data-f="n"]').focus(); return; }
       if(f.email&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(f.email)){ R.querySelector('[data-f="email"]').focus(); toast('That email address does not look right'); return; }
       if(f.email&&(opts.peers||[]).some(p=>p!==opts.user&&lk(p.email)===lk(f.email))){ R.querySelector('[data-f="email"]').focus(); toast('Someone in this organisation already uses that email'); return; }
@@ -508,6 +539,7 @@ window.MSPEOPLE=(function(){
   .pp-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px 14px;}
   @media(max-width:520px){.pp-grid{grid-template-columns:1fr;}}
   .pp-f{display:grid;gap:5px;}
+  .pp-roles{margin-top:12px;} .pp-rl{display:flex;flex-wrap:wrap;gap:6px;} .pp-rc{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;border:1.5px solid var(--line-soft);border-radius:999px;padding:6px 12px;cursor:pointer;background:#fff;} .pp-rc:has(input:checked){border-color:var(--periwinkle-deep);background:var(--tint-peri);color:var(--periwinkle-deep);} .pp-rc input{margin:0;accent-color:var(--periwinkle-deep);} .pp-roles small{font-size:11.5px;color:var(--muted);}
   .pp-f.wide{grid-column:1/-1;}
   .pp-f span{font-size:11px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--ink-3);}
   .pp-f input,.pp-f select,.pp-f textarea{font-family:var(--sans);font-size:14px;color:var(--ink);border:1.5px solid var(--line-soft);border-radius:10px;padding:9px 11px;background:#fff;resize:vertical;}
@@ -533,7 +565,7 @@ window.MSPEOPLE=(function(){
   const tag2=document.createElement('style'); tag2.textContent='.pp-notes{margin-top:16px;border-top:1px solid var(--line-soft);padding-top:12px;}.pp-notes>summary{cursor:pointer;font-size:11px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:var(--ink-3);margin-bottom:10px;}.pp-notes[open]>summary{margin-bottom:12px;}'; document.head.appendChild(tag2);
   const tag=document.createElement('style'); tag.textContent=css; document.head.appendChild(tag);
 
-  return { ROLES, BILLABLE, ACTIONS, PERMS, can, log, activity, audit, LBL, normRole, seatsUsed, recordSeats, hydrate, hydrateContacts, hydrateOrg,
+  return { ROLES, BILLABLE, ACTIONS, PERMS, can, rolesOf, viewerRoles, viewerRecord, isOwner, ukey, log, activity, audit, LBL, normRole, seatsUsed, recordSeats, hydrate, hydrateContacts, hydrateOrg,
     saveUser, addUser, setStatus, createTeam, renameTeam, deleteTeam, saveOrg, me, saveMe,
     canEdit, canManage, viewer, photo, avHTML, initials, readPhoto, readLogo, userForm, manageTeams, editOrg, orgLogo, toast, modal,
     addrText, addrBook, defaultAddr, lineText, specList, manageSpecialisms };

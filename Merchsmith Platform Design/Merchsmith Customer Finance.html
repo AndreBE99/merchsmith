@@ -133,25 +133,26 @@ body{margin:0;background:var(--paper);font-family:var(--sans);color:var(--ink);-
 
 <script src="image-slot.js"></script>
 <script src="logos.js"></script>
-<script src="identity.js"></script>
+<script src="identity.js?v=2"></script>
 <script src="avatars.js"></script>
 <script src="names.js?v=2"></script>
 <script src="address.js?v=1"></script>
-<script src="org-data.js?v=11"></script>
-<script src="cust-account.js?v=5"></script>
-<script src="people.js?v=19"></script>
+<script src="org-data.js?v=13"></script>
+<script src="cust-account.js?v=6"></script>
+<script src="people.js?v=21"></script>
+<script src="erasure.js?v=1"></script>
 <script src="acct-manager.js?v=3"></script>
 <script>(function(){ const go=()=>{ const el=document.getElementById('amMount'); if(!el||!window.MSAM) return; el.innerHTML=MSAM.cardHTML('citrix'); MSAM.wireCard(el,'citrix'); }; document.readyState==='loading'?document.addEventListener('DOMContentLoaded',go):go(); window.addEventListener('ms-am-change',go); window.addEventListener('storage',e=>{ if(e.key==='ms-acct-mgr') go(); }); })();</script>
-<script src="org-profile.js?v=14"></script>
+<script src="org-profile.js?v=15"></script>
 <script src="order-data.js"></script>
 <script src="po-lines.js?v=1"></script>
 <script src="finance-integrations.js?v=2"></script>
 <script src="payments.js?v=3"></script>
 <script src="project-ref.js?v=1"></script>
 <script src="finance-tables.js?v=9"></script>
-<script src="dashboards.js?v=5"></script>
-<script src="sidebar.js?v=28"></script>
-<script src="chrome.js?v=6"></script>
+<script src="dashboards.js?v=14"></script>
+<script src="sidebar.js?v=37"></script>
+<script src="chrome.js?v=7"></script>
 <script>
 const toast=(()=>{ const el=document.getElementById('toast'); let t; return ()=>{ el.classList.add('show'); clearTimeout(t); t=setTimeout(()=>el.classList.remove('show'),1400); }; })();
 function relock(){ try{ if(window.MSID&&MSID.relock) MSID.relock(); }catch(e){} try{ if(window.MSTheme&&MSTheme.persist) MSTheme.persist(); }catch(e){} }

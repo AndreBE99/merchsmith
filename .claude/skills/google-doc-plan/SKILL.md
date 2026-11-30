@@ -1,0 +1,211 @@
+---
+name: google-doc-plan
+description: Turns a client feedback Google Doc (items, bug reports, screenshots, inline replies like "✅ …" and client comments like "J: …") into a phased, task-by-task implementation plan with evidence, root-cause hypotheses, files, acceptance criteria and validation steps for every item. Read-only — it never changes code. Trigger: /google-doc-plan <doc URL> [scope notes], or when the user shares a Google Doc of requirements/fixes and asks to "revisa cada punto", "genera un plan por fases", "lista de tareas del doc", "plan del Google Doc".
+---
+
+# google-doc-plan
+
+Produce a plan that someone (usually Claude in a later turn) can execute **one task at a time** and that covers
+**every** requirement and comment in the doc. This skill **only analyses and writes the plan file**: it must not edit
+source code, run migrations, write to databases, change settings, commit, or deploy. Reading code, the design
+reference, the database (read-only) and the running app is expected.
+
+Reply in the user's language (usually Spanish). Keep the task list (`update_plan`) updated per step.
+
+## Why this skill exists (lessons from real rounds)
+
+The first pass at a feedback doc usually misses things because:
+- the doc renders on a canvas, so page text extraction returns nothing — the content and **screenshots** must be pulled
+  from the HTML export;
+- the **screenshot is often the real requirement**: "Purchase order – Next steps needs designing" turned out to be the
+  Claude design's page 3; "PO design / Supplier SKU / Via Us" all pointed at one dialog ("Check & send"); "Avatars not
+  showing" was the project header, not a PDF;
+- items marked "✅ done" are frequently **still broken for the client** (their environment is the deployed app, not local;
+  the fix covered one UI but not its twin; data/config, not code, was the cause; a browser cache showed stale data);
+- the same feature often has **two or more implementations** (a popover and a modal collaborator picker; two address
+  form components; several page-title styles; a frontend print page and a backend PDF renderer) — fixing one leaves the
+  client's screen untouched;
+- some "bugs" are **settings or data** (a footer toggle saved off, a project with no account manager, a supplier with no
+  users, two variants sharing a colour) and need a different fix than code;
+- items that need a **client decision** block work and must be collected up front, not discovered mid-implementation.
+
+Every rule below exists to catch one of those.
+
+## Step 0 — Confirm inputs (ask only what you cannot infer)
+
+Collect, from the message or the conversation:
+1. Doc URL (and tab, if it has several).
+2. **Scope**: which sections to include/skip (e.g. "skip Xero and everything after 'Claude Updates'"). If the user says
+   "everything after X", find X's exact position in the doc text and cut there.
+3. Who the comment authors are (initials like `J:` = client; `✅`/`❌` lines = our previous replies). Infer from the doc;
+   ask only if ambiguous.
+4. The repos in play and the design reference folder (e.g. `Merchsmith Platform Design/` = "Claude Design"). If the
+   user updated the reference "only as context", **plan only what the doc asks**; reference changes that no doc item
+   requests go to an "Out of scope — later" list, never into tasks.
+5. Where the client sees the app (deployed dev URL) vs local, and how to log in as each role locally (ghost mode,
+   dev profiles). Needed for the validation column.
+
+If a previous plan file for the same doc exists (e.g. `UPDATES-FIXES-TODO.md`, `*-PLAN.md`), read it: carry over
+decisions already taken and do not re-plan finished work unless the client re-opened it.
+
+## Step 1 — Read the whole doc, including screenshots
+
+The Google Docs editor is a canvas; `get_page_text` returns almost nothing. Use the browser pane on the doc URL
+(the user is signed in there) and fetch the HTML export from the page itself:
+
+```js
+// 1) Text with structure (run in the doc tab)
+const h = await fetch(location.pathname.replace(/\/edit.*$/, '') + '/export?format=html').then(r => r.text());
+window.__h = h;
+h.replace(/<style[\s\S]*?<\/style>/g,'').replace(/<img[^>]*>/g,'[IMG]').replace(/<\/(p|li|h\d|div)>/g,'\n')
+ .replace(/<li[^>]*>/g,'- ').replace(/<[^>]+>/g,'').replace(/&nbsp;/g,' ').replace(/&amp;/g,'&')
+ .replace(/&quot;/g,'"').replace(/&#39;/g,"'").replace(/\n\s*\n+/g,'\n')
+```
+
+Images are inline base64, often several MB — never return them through the tool. Show each one in an overlay and
+screenshot it:
+
+```js
+// 2) Image viewer: __show(<char index>) shows the first <img> after that index
+window.__show = (p) => { const h = window.__h; const j = h.indexOf('<img', p); const s = h.indexOf('src="', j) + 5;
+  const src = h.slice(s, h.indexOf('"', s)); let d = document.getElementById('__ov');
+  if (!d) { d = document.createElement('div'); d.id = '__ov';
+    d.style.cssText = 'position:fixed;inset:0;z-index:999999;background:#fff;overflow:auto';
+    const im = document.createElement('img'); im.id = '__im';
+    im.style.cssText = 'max-width:100%;max-height:100vh;display:block;margin:auto'; d.appendChild(im);
+    document.body.appendChild(d); }
+  document.getElementById('__im').src = src; return j; };
+// __show(__h.indexOf('<anchor text>'))  → then take a screenshot; zoom for small text
+// cleanup when done: document.getElementById('__ov')?.remove(); delete window.__h;
+```
+
+**Look at every screenshot that belongs to an in-scope item** and write down what it shows (screen/route, role, the
+exact element, values seen). A screenshot of the Claude design means "target"; a screenshot of the app means "current".
+Always remove the overlay afterwards so the doc tab is left as found.
+
+Also check for real Google Docs margin comments (in the export they appear as `[a]`, `[b]` footnotes at the end); treat
+them like inline comments.
+
+## Step 2 — Build the item inventory (nothing may be dropped)
+
+Split the in-scope text into **atomic items**: one requirement, bug, question or comment each. Keep the thread together:
+an original point + our `✅` reply + the client's `J:` follow-up form one item whose *current* ask is the latest comment.
+
+For each item record:
+- **Anchor**: the exact doc line it hangs on (used later to place the reply message).
+- **Thread**: original ask → our previous reply → client follow-up (quote briefly).
+- **Status class** (pick one):
+  - `NEW` — not addressed before.
+  - `REOPENED` — we said ✅ but the client says it is not done / not found / still wrong.
+  - `CLAIMED-DONE` — ✅ with no client follow-up → still verify (Step 3), do not assume.
+  - `PARTIAL` — our reply said partly done / "still to come …" → the remainder is a task.
+  - `DECISION` — needs a client answer ("needs discussing", "I will come back to you", "you might want me to …").
+  - `QUESTION` — the client asked how something works → needs an answer, maybe no code.
+  - `OUT` — excluded by scope.
+- **Evidence**: what the screenshot shows (screen, role, record IDs/URLs like order or project slugs).
+
+Count items at the end and reconcile: every in-scope paragraph maps to ≥1 item or is explicitly marked "context only".
+
+## Step 3 — Analyse each item (read-only)
+
+For every item that is not `OUT`, answer these, in this order. Do the cheap checks first; spend effort where the
+evidence is unclear.
+
+1. **Exact screen**: which route/component the client is looking at (from the screenshot and URL). If the doc names a
+   feature generically ("Find address", "PO design"), identify *where* — if you cannot, it becomes a `DECISION`
+   question ("which screen is this from?").
+2. **All implementations**: grep for every component/route/renderer that implements this feature (e.g. both the
+   popover and the modal picker; every address form; frontend print page *and* backend PDF; every page title). The
+   task must list all of them.
+3. **Current behaviour in code**: read the relevant code. Is it already implemented? Behind a permission/flag/role?
+   Only on one side (backend vs frontend)? Only for new data (e.g. a rename that applies when linking, not to existing
+   rows)?
+4. **Data and config**: when the client's example has IDs (order, project, product), check the real records read-only
+   (DB via the project's read-only path, or the API from the logged-in browser). Typical causes found this way: missing
+   relation/default (no account manager), duplicate variants, a setting saved off, a supplier with no users, a stale
+   persisted query cache in the browser. Note whether the fix is **code**, **data**, **setting** or **deploy**.
+5. **Reference**: open the matching design reference page/module and note the exact target (fields, order, copy,
+   styles — quote CSS values when visual). Only what the item asks.
+6. **Root cause / approach**: the most likely cause (with the evidence) and the intended change, including fallbacks and
+   edge cases (empty data, other roles, other countries, print vs screen).
+7. **Risks**: shared components affected, persisted/print/PDF engines, permissions, migrations or new columns (flag
+   them — they need the user), external services or keys (need the user's OK), cost.
+8. **Acceptance criteria**: observable, checkable statements ("Check & send for order X shows SKU 269140-001").
+9. **Validation**: where and as whom (local ghost of the client's account, specific record), what to look at, and that
+   it must be re-checked on the deployed environment the client uses.
+10. **Reply draft**: one short `✅ …` line in the doc's language to post under the anchor once done (plain user-facing
+    wording, where to find it in the app; no internal names).
+
+If an item turns out to be already working, it still gets a task: "verify on <env> with <record>" plus the reply text
+explaining where to find it.
+
+## Step 4 — Group into phases and order the work
+
+- **Phase 0 — Decisions & questions for the client**: every `DECISION`/`QUESTION`, phrased so the client can answer in
+  one line, with our proposal. List which tasks each answer unblocks.
+- Then group remaining tasks by area so related work lands together (e.g. Product & catalogue → Project → Orders &
+  supplier data → PDFs/documents → Finance → Organisation/footer/store → Navigation & UI consistency → Supplier portal).
+  Put data/back-end prerequisites before the screens and documents that consume them (e.g. order data fixes before the
+  PO PDF redesign).
+- Within a phase, order by dependency, then by client visibility.
+- Mark tasks that need the user before execution: migrations, new schema columns, new API keys/accounts, saving
+  settings on a live tenant, anything touching production.
+
+## Step 5 — Write the plan file
+
+Write **one Markdown file** in the root of the workspace (e.g. `<DOC-SLUG>-PLAN.md`; reuse/update the existing file for
+the same doc). Structure:
+
+```markdown
+# <Doc title> — plan por fases (<round/date>)
+Fuente: <doc URL> (tab), leído <date>. Alcance: <included> · Fuera: <excluded>.
+Referencia de diseño: <folder> (solo para los puntos del doc).
+Leyenda: [ ] pendiente · [x] hecho · [~] parcial · [?] dicen que no funciona → verificar · [D] decisión del cliente
+Inventario: N puntos (NEW a · REOPENED b · CLAIMED-DONE c · PARTIAL d · DECISION e · QUESTION f · OUT g)
+
+## Fase 0 — Decisiones y preguntas para <cliente>
+- [D] 0.1 <question> — Propuesta: <…> — Desbloquea: 2.4, 7.4
+
+## Fase 1 — <área>
+- [ ] 1.1 **<short title>** (<status class>)
+  - Doc: «<anchor line>» · J: «<client comment>»
+  - Evidencia: <what the screenshot/record shows>
+  - Dónde: <route / component(s) / backend files — all implementations>
+  - Causa probable: <…> (código | dato | ajuste | despliegue)
+  - Referencia: <page/module + target values>
+  - Cambio: <approach, fallbacks, edge cases>
+  - Riesgos / requiere OK: <…>
+  - Aceptación: <checkable statements>
+  - Validación: <env, role, record, what to look at>
+  - Respuesta para el doc: ✅ <one line>
+
+## Orden recomendado
+## Fuera de alcance (para más adelante)
+```
+
+Use the user's language for the plan body; keep quotes from the doc verbatim.
+
+## Step 6 — Report
+
+Send a short message: where the plan file is, item counts by status, the Phase 0 questions (they are what the user
+needs to act on first), anything you could not verify and why (no access, missing login, unreadable screenshot), and
+the recommended first task. Offer to start executing **one task at a time** — but do not start without the user's go.
+
+## Rules
+
+- Read-only: no edits to source, no migrations, no DB writes, no settings saved, no commits/deploys. Temporary scripts
+  for read-only queries go in the scratchpad and are deleted after use; never print secrets.
+- Never mark something done because the code "should" work — say what was verified and how.
+- Do not plan reference/design changes the doc does not request.
+- Leave every page as you found it (remove overlays, close dialogs without saving, don't exit ghost/verification
+  sessions the user is using).
+- Prefer one clear question to the user over a guess when the whole item depends on it; otherwise pick the most likely
+  reading, state it in the task, and move on.
+
+## When the plan is later executed (guidance to put at the top of the plan)
+
+- One task at a time: implement → typecheck/tests → validate in the browser against the client's record → tick the box
+  with what was verified → next task.
+- Re-check `REOPENED` items in the deployed environment after deploy; clear persisted client caches when comparing.
+- When an item touches shared UI, check every implementation listed in "Dónde".
+- Batch the things that need the user (restarts, migrations, keys, settings) and ask once.

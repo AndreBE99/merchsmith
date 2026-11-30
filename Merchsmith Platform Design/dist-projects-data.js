@@ -4,12 +4,13 @@
    Each project carries named product lines: {n, st, qty, val}
    (val = line sell value £). Project value = Σ item val.
    Item stages: idea → quote → proof → ordered → prod → delivered
-   Project status is DERIVED from items (earliest open stage);
+   Project status: Draft until made live (proj-state.js), then
+   DERIVED from items (earliest open stage);
    all-delivered → Delivered; closed:true → Closed.
    ============================================================ */
 window.DPROJ=(function(){
   const STAGES=['idea','quote','proof','ordered','prod','delivered'];
-  const LABEL={idea:'Idea',quote:'In Progress',proof:'In Progress',ordered:'Ready to Order',prod:'Ordered',delivered:'Delivered',closed:'Archived'};
+  const LABEL={draft:'Draft',idea:'Idea',quote:'In Progress',proof:'In Progress',ordered:'Ready to Order',prod:'Ordered',delivered:'Delivered',closed:'Archived'};
   const D=(y,m,d)=>new Date(y,m-1,d).getTime();
   const it=(n,st,qty,val)=>({n,st,qty,val});
   /* ---- per-area workflow states (design/price/sample/stock). The item's stage is DERIVED
@@ -89,7 +90,10 @@ window.DPROJ=(function(){
       it('Silk-Finish Gift Wrap','idea',600,1100), it('Handwritten Note Service','idea',600,1100) ]},
     { id:'kf-agm', client:'Rachel Moss', customer:'Kestrel Finance', name:'AGM Delegate Packs', am:'Cara Lyon', profit:2500, deadline:D(2026,7,9), last:D(2026,7,5), flag:true, comments:1, items:[
       it('Delegate Folder — Recycled','proof',400,2600), it('Lanyard + Badge','proof',400,900),
-      it('Compact Umbrella','proof',400,3400), it('Mints Tin','ordered',400,900) ]}
+      it('Compact Umbrella','proof',400,3400), it('Mints Tin','ordered',400,900) ]},
+    // a customer's own draft (proj-state.js): Mojo only sees it once Sara shares it with someone at Mojo
+    { id:'c-winter', client:'Sara Kemp', customer:'Citrix', name:'Winter Wellbeing Packs', am:'Cara Lyon', profit:0, created:Date.now()-3*864e5, deadline:D(2027,1,22), last:Date.now()-2*864e5, flag:false, comments:0, items:[
+      it('Merino Beanie','idea',300,3300), it('Soy Candle — Cedar','idea',300,2700), it('Insulated Steel Cup','idea',300,3600) ]}
   ];
   function itemCount(p){ return p.items.length; }
   function value(p){ return p.items.reduce((a,i)=>a+(i.val||0),0); }
@@ -103,11 +107,20 @@ window.DPROJ=(function(){
     const nid=id+'-copy-'+(Date.now()%100000);
     o.__new=(o.__new||[]).concat([{id:nid, customer:src.customer, client:src.client, name:src.name+' (copy)', am:src.am, profit:src.profit, deadline:src.deadline, last:Date.now(), flag:false, comments:0, items:src.items.map(i=>({n:i.n,st:i.st,qty:i.qty,val:i.val}))}]);
     ovSave(o); return nid; }
+  // a new, empty project for a customer (Leads: Add to a project › A new project, Share project & invite).
+  // Same customer + name returns the project that's already there.
+  function create(d){ d=d||{}; const name=String(d.name||'').trim(); if(!name||!d.customer) return null;
+    const ex=merged().find(x=>x.customer===d.customer&&x.name.toLowerCase()===name.toLowerCase()&&!x.closed); if(ex) return ex.id;
+    const o=ovLoad(), id='p-'+String(d.customer).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')+'-'+Date.now().toString(36);
+    o.__new=(o.__new||[]).concat([{id, customer:d.customer, client:d.client||'', name, am:d.am||'', profit:0, created:Date.now(), deadline:d.deadline||Date.now()+60*864e5, last:Date.now(), flag:false, comments:0, items:(d.items||[]).map(i=>({n:i.n,st:'idea',qty:i.qty||0,val:i.val||0})), fromLead:d.lead||''}]);
+    ovSave(o); return id; }
   function resetProject(id){ const o=ovLoad(); delete o[id]; if(o.__new) o.__new=o.__new.filter(n=>n.id!==id); ovSave(o); }
   function isEdited(id){ return !!ovLoad()[id]; }
   // derived status: earliest open stage across items; all delivered → Delivered; closed → Closed
   function status(p){
     if(p.closed) return 'closed';
+    if(window.MSPSTATE&&MSPSTATE.state(p)==='draft') return 'draft';   // Draft until an account manager makes it live
+    if(!p.items.length) return 'idea'; // a new project with no products yet (e.g. created from a lead)
     const stages=p.items.map(i=>i.st);
     if(stages.every(s=>s==='delivered')) return 'delivered';
     let idx=STAGES.length-1;
@@ -115,5 +128,7 @@ window.DPROJ=(function(){
     return STAGES[Math.min(idx, STAGES.length-2)];
   }
   const open=p=>{ const s=status(p); return s!=='delivered'&&s!=='closed'; };
-  return { all:()=>merged(), status, label:s=>LABEL[s]||s, itemCount, value, open, setItems, setFlag, setClosed, duplicate, resetProject, isEdited, deriveStage, AREA_DEFAULTS, STAGES, LABEL };
+  // drafts are private to the side that made them until shared (proj-state.js); raw() is everything
+  const side=()=>{ let id=window.MSID&&MSID.current&&MSID.current(); if(!id){ try{ id=localStorage.getItem('ms-identity'); }catch(e){} } return id==='customer'?'cust':'dist'; };
+  return { all:()=>merged().filter(p=>!window.MSPSTATE||MSPSTATE.visible(p,side())), raw:()=>merged(), status, label:s=>LABEL[s]||s, itemCount, value, open, setItems, setFlag, setClosed, duplicate, create, resetProject, isEdited, deriveStage, AREA_DEFAULTS, STAGES, LABEL };
 })();

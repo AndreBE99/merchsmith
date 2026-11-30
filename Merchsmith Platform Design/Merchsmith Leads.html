@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Merchsmith — Leads</title>
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600&family=Fredoka:wght@500;600&family=Mulish:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="components.css">
+<script src="theme.js?v=13"></script>
+<style>
+*{box-sizing:border-box;}
+body{margin:0;background:var(--paper);font-family:var(--sans);color:var(--ink);-webkit-font-smoothing:antialiased;}
+a{color:inherit;text-decoration:none;}
+.header{background:#fff;display:flex;align-items:center;justify-content:space-between;padding:12px 24px;border-bottom:1px solid var(--line-soft);position:relative;z-index:25;}
+.crumbband{background:var(--periwinkle);color:#fff;padding:13px var(--page-gutter);}
+.crumb{font-size:14px;font-weight:600;display:flex;gap:9px;align-items:center;} .crumb .sep{opacity:.6;} .crumb .here{font-weight:700;}
+.main{width:100%;max-width:none;padding:28px var(--page-gutter) 90px;}
+.lx-deny{background:#fff;border:1px solid var(--line-soft);border-radius:16px;padding:22px;max-width:560px;}
+</style>
+</head>
+<body>
+<header class="header"><div class="brand" data-identity-lockup></div></header>
+<div class="crumbband"><div class="crumb"><span class="crumb-org">Mojo Promotions</span><span class="sep">›</span><span class="here">Leads</span></div></div>
+<div class="main" id="lxRoot"></div>
+<script src="logos.js"></script>
+<script src="identity.js?v=2"></script>
+<script src="sidebar.js?v=37"></script>
+<script src="avatars.js"></script>
+<script src="names.js?v=3"></script>
+<script src="address.js?v=1"></script>
+<script src="org-data.js?v=13"></script>
+<script src="customer-defaults.js?v=2"></script>
+<script src="cust-onboard.js?v=13"></script>
+<script src="product-notes.js?v=5"></script>
+<script src="people.js?v=21"></script>
+<script src="erasure.js?v=1"></script>
+<script src="acct-manager.js?v=3"></script>
+<script src="dist-projects-data.js?v=7"></script>
+<script src="proj-state.js?v=3"></script>
+<script src="chrome.js?v=7"></script>
+<script src="cust-lead.js?v=13"></script>
+<script src="saved-replies.js?v=1"></script>
+<script src="mailbox.js?v=4"></script>
+<script src="emails.js?v=13"></script>
+<script src="leads.js?v=39"></script>
+<script>(function(){ const r=window.MSID?MSID.current():'distributor', el=document.getElementById('lxRoot');
+  if(r!=='distributor'){ el.innerHTML='<div class="lx-deny"><h2 style="font-family:var(--serif);font-weight:500;margin:0 0 6px">Leads are for the distributor team</h2><p style="margin:0;color:var(--text-soft);font-size:14px">Customers and suppliers never see leads. Switch to the Distributor view to try this page.</p></div>'; return; }
+  MSLEADS.mount(el); })();</script>
+</body>
+</html>

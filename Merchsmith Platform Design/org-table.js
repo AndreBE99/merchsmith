@@ -24,7 +24,7 @@
   const avatar=u=>u?(P&&P.avHTML?`<span class="ot-av">${P.avHTML(u)}</span>`:`<span class="ot-av i">${esc(u.n.split(' ').map(w=>w[0]).join('').slice(0,2))}</span>`):'';
   const mainCust=c=>{ const L=users(c).filter(u=>u.status!=='deactivated'); return L.find(u=>u.n===c.contactName)||L.find(u=>u.role==='Admin')||L[0]||null; };
   const mainSup=s=>{ const L=(s.contacts||[]).filter(u=>u.status!=='deactivated'); return L.find(u=>u.n===s.contactName)||L[0]||null; };
-  const ST={active:'Active',draft:'Draft',invited:'Invited',paused:'Paused',onboarding:'Onboarding',inactive:'Inactive'};
+  const ST={active:'Active',lead:'Prospect',draft:'Draft',invited:'Invited',paused:'Paused',onboarding:'Onboarding',inactive:'Inactive'};
   const credit=c=>{ const l=num(c.creditLimit), u=num(c.creditUsed); return l?Math.round(u/l*100):null; };
   const storeCount=s=>{ if(!window.MSCAT||!MSCAT.all) return null; const m=MSCAT.all().filter(p=>p.supplier===s.name); return {all:m.length,store:m.filter(p=>p.inRange||p.inStore||p.curated).length}; };
   const KIND={product:'Product',branding:'Branding',both:'Product + branding'};
@@ -36,7 +36,7 @@
   const CCOLS=[['flag','',o=>isF(o)?(MSFLAG.get(fk(o),o.flag).level==='red'?2:1):0],['name','Customer',c=>c.name.toLowerCase()],['contact','Main contact',c=>((mainCust(c)||{}).n||'').toLowerCase()],['am','Account manager',c=>((amOf(c)||{}).n||'').toLowerCase()],['region','Region',region],
     ['projects','Projects',c=>c.projects||0],['orders','Orders',c=>c.totalOrders||0],['spend','Total spend',c=>num(c.totalSpend)],['spend12','Last 12 months',c=>num(c.spend12)],
     ['credit','Credit used',c=>credit(c)??-1],['last','Last order',c=>c.lastOrder?new Date(c.lastOrder).getTime()||0:0],['status','Status',c=>c.status||''],['onb','Onboarding',c=>window.MSONB?MSONB.progress(c.id):100],['since','Since',c=>c.since?new Date('1 '+c.since).getTime()||0:0]];
-  const onbCell=o=>{ if(!window.MSONB||o.status==='draft') return '<span class="ot-sub">—</span>'; const p=MSONB.progress(o.id); if(p>=100) return '<span class="ot-onb ok">Complete</span>';
+  const onbCell=o=>{ if(window.MSLEAD&&MSLEAD.get(o.id)) return MSLEAD.cellHTML(o.id); if(!window.MSONB||o.status==='draft') return '<span class="ot-sub">—</span>'; const p=MSONB.progress(o.id); if(p>=100) return '<span class="ot-onb ok">Complete</span>';
     return `<span class="ot-onb"><i style="--p:${p}%"></i>${p}%</span>`; };
   const SCOLS=[['flag','',o=>isF(o)?(MSFLAG.get(fk(o),o.flag).level==='red'?2:1):0],['name','Supplier',s=>s.name.toLowerCase()],['contact','Main contact',s=>((mainSup(s)||{}).n||'').toLowerCase()],['region','Region',region],['kind','Type',s=>s.kind||''],
     ['conn','Connection',conn],['products','Products',s=>s.products||0],['store','In your store',s=>(storeCount(s)||{}).store||0],['orders','Orders',s=>s.totalOrders||0],['spend','Spend',s=>num(s.totalSpend)],
@@ -108,7 +108,7 @@
       rows:[['Main contact',c?esc(c.n):''],kind==='cust'?['Account manager',am?esc(am.n):'']:['Type',esc(KIND[o.kind]||'')],[kind==='cust'?'Total spend':'Spend with them',esc(o.totalSpend||'£0')],kind==='cust'?['Last 12 months',esc(o.spend12||'')]:['Products',o.products?Number(o.products).toLocaleString('en-GB'):''],['Status',stPill(o.status)],['Flag',f?`<span style="color:${f.level==='red'?'#b4232c':f.level==='amber'?'#9a6b1f':'var(--ink-3)'}">${esc(MSFLAG.LV[f.level]||'Flag')}${f.note?' · '+esc(f.note):''}</span>`:'']]}; }); }
   function drawMap(kind,mh){ const items=mapItems(kind); if(MAPS[kind]) return MAPS[kind].update(items);
     const FL={none:['No flag','#5b5fc7'],amber:['Warning','#e0a526'],red:['Action needed','#d6453d'],grey:['Note','#9aa0a6']};
-    const SL={active:['Active','#1d9a7c'],invited:['Invited','#0a84c6'],draft:['Draft','#9aa0a6'],pending:['Pending','#0a84c6'],onboarding:['Onboarding','#0a84c6'],paused:['Paused','#e0a526'],inactive:['Inactive','#9aa0a6']};
+    const SL={active:['Active','#1d9a7c'],lead:['Lead','#7b61c9'],invited:['Invited','#0a84c6'],draft:['Draft','#9aa0a6'],pending:['Pending','#0a84c6'],onboarding:['Onboarding','#0a84c6'],paused:['Paused','#e0a526'],inactive:['Inactive','#9aa0a6']};
     const KL={product:['Product','#0a84c6'],branding:['Branding','#b0478f'],both:['Product + branding','#5b5fc7']};
     const colours=[{k:'flag',label:'Flag',of:i=>i.flag,legend:FL},{k:'status',label:'Status',of:i=>i.status,legend:SL},kind==='cust'?{k:'am',label:'Account manager',of:i=>i.am}:{k:'kind',label:'Type',of:i=>i.kind,legend:KL}];
     MAPS[kind]=MSMAP.mount(mh,{ctx:'org-'+kind,items,colours,sizeLabel:'Size by spend',onOpen:id=>openOrg(kind,id)}); }

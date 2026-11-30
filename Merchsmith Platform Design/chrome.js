@@ -5,6 +5,55 @@
    and drives the account avatar from the shared identity model.
    Leaves the [data-identity-lockup] brand on the left intact.
    ============================================================ */
+/* ---------- MSORGD: the organisation's details, for the footer, Terms, Privacy and Contact us (Nov 2026) ----------
+   Read from the Organisation profile (Settings → Organisation profile). Pages that load org-profile.js
+   read it live; every other page reads the same saved record (ms-people orgs + any older ms-org-profiles
+   copy) over the seeded details. Each place can override a value; a blank override means "use the profile".
+     MSORGD.get(k?)       {tradingName,legalName,companyNo,vat,website,phone,email,registered,postal,...}
+     MSORGD.fill(text,{lines}) swaps {Legal name}-style tokens for the values ([Legal name] if blank)
+     MSORGD.TOKENS        [[token, label]] for editor hints */
+window.MSORGD=window.MSORGD||(function(){
+  const UK='LE1 1RE';
+  const DEF={
+    distributor:{name:'Mojo Promotions',legalName:'Mojo Promotions Ltd',companyNo:'07190296',vat:'GB986749539',website:'mojopromotions.co.uk',
+      phone:'0116 410 5544',contactEmail:'sales@mojopromotions.co.uk',
+      addresses:[{id:'a1',title:'Registered office',isDefault:true,addr1:'LCB Depot',addr2:'Rutland Street',city:'Leicester',county:'',postcode:UK,country:'United Kingdom'},
+        {id:'a2',title:'Postal address',isDefault:false,addr1:'LCB',addr2:'31 Rutland St',city:'Leicester',county:'',postcode:UK,country:'United Kingdom'}]},
+    merchsmith:{name:'Merchsmith',legalName:'Merchsmith Ltd',companyNo:'14827391',vat:'GB 412 7390 21',website:'merchsmith.com',phone:'0113 496 0214',contactEmail:'ops@merchsmith.com',
+      addresses:[{id:'a1',title:'Registered office',isDefault:true,addr1:'Unit 4, The Tannery',addr2:'91 Kirkstall Road',city:'Leeds',county:'',postcode:'LS3 1HS',country:'United Kingdom'}]}
+  };
+  const ORGKEY={merchsmith:'merchsmith',distributor:'dist:acme'};
+  const J=(k,d)=>{ try{ return JSON.parse(localStorage.getItem(k)||'null')||d; }catch(e){ return d; } };
+  const key=()=>window.MS_SCOPE==='platform'?'merchsmith':'distributor';
+  function rec(k){
+    if(window.MSORG&&MSORG.get){ try{ return MSORG.get(k); }catch(e){} }
+    const r=JSON.parse(JSON.stringify(DEF[k]||{}));
+    const old=J('ms-org-profiles',{})[k]; if(old) ['legalName','vat','website','phone','contactName','contactEmail','about'].forEach(f=>{ if(old[f]) r[f]=old[f]; });
+    const saved=(J('ms-people',{}).orgs||{})[ORGKEY[k]]; if(saved) Object.assign(r,saved);
+    return r; }
+  const FLDS=['addr1','addr2','city','county','postcode','country'];
+  function book(r){
+    if(Array.isArray(r.addresses)&&r.addresses.length) return r.addresses;
+    if(FLDS.some(f=>r[f])) return [Object.assign({title:'Head office',isDefault:true},...FLDS.map(f=>({[f]:r[f]||''})))];
+    if(r.address){ const p=String(r.address).split(/\n|,\s*/).filter(Boolean); return [{title:'Head office',isDefault:true,addr1:p.join(', ')}]; }
+    return []; }
+  // UK addresses drop the country; anything else keeps it
+  const lines=a=>a?FLDS.filter(f=>a[f]&&!(f==='country'&&/^(uk|united kingdom|gb|great britain)$/i.test(a[f]))).map(f=>a[f]):[];
+  function get(k){ k=k||key(); const r=rec(k), b=book(r);
+    const reg=b.find(a=>a.isDefault)||b[0], post=b.find(a=>/postal|correspondence/i.test(a.title||''))||reg;
+    return {key:k,tradingName:r.tradingName||r.name||'',legalName:r.legalName||'',companyNo:r.companyNo||'',vat:r.vat||'',website:r.website||'',
+      phone:r.phone||'',email:r.contactEmail||'',registered:lines(reg).join(', '),postal:lines(post).join(', '),
+      registeredLines:lines(reg),postalLines:lines(post),addresses:b.map(a=>({title:a.title||'',lines:lines(a)}))}; }
+  const TOKENS=[['Trading name','tradingName'],['Legal name','legalName'],['Company number','companyNo'],['VAT number','vat'],
+    ['Registered office','registered'],['Postal address','postal'],['Email','email'],['Phone','phone'],['Website','website']];
+  const RE=new RegExp('\\{('+TOKENS.map(t=>t[0]).join('|')+')\\}','g');
+  function fill(s,o){ if(typeof s!=='string'||s.indexOf('{')<0) return s; const d=get(o&&o.key);
+    return s.replace(RE,(m,t)=>{ const f=TOKENS.find(x=>x[0]===t)[1];
+      const v=(o&&o.lines&&(f==='registered'||f==='postal'))?d[f+'Lines'].join('\n'):d[f]; return v||'['+t+']'; }); }
+  const deep=(v,o)=>typeof v==='string'?fill(v,o):Array.isArray(v)?v.map(x=>deep(x,o)):(v&&typeof v==='object')?Object.keys(v).reduce((a,k)=>(a[k]=deep(v[k],o),a),{}):v;
+  return {get,fill,deep,TOKENS:TOKENS.map(t=>'{'+t[0]+'}'),has:s=>typeof s==='string'&&new RegExp(RE.source).test(s)};
+})();
+
 (function(){
   if(window.__msChrome) return; window.__msChrome=true;
 
@@ -148,7 +197,8 @@
       ]},
     ],
     news:{on:true,h:'Stay in touch',b:'Product drops, sustainability news and the occasional good idea. No more than monthly.',ph:'Your work email',cta:'Sign up'},
-    contact:{email:'hello@mojopromotions.co.uk',phone:'+44 1234 567 890',on:true},
+    // blank = from the Organisation profile (MSORGD); typing a value here overrides it for the footer only
+    contact:{email:'',phone:'',on:true},
     // mark = a built-in placeholder emblem (seal/leaf/globe/rosette/shield). Real accreditation
     // logos are third-party trademarks — drop the actual files in via Settings → Footer (img)
     // and the emblem is replaced by the artwork.
@@ -174,7 +224,7 @@
       {t:'Cookie policy',h:PG+'cookies',on:true},
       {t:'Accessibility',h:PG+'accessibility',on:true},
     ],
-    copyright:'© 2026 Mojo Promotions',
+    copyright:'',   // blank = © <year> <legal name> from the Organisation profile
     powered:true,
   };
   const SOCIAL_SVG={
@@ -223,6 +273,8 @@
     // saved copies predate later keys — merge per-object rather than replacing wholesale
     ['talk','exit','news','contact'].forEach(k=>{ out[k]=Object.assign({},d[k],c[k]||{});
       if(c[k]&&c[k].t===(FOOTER_DEF_V1[k]||{}).t) out[k].t=d[k].t; });   // stale label → take the new default
+    ['email','phone'].forEach(k=>{ if(out.contact[k]===OLD_CONTACT[k]) out.contact[k]=''; });
+    if(out.copyright===OLD_COPY) out.copyright='';
     // a saved list with no logo on any entry predates the real artwork → adopt the defaults
     const savedAcc=c.accred&&c.accred.length?c.accred:null;
     out.accred=(savedAcc&&savedAcc.some(a=>a&&a.img)?savedAcc:d.accred).map(accFill);
@@ -248,6 +300,8 @@
   // labels shipped by the previous footer revision: if a saved config still carries one
   // verbatim, the distributor never edited it, so the current default should win.
   const FOOTER_DEF_V1={ exit:{t:'About Mojo Promotions'} };
+  // values the footer shipped with before it read the Organisation profile: still saved verbatim = never overridden
+  const OLD_CONTACT={email:'hello@mojopromotions.co.uk',phone:'+44 1234 567 890'}, OLD_COPY='© 2026 Mojo Promotions';
   const esc=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
   function buildFooter(){
     const old=document.querySelector('.ms-footer'); if(old) old.remove();
@@ -271,7 +325,9 @@
       <p class="msf-newsok" hidden>Thanks — you're on the list.</p>
     </div>`:'';
 
-    const ct=c.contact||{};
+    const O=window.MSORGD?MSORGD.get():{};
+    const ct=Object.assign({},c.contact||{}); ct.email=ct.email||O.email; ct.phone=ct.phone||O.phone;
+    const copy=c.copyright||(O.legalName||O.tradingName?'© '+new Date().getFullYear()+' '+(O.legalName||O.tradingName):'');
     const contact=on(ct)?`<div class="msf-contact">
       ${ct.email?`<a class="msf-cline" href="mailto:${esc(ct.email)}"><svg viewBox="0 0 24 24"><path d="M3 7l9 6 9-6M3 7h18v10H3z"/></svg>${esc(ct.email)}</a>`:''}
       ${ct.phone?`<a class="msf-cline" href="tel:${esc(String(ct.phone).replace(/\s/g,''))}"><svg viewBox="0 0 24 24"><path d="M5 4h4l2 5-3 2a12 12 0 0 0 5 5l2-3 5 2v4a15 15 0 0 1-15-15z"/></svg>${esc(ct.phone)}</a>`:''}
@@ -318,7 +374,7 @@
       ${news}
       ${(accredRow||socialRow)?`<div class="msf-strip">${accredRow}${socialRow}</div>`:''}
       <div class="msf-bot">
-        <div class="msf-legal">${c.copyright?`<span>${esc(c.copyright)}</span>`:''}${legal}${c.powered!==false?'<span>Powered by Merchsmith</span>':''}</div>
+        <div class="msf-legal">${copy?`<span>${esc(copy)}</span>`:''}${legal}${c.powered!==false?'<span>Powered by Merchsmith</span>':''}</div>
         ${pay}
       </div>
     </div>`;
@@ -331,6 +387,7 @@
     (document.querySelector('.ms-content')||document.body).appendChild(f);
   }
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', build); else build();
+  window.addEventListener('ms-org-updated',()=>{ if(document.querySelector('.ms-footer')) buildFooter(); });   // profile saved → footer follows
   // load shared org chat (launcher + profile pane) once
   if(!document.querySelector('script[data-chat]')){ const s=document.createElement('script'); s.src='chat.js?v=2'; s.setAttribute('data-chat','1'); document.body.appendChild(s); }
   window.MSChrome={ FOOTER_KEY, buildFooter, FOOTER_DEF, footerCfg, accFill, PAY_KEY, payLibrary, payDefaults, savePayLibrary, toneCss, ACC_MARKS:['seal','leaf','globe','rosette','shield'] };

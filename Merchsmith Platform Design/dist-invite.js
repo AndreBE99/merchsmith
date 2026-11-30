@@ -37,7 +37,8 @@ window.MSDINV=window.MSDINV||(function(){
   function emailDup(e){ e=String(e||'').trim().toLowerCase(); if(!e) return null; const D=window.ORG_DATA||{};
     const pools=[[A.team||[],'Merchsmith']].concat(A.distributors.map(d=>[[{n:d.owner,email:d.ownerEmail}].concat(d.team||[]),d.name])).concat((D.customers||[]).map(c=>[(c.teams||[]).flatMap(t=>t.users||[]),c.name]));
     for(const [L,org] of pools){ const u=L.find(u=>String(u&&u.email||'').toLowerCase()===e); if(u) return org+(u.n?' ('+u.n+')':''); } return null; }
-  const PLANS=[['Starter','£250 / month','Up to 3 seats · 1 store · standard support'],['Growth','£750 / month','Up to 10 seats · priority support'],['Scale','£1,200 / month','Unlimited seats · multiple stores · account manager']];
+  // from the plan data (admin-data.js): base, included seats, rate per extra seat. Every plan has the whole platform.
+  const PLANS=(A.plans||[{name:'Starter',price:'£250',seats:3,overage:125},{name:'Growth',price:'£750',seats:8,overage:100},{name:'Scale',price:'£1,200',seats:15,overage:65}]).map(p=>[p.name,p.price+' / month',p.seats+' seats included · then £'+p.overage+' per extra seat']);
   const ROLES=['Admin / Owner','Account Manager','Studio / Designer','Production Manager','Finance User'];
   const CW=[['primary','Primary','#4E5BA6'],['secondary','Secondary','#E8EAF6'],['accent','Accent','#FF6A4D'],['ink','Text','#1E2033']];
   const me=()=>((A.team||[])[0]||{n:'Morgan Slade'}).n;

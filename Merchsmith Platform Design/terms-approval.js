@@ -27,7 +27,10 @@ window.MSTERMS=window.MSTERMS||(function(){
   const finance=()=>{ const T=D().mojoTeams||[]; const L=T.filter(t=>/finance/i.test(t.name)).flatMap(t=>t.users||[]).concat(T.flatMap(t=>t.users||[]).filter(u=>/finance/i.test((u.role||'')+' '+(u.title||''))));
     return L.filter((u,i)=>u.status!=='deactivated'&&L.findIndex(x=>x.n===u.n)===i); };
   const me=()=>{ const p=(window.MSChat&&MSChat.me&&MSChat.me())||{}; return p.name||'Jess Doyle'; };
-  const isFinance=()=>finance().some(u=>u.n===me());
+  // Nov 2026 (Merchsmith User Roles.html): only Finance changes credit limits and payment terms; Admins and
+  // Account Managers ask (MSPEOPLE.can('credit') — the signed-in person's roles, including several roles)
+  const isFinance=()=>window.MSPEOPLE&&MSPEOPLE.can?MSPEOPLE.can('credit'):finance().some(u=>u.n===me());
+  const changedTerms=(n,cur)=>n.payment!==cur.payment||num(n.credit)!==num(cur.credit);
   const pending=cid=>Object.values(all()).find(r=>r.custId===cid&&r.status==='pending')||null;
   // new customer: anything beyond Payment on order. Existing: only more credit, or a move to (different) on-account terms
   const needs=(t,cur)=>cur?(num(t.credit)>num(cur.credit)||(!upfront(t.payment)&&t.payment!==cur.payment)):((t.payment&&!upfront(t.payment))||!!gbp(t.credit));
@@ -85,8 +88,8 @@ window.MSTERMS=window.MSTERMS||(function(){
     w.addEventListener('mousedown',e=>{ if(e.target===w) w.remove(); }); draw(); }
 
   /* Edit an existing customer's terms (Organisations → customer drawer → Edit terms).
-     Less credit, upfront terms, VAT and PO rules apply straight away. More credit or a change to
-     on-account terms goes to Finance (applied directly when the editor is Finance). */
+     VAT and PO rules apply straight away. Any change to the credit limit or payment terms goes to
+     Finance (applied directly when the editor is Finance) — Nov 2026, was only more credit. */
   function edit(c,onDone){ const p=pending(c.id); if(p){ toast('There’s already a request waiting for Finance'); return open(p.id); }
     const a=acct(c.id)||{terms:c.paymentTerms||DEF,creditLimit:num(c.creditLimit),vat:c.vatApplicable!==false,poLevel:'number'};
     const cur={payment:a.terms,credit:gbp(a.creditLimit)}, F=finance(), fin=isFinance(), PO=[['optional','Optional'],['number','PO number'],['upload','PO number + upload']];
@@ -107,12 +110,12 @@ window.MSTERMS=window.MSTERMS||(function(){
     w.querySelectorAll('[data-tax]').forEach(b=>b.onclick=close); w.addEventListener('mousedown',e=>{ if(e.target===w) close(); });
     let vat=a.vat; w.querySelectorAll('[data-ev] button').forEach(b=>b.onclick=()=>{ vat=b.dataset.v==='1'; w.querySelectorAll('[data-ev] button').forEach(x=>x.classList.toggle('on',x===b)); });
     const t=()=>({payment:q('[data-ep]').value,credit:gbp(q('[data-ec]').value)});
-    const hint=()=>{ const n=t(), ask=needs(n,cur)&&!fin; q('[data-epow]').style.visibility=upfront(n.payment)?'hidden':'visible';
+    const hint=()=>{ const n=t(), ask=changedTerms(n,cur)&&!fin; q('[data-epow]').style.visibility=upfront(n.payment)?'hidden':'visible';
       q('[data-eh]').innerHTML=ask?`<b>Needs Finance approval.</b> ${esc(F.map(u=>u.n).join(' or ')||'Finance')} will be asked to approve ${esc(summary(n))}. ${esc(c.name)} stays on ${esc(summary(cur))} until then. VAT and PO changes apply now.`
-        :(fin&&needs(n,cur)?'You’re in Finance, so this applies straight away.':'Applies straight away. Less credit and upfront payment don’t need approval.');
+        :(fin?'You’re in Finance, so changes apply straight away.':'Only Finance changes the credit limit and payment terms: change either and it’s sent to them. VAT and PO changes apply now.');
       q('[data-eok]').textContent=ask?'Send to Finance':'Save'; };
     q('[data-ep]').onchange=hint; q('[data-ec]').oninput=e=>{ const d=e.target.value.replace(/\D/g,''); e.target.value=d?(+d).toLocaleString('en-GB'):''; hint(); }; hint();
-    q('[data-eok]').onclick=()=>{ const n=t(), note=q('[data-en]').value.trim(), ask=needs(n,cur)&&!fin, po=q('[data-epo]').value;
+    q('[data-eok]').onclick=()=>{ const n=t(), note=q('[data-en]').value.trim(), ask=changedTerms(n,cur)&&!fin, po=q('[data-epo]').value;
       const side={}; if(vat!==a.vat) side.vat=vat; if(po!==a.poLevel) side.poLevel=po; const vn=(q('[data-evn]').value||'').trim().toUpperCase(); if(vn!==(a.vatNo||'')) side.vatNo=vn;
       if(Object.keys(side).length&&window.MSCUSTACCT){ MSCUSTACCT.set(c.id,side); hist(c.id,'Trading terms changed by '+me()+': '+[side.vat!=null?'VAT '+(vat?'applicable':'not applicable'):'',side.poLevel?'PO '+PO.find(x=>x[0]===po)[1].toLowerCase():'',side.vatNo!=null?'VAT number '+(side.vatNo||'removed'):''].filter(Boolean).join(', ')+'.'); }
       const changed=n.payment!==cur.payment||n.credit!==cur.credit;

@@ -20,6 +20,7 @@
      logoSq(k,size)   square logo (or initials) as HTML
      panelHTML(k) / wire(el,k,onSave)
    Emits 'ms-org-updated' on window with {detail:{key}}.
+   The distributor's details also fill the footer, Terms, Privacy and Contact us (chrome.js MSORGD, Nov 2026).
    ============================================================ */
 window.MSORG=(function(){
   const KEY='ms-org-profiles';
@@ -44,9 +45,9 @@ window.MSORG=(function(){
       address:'Unit 4, The Tannery\n91 Kirkstall Road\nLeeds LS3 1HS',website:'merchsmith.com',
       contactName:'Morgan Slade',contactEmail:'ops@merchsmith.com',phone:'0113 496 0214',
       about:'The platform behind branded merchandise ordering for distributors, their customers and suppliers.'},
-    distributor:{tradingName:'Mojo Promotions',legalName:'Mojo Promotions Ltd',companyNo:'06715832',vat:'GB 947 1203 55',
-      address:'12 Pritchard Street\nBristol BS2 8RH',website:'mojopromotions.co.uk',
-      contactName:'Jess Doyle',contactEmail:'hello@mojopromotions.co.uk',phone:'0117 330 6120',
+    distributor:{tradingName:'Mojo Promotions',legalName:'Mojo Promotions Ltd',companyNo:'07190296',vat:'GB986749539',
+      address:'LCB Depot, Rutland Street\nLeicester LE1 1RE',website:'mojopromotions.co.uk',
+      contactName:'Jess Doyle',contactEmail:'sales@mojopromotions.co.uk',phone:'0116 410 5544',
       about:'Sustainable promotional merchandise, branded in-house and delivered on time.'},
     customer:{tradingName:'Citrix',legalName:'Citrix Systems UK Ltd',companyNo:'03040613',vat:'GB 690 3718 44',
       address:'Chalfont Park\nGerrards Cross SL9 0BG',website:'citrix.com',

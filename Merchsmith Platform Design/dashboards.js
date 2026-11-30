@@ -1,4 +1,4 @@
-/* dashboards.js — Orders + Finance dashboards for every role (Oct 2026).
+/* dashboards.js — Orders + Finance dashboards for every role (Oct 2026; v10 Nov 2026: motion via dash-fx.js, amOf exported for Home).
    One engine, filled per role: distributor · customer · supplier · admin (platform-wide).
    MSDASH.mount(el,{page:'orders'|'finance', role, orders?, me?})
    Reads ms-orders, ms-order-ops (+ MSFINT.custRows / supRows when present). Targets: ms-dash-targets.
@@ -29,7 +29,10 @@ window.MSDASH=window.MSDASH||(function(){
     return out; }
   const inR=(d,R)=>d&&d>=R.from&&d<R.to;
   function range(key){ const n=now(), y=n.getFullYear(), m=n.getMonth(); let from, to=new Date(+n+DAY);
-    if(key==='month') from=new Date(y,m,1); else if(key==='quarter') from=new Date(y,Math.floor(m/3)*3,1); else if(key==='ytd') from=new Date(y,0,1); else if(key==='90') from=new Date(+n-90*DAY); else from=new Date(+n-30*DAY);
+    // quarter and year to date follow the distributor's financial year (Orders › Targets, ms-targets-v2 fy; default April);
+    // customers, suppliers and Platform Admin keep calendar quarters
+    const fs=(()=>{ if(window.MSID&&MSID.current&&MSID.current()!=='distributor') return 0; try{ const v=(JSON.parse(localStorage.getItem('ms-targets-v2')||'null')||{}).fy; return v!=null&&v>=0&&v<12?+v:3; }catch(e){ return 3; } })(), fi=((m-fs)+12)%12, fyY=m>=fs?y:y-1;
+    if(key==='month') from=new Date(y,m,1); else if(key==='quarter') from=new Date(fyY,fs+Math.floor(fi/3)*3,1); else if(key==='ytd') from=new Date(fyY,fs,1); else if(key==='90') from=new Date(+n-90*DAY); else from=new Date(+n-30*DAY);
     const len=to-from; return {from,to,prev:{from:new Date(+from-len),to:from},yoy:{from:new Date(new Date(from).setFullYear(from.getFullYear()-1)),to:new Date(new Date(to).setFullYear(to.getFullYear()-1))}}; }
   const sum=(a,f)=>a.reduce((s,x)=>s+(+f(x)||0),0);
   const by=(a,f,v)=>{ const m={}; a.forEach(x=>{ const k=f(x); if(k==null||k==='') return; m[k]=(m[k]||0)+(+v(x)||0); }); return Object.entries(m).sort((p,q)=>q[1]-p[1]); };
@@ -69,7 +72,7 @@ window.MSDASH=window.MSDASH||(function(){
   const SKEY='ms-dash-state', TKEY='ms-dash-targets';
   function mount(el,opt){ if(!el) return; opt=Object.assign({page:'orders',role:'distributor'},opt||{}); const S=Object.assign({per:'90',cmp:'prev'},J(SKEY,{})[opt.page]||{});
     const draw=()=>{ const R=range(S.per), C=S.cmp==='yoy'?R.yoy:R.prev, cmpLbl=S.cmp==='yoy'?'last year':'previous period';
-      const ctx={R,C,cmpLbl,opt,per:S.per,wday:S.wday,T:J(TKEY,{revenue:15000,margin:28,ontime:95})};
+      const ctx={R,C,cmpLbl,opt,per:S.per,wday:S.wday,T:coT(R)};
       const body=(opt.page==='finance'?FIN:ORD)[opt.role==='admin'?'admin':opt.role](ctx);
       el.innerHTML=`<div class="db">
         <div class="db-hd"><div class="db-per" role="group" aria-label="Period">${[['month','This month'],['30','Last 30 days'],['90','Last 90 days'],['quarter','This quarter'],['ytd','Year to date']].map(([k,l])=>`<button type="button" class="${S.per===k?'on':''}" data-dper="${k}">${l}</button>`).join('')}</div>
@@ -81,15 +84,15 @@ window.MSDASH=window.MSDASH||(function(){
       const wd=el.querySelector('[data-dwday]'); if(wd) wd.onchange=()=>{ S.wday=+wd.value; save(); draw(); };
       const wn=el.querySelector('[data-dwdn]'); if(wn) wn.onchange=()=>{ const v=Math.max(1,Math.min(31,+wn.value||0)), T2=J('ms-targets-v2',{metric:'profit',members:[]}); T2.wd=T2.wd||{}; T2.wd[wn.dataset.dwdn]=v; P('ms-targets-v2',T2); if(S.wday>v) S.wday=v; save(); draw(); };
       el.querySelector('[data-dprint]').onclick=()=>window.print();
-      const nm=[...new Set(lines(opt.orders).map(amOf))].sort(); el.querySelectorAll('[data-dtgt]').forEach(b=>b.onclick=()=>targets(draw,nm)); };
+      const nm=[...new Set(lines(opt.orders).map(amOf))].sort(); el.querySelectorAll('[data-dtgt]').forEach(b=>b.onclick=()=>targets(draw,nm));
+      if(window.MSFX) MSFX.run(el,'dash-'+opt.page+'-'+opt.role); };
     const save=()=>{ const A=J(SKEY,{}); A[opt.page]=S; P(SKEY,A); };
     draw(); }
-  function targets(done,names){ const T=J(TKEY,{revenue:15000,margin:28,ontime:95}), w=document.createElement('div'); w.className='db-scrim'; names=names||[]; const defPer=T.amProfit||Math.round((T.revenue*T.margin/100)/Math.max(1,names.length)/100)*100;
-    w.innerHTML=`<div class="db-modal" role="dialog" aria-modal="true" aria-label="Monthly targets"><h3>Monthly targets</h3><p class="db-cs">Shown on the dashboards as a dashed line and progress bars.</p>
-      <label><span>Order value (£ per month)</span><input type="number" min="0" step="500" data-t="revenue" value="${T.revenue}"></label><label><span>Gross margin (%)</span><input type="number" min="0" max="100" data-t="margin" value="${T.margin}"></label><label><span>On-time delivery (%)</span><input type="number" min="0" max="100" data-t="ontime" value="${T.ontime}"></label><a class="db-cl" href="Merchsmith Orders.html#targets">Team member targets are in Orders → Targets →</a>
-      <div class="db-mf"><button type="button" class="db-btn" data-x>Cancel</button><button type="button" class="db-btn pri" data-ok>Save targets</button></div></div>`;
-    document.body.appendChild(w); w.querySelector('[data-x]').onclick=()=>w.remove(); w.addEventListener('mousedown',e=>{ if(e.target===w) w.remove(); });
-    w.querySelector('[data-ok]').onclick=()=>{ const v={}; w.querySelectorAll('[data-t]').forEach(i=>v[i.dataset.t]=Math.max(0,+i.value||0)); v.am=Object.assign({},T.am||{}); w.querySelectorAll('[data-amt]').forEach(i=>v.am[i.dataset.amt]=Math.max(0,+i.value||0)); if(T.amProfit) v.amProfit=T.amProfit; P(TKEY,v); w.remove(); done(); }; }
+  // company targets: this month's figures from Orders › Company targets (targets.js), with £ targets for the period
+  function coT(R){ const T=J(TKEY,{revenue:15000,margin:28,ontime:95}), G=window.MSTGT; if(!G||!G.companyT) return T; const k=G.ym(now().getFullYear(),now().getMonth());
+    return Object.assign({},T,{revenue:G.companyT('revenue',k),profit:G.companyT('profit',k),margin:G.companyT('margin',k),ontime:G.companyT('ontime',k),revP:Rg=>G.companyPeriod('revenue',Rg.from,Rg.to),profP:Rg=>G.companyPeriod('profit',Rg.from,Rg.to)}); }
+  // Targets button: company targets now have their own tab in Orders
+  function targets(){ const tab=document.querySelector('[data-otab="company"]'); if(tab){ tab.click(); window.scrollTo(0,0); return; } location.href='Merchsmith Orders.html#company'; }
 
   /* ---------- shared figures ---------- */
   const OL='Merchsmith Orders.html', FL='Merchsmith Finance.html';
@@ -128,6 +131,51 @@ window.MSDASH=window.MSDASH||(function(){
     return `<section class="db-card w4"><div class="db-ch"><h3>${esc(M)} by team member · actual vs target</h3><span class="db-leg">${wdSel}<span><i style="background:var(--periwinkle-deep,#ec018c)"></i>Actual</span><span><i style="background:#98a2b3"></i>Target</span><a class="db-cl" href="Merchsmith Orders.html#targets">Edit targets →</a></span></div>
       <p class="db-cs">${esc(M)} on orders from each person’s customers, cumulative${wdMode?' by working day this month':' through the period'}, against their monthly target spread over the working days. Values in £k.</p><div class="db-amg">${cards||empty('No one has a target yet. Add team members in Targets.')}</div></section>`; }
 
+  /* ---------- Home (dist-dash.js, Nov 2026) ----------
+     homeTeam(): the "by team member · actual vs target" panel for this month (Admin, Sales Manager).
+     homeMine(name): one person's fuller view (Account Manager): every working day of the month with target, actual and
+     a run-rate projection, the figures behind it, the last three months, their customers and biggest orders.
+     wireHome(root,rerender): the working-day controls. The chosen working day lasts for the session. */
+  let HWD=0;
+  function homeTeam(){ const R=range('month'); return amSection(lines(),{R,T:coT(R),per:'month',wday:HWD}).replace('<section class="db-card w4">','<section class="db-card w4 db-home">'); }
+  function homeMine(name){ const TG=window.MSTGT; if(!TG||!name) return ''; const L=lines(), R=range('month'), T=coT(R);
+    const inferred=[...new Set(L.map(amOf))].sort(); TG.ensure(inferred,Math.round((T.revenue*T.margin/100)/Math.max(1,inferred.length)/100)*100);
+    const met=TG.metric(), M=met==='revenue'?'Revenue':'Gross profit', val=z=>met==='revenue'?z.sell:z.profit, n=now(), mk=TG.ym(n.getFullYear(),n.getMonth()), W=TG.wdList(mk), N=Math.max(1,W.length);
+    const today=Math.max(1,Math.min(N,TG.wdIndex(mk,n))), mT=TG.monthT(name,mk), mine=L.filter(z=>z.st!=='cancelled'&&amOf(z)===name), monthL=mine.filter(z=>inR(z.placed,R));
+    const cum=d=>sum(monthL.filter(z=>z.placed<=new Date(+W[d-1]+DAY-1)),val), act=[...Array(today)].map((_,i)=>cum(i+1)), tgt=[...Array(N)].map((_,i)=>mT*(i+1)/N);
+    const a=act[today-1]||0, tNow=tgt[today-1]||0, diff=a-tNow, proj=a/today*N, left=Math.max(0,N-today), need=left?Math.max(0,mT-a)/left:0;
+    const sales=sum(monthL,z=>z.sell), gp=sum(monthL,z=>z.profit), mg=sales?gp/sales*100:0, ords=[...new Set(monthL.map(z=>z.o.id))].length, k1=v=>(v/1000).toFixed(1);
+    // chart: every working day
+    const CW=1180,CH=230,pl=52,pr=14,pt=12,pb=26, mx=Math.max(1,mT,proj,...act)*1.06, x=d=>pl+(d-1)*(CW-pl-pr)/Math.max(1,N-1), y=v=>CH-pb-(v/mx)*(CH-pt-pb), path=P=>'M'+P.map(q=>q[0].toFixed(1)+' '+q[1].toFixed(1)).join(' L');
+    const ap=act.map((v,i)=>[x(i+1),y(v)]), tp=tgt.map((v,i)=>[x(i+1),y(v)]), pp=[[x(today),y(a)],[x(N),y(proj)]];
+    const yt=[0,.25,.5,.75,1].map(f=>f*mx), xt=[...Array(N)].map((_,i)=>i+1).filter(d=>d===1||d===N||d===today||d%5===0);
+    const chart=`<svg class="db-chart db-mych" viewBox="0 0 ${CW} ${CH}" role="img" aria-label="${esc(name)}: £${k1(a)}k against £${k1(tNow)}k by working day ${today}">
+      ${yt.map(v=>`<line x1="${pl}" x2="${CW-pr}" y1="${y(v)}" y2="${y(v)}" stroke="#eef0f3"/><text class="db-ax" x="${pl-6}" y="${y(v)+3}" text-anchor="end">${v>=1000?'£'+k1(v)+'k':'£'+Math.round(v)}</text>`).join('')}
+      ${xt.map(d=>`<text class="db-ax" x="${x(d)}" y="${CH-8}" text-anchor="middle"${d===today?' style="fill:var(--periwinkle-deep,#ec018c);font-weight:800"':''}>${d}</text>`).join('')}
+      <line x1="${x(today)}" x2="${x(today)}" y1="${pt}" y2="${CH-pb}" stroke="var(--periwinkle-deep,#ec018c)" stroke-dasharray="2 3" opacity=".5"/>
+      <path d="${path(tp)}" fill="none" stroke="#98a2b3" stroke-width="1.8" stroke-dasharray="5 4"/>
+      ${left?`<path d="${path(pp)}" fill="none" stroke="var(--periwinkle-deep,#ec018c)" stroke-width="2" stroke-dasharray="1 5" stroke-linecap="round"/>`:''}
+      <path d="${path(ap)} L${x(today)} ${CH-pb} L${x(1)} ${CH-pb} Z" fill="var(--periwinkle,#ff5cb3)" opacity=".14"/>
+      <path d="${path(ap)}" fill="none" stroke="var(--periwinkle-deep,#ec018c)" stroke-width="2.6" stroke-linejoin="round"/>
+      ${ap.map((q,i)=>`<circle cx="${q[0]}" cy="${q[1]}" r="${i===today-1?4.5:2.4}" fill="var(--periwinkle-deep,#ec018c)"><title>Day ${i+1} (${W[i].toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})}): £${k1(act[i])}k · target £${k1(tgt[i])}k</title></circle>`).join('')}</svg>`;
+    // last three months
+    const mon=[2,1,0].map(b=>{ const d=new Date(n.getFullYear(),n.getMonth()-b,1), e=new Date(d.getFullYear(),d.getMonth()+1,1), k=TG.ym(d.getFullYear(),d.getMonth()); return {lb:d.toLocaleDateString('en-GB',{month:'short'}),a:sum(mine.filter(z=>z.placed>=d&&z.placed<e),val),t:TG.monthT(name,k),cur:!b}; });
+    const mM=Math.max(1,...mon.map(m=>Math.max(m.a,m.t)));
+    const custs=by(monthL,z=>z.cust,val), big=[...new Set(monthL.map(z=>z.o.id))].map(id=>{ const zs=monthL.filter(z=>z.o.id===id); return {id,ref:zs[0].o.ref||id,cust:zs[0].cust,v:sum(zs,val),at:zs[0].placed}; }).sort((p,q)=>q.v-p.v).slice(0,5);
+    const fig=(l,v,sub,cls)=>`<div class="db-myf${cls?' '+cls:''}"><span>${l}</span><b>${v}</b>${sub?`<small>${sub}</small>`:''}</div>`;
+    return `<section class="db-card w4 db-home db-mine"><div class="db-ch"><h3>${TG.av(name,30)} Your ${esc(M.toLowerCase())} · actual vs target</h3><span class="db-leg"><span><i style="background:var(--periwinkle-deep,#ec018c)"></i>Actual</span><span><i style="background:#98a2b3"></i>Target</span><span><i style="background:transparent;border:2px dotted var(--periwinkle-deep,#ec018c)"></i>Projected</span><a class="db-cl" href="Merchsmith Orders.html#targets">Targets →</a></span></div>
+      <p class="db-cs">${esc(M)} on orders from your customers this month, by working day (day ${today} of ${N}), against your ${gbp(mT)} monthly target.</p>
+      <div class="db-myfigs">${fig('So far',gbp(a),'Target to date '+gbp(Math.round(tNow)))}${fig(diff>=0?'Ahead':'Behind',(diff>=0?'+':'−')+gbp(Math.abs(Math.round(diff))),Math.round(a/Math.max(1,mT)*100)+'% of the month’s target',diff>=0?'up':'dn')}
+        ${fig('Projected month end',gbp(Math.round(proj)),Math.round(proj/Math.max(1,mT)*100)+'% of '+gbp(mT)+' at this pace',proj>=mT?'up':'dn')}${fig('Needed per working day',left?gbp(Math.round(need)):'—',left?left+' working day'+(left===1?'':'s')+' left':'Last working day')}
+        ${fig('Gross margin',pct(mg),gbp(sales)+' sales')}${fig('Orders',ords,ords?gbp(Math.round(gp/ords))+' gross profit each':'None yet this month')}</div>
+      ${chart}
+      <div class="db-myg"><div><h6>Last three months</h6><div class="db-my3">${mon.map(m=>`<div class="db-my3m${m.cur?' cur':''}"><div class="db-my3b"><i class="t" style="height:${(m.t/mM*100).toFixed(1)}%" title="Target ${gbp(m.t)}"></i><i class="a" style="height:${(m.a/mM*100).toFixed(1)}%" title="Actual ${gbp(m.a)}"></i></div><b>${gbp(m.a)}</b><small>${m.lb}${m.cur?' (so far)':''} · ${Math.round(m.a/Math.max(1,m.t)*100)}%</small></div>`).join('')}</div></div>
+        <div class="db-ams"><h6>${esc(M)} by customer · this month</h6>${custs.length?custs.slice(0,6).map(([c,v])=>{ const sv=sum(monthL.filter(z=>z.cust===c),z=>z.sell), pf=sum(monthL.filter(z=>z.cust===c),z=>z.profit); return `<a href="Merchsmith Organisations.html"><span>${esc(c)}</span><b>${gbp(v)}</b><em>${pct(sv?pf/sv*100:0)}</em></a>`; }).join(''):'<p>No orders yet this month</p>'}</div>
+        <div class="db-ams"><h6>Biggest orders · this month</h6>${big.length?big.map(o=>`<a href="Merchsmith Orders.html#order=${encodeURIComponent(o.id)}"><span>${esc(o.ref)} · ${esc(o.cust)}</span><b>${gbp(o.v)}</b><em>${fD(o.at)}</em></a>`).join(''):'<p>No orders yet this month</p>'}</div></div></section>`; }
+  function wireHome(root,rerender){
+    const wd=root.querySelector('.db-home [data-dwday]'); if(wd) wd.onchange=()=>{ HWD=+wd.value; rerender(); };
+    const wn=root.querySelector('.db-home [data-dwdn]'); if(wn) wn.onchange=()=>{ const v=Math.max(1,Math.min(31,+wn.value||0)), T2=J('ms-targets-v2',{metric:'profit',members:[]}); T2.wd=T2.wd||{}; T2.wd[wn.dataset.dwdn]=v; P('ms-targets-v2',T2); if(HWD>v) HWD=v; rerender(); }; }
+
   /* ---------- ORDERS ---------- */
   const ORD={
     distributor(c){ const L=lines(c.opt.orders), R=c.R, C=c.C, T=c.T, live=L.filter(z=>!['cancelled','delivered'].includes(z.st));
@@ -136,10 +184,10 @@ window.MSDASH=window.MSDASH||(function(){
       const todo=k=>live.filter(z=>z.st===k).length, probs=L.reduce((a,z)=>a+((z.x.problems||[]).filter(p=>p.line===z.i&&!p.resolved).length),0);
       const supp=by(L.filter(z=>z.st!=='cancelled'),z=>z.sup,z=>z.cost).map(([s,v2])=>{ const ls=L.filter(z=>z.sup===s), d=ls.filter(z=>z.del), on=d.length?Math.round(d.filter(z=>!z.due||z.del<=+z.due+DAY).length/d.length*100):null; return [s,v2,(on==null?'—':on+'% on time')+' · '+ls.length+' items']; });
       const smp=L.filter(z=>z.sample), smpConv=smp.length?L.filter(z=>!z.sample&&smp.some(s=>s.l.name===z.l.name&&s.custId===z.custId&&z.placed>s.placed)).length:0;
-      return `<div class="db-kpis">${kpi('Order value',v,pv,{fmt:gbp,cmpLbl:c.cmpLbl,link:OL+'#list',spark:sp.map(s=>s.v),target:T.revenue*months})}${kpi('Gross profit',pr,profIn(L,C),{fmt:gbp,cmpLbl:c.cmpLbl,link:OL+'#list',spark:sp.map(s=>s.p)})}${kpi('Margin',mg,null,{fmt:pct,foot:'Target '+T.margin+'%',warn:mg<T.margin,link:OL+'#list'})}${kpi('Orders',n,ordersIn(L,C),{cmpLbl:c.cmpLbl,link:OL+'#list',foot:'Avg '+gbp(aov)})}${kpi('On-time delivery',ot||0,ot0,{fmt:pct,cmpLbl:c.cmpLbl,warn:ot!=null&&ot<T.ontime,link:OL+'#list',foot:ot==null?'No deliveries in this period':''})}</div>
+      return `<div class="db-kpis">${kpi('Order value',v,pv,{fmt:gbp,cmpLbl:c.cmpLbl,link:OL+'#list',spark:sp.map(s=>s.v),target:T.revP?T.revP(R):T.revenue*months})}${kpi('Gross profit',pr,profIn(L,C),{fmt:gbp,cmpLbl:c.cmpLbl,link:OL+'#list',spark:sp.map(s=>s.p),target:T.profP?T.profP(R):(T.profit!=null?T.profit:T.revenue*T.margin/100)*months})}${kpi('Margin',mg,null,{fmt:pct,foot:'Target '+T.margin+'%',warn:mg<T.margin,link:OL+'#list'})}${kpi('Orders',n,ordersIn(L,C),{cmpLbl:c.cmpLbl,link:OL+'#list',foot:'Avg '+gbp(aov)})}${kpi('On-time delivery',ot||0,ot0,{fmt:pct,cmpLbl:c.cmpLbl,warn:ot!=null&&ot<T.ontime,link:OL+'#list',foot:ot==null?'No deliveries in this period':''})}</div>
         <div class="db-grid">${amSection(L,c)}${attention([['Orders to check & send',todo('received'),OL+'#list','red'],['Acknowledgements and proofs to check',live.filter(z=>(z.st==='ack'&&z.L.oa&&!z.L.oa.checked)||(z.st==='proof'&&!(z.L.pf&&z.L.pf.checked))).length,OL+'#list','amber'],['Deliveries at risk',live.filter(z=>z.risk).length,OL+'#list','red','Due in under 5 days and not yet in production'],['Late items',live.filter(z=>z.late).length,OL+'#list','red'],['Open problems',probs,OL+'#list','amber'],['Samples awaiting feedback',L.filter(z=>z.sample&&z.st==='delivered').length,OL+'#list','']])}
           ${card('Pipeline · items by step',pipeline(L,()=>OL+'#list'),{w:2,sub:live.length+' live items, '+gbp(sum(live,z=>z.sell))+' in progress. Click a step to see them.'})}
-          ${card('Order value and profit',bars(sp,{keys:[['v',COL.b,'Order value']],line:['p',COL.a,'Gross profit'],money:true,target:T.revenue*months/Math.max(1,sp.length),label:'Order value and profit over time'}),{w:2})}
+          ${card('Order value and profit',bars(sp,{keys:[['v',COL.b,'Order value']],line:['p',COL.a,'Gross profit'],money:true,target:(T.revP?T.revP(R):T.revenue*months)/Math.max(1,sp.length),label:'Order value and profit over time'}),{w:2})}
           ${card('Delivery performance',`<div class="db-split">${gauge(ot||0,100,'On time')}<div class="db-mini">${[['Delivered',L.filter(z=>z.del&&inR(z.del,R)).length],['Late',L.filter(z=>z.late).length],['At risk',live.filter(z=>z.risk).length],['Avg order → delivery',leadDays(L)==null?'—':Math.round(leadDays(L))+' days']].map(([a,b])=>`<div><span>${a}</span><b>${b}</b></div>`).join('')}</div></div>`,{w:1})}
           ${card('Top customers',ranked(by(L.filter(z=>inR(z.placed,R)&&z.st!=='cancelled'),z=>z.cust,z=>z.sell).map(([k,v2])=>{ const pf=sum(L.filter(z=>z.cust===k&&inR(z.placed,R)&&z.st!=='cancelled'),z=>z.profit); return [k,v2,pct(v2?pf/v2*100:0)+' margin','Merchsmith Organisations.html']; })),{w:1,link:'Merchsmith Organisations.html',linkLbl:'Customers'})}
           ${card('Top products',ranked(by(L.filter(z=>inR(z.placed,R)&&z.st!=='cancelled'),z=>z.l.name,z=>z.sell).map(([k,v2])=>[k,v2,sum(L.filter(z=>z.l.name===k&&inR(z.placed,R)),z=>z.l.qty).toLocaleString('en-GB')+' units',null]),{col:COL.s}),{w:1})}
@@ -267,6 +315,14 @@ window.MSDASH=window.MSDASH||(function(){
   .db-mh4{margin:6px 0 0;font-size:12.5px;font-weight:800;color:var(--ink-2);} .db-amtg{display:grid;grid-template-columns:1fr 1fr;gap:10px;max-height:240px;overflow:auto;} .db-modal{max-height:90vh;overflow:auto;}
   .db-amt{margin:0;font-size:13.5px;color:var(--ink-2);} .db-amt b{color:var(--ink);} .db-amd{margin:0 0 4px;font-size:13.5px;font-weight:800;} .db-amd.up{color:var(--periwinkle-deep,#ec018c);} .db-amd.dn{color:#475467;}
   .db-amc{width:100%;height:auto;display:block;margin:2px 0;}
+  .db-home{margin-bottom:14px;} .db-home .db-ch{flex-wrap:wrap;} .db-mine .db-ch h3{display:flex;align-items:center;gap:9px;}
+  .db-myfigs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;} @media(max-width:1100px){.db-myfigs{grid-template-columns:repeat(3,minmax(0,1fr));}} @media(max-width:560px){.db-myfigs{grid-template-columns:1fr 1fr;}}
+  .db-myf{display:flex;flex-direction:column;gap:2px;background:var(--paper,#f6f5f2);border-radius:10px;padding:10px 12px;min-width:0;} .db-myf span{font-size:11.5px;color:var(--muted);font-weight:700;} .db-myf b{font-size:19px;font-weight:800;color:var(--ink);font-variant-numeric:tabular-nums;} .db-myf small{font-size:11.5px;color:var(--ink-3);}
+  .db-myf.up b{color:var(--periwinkle-deep,#ec018c);} .db-myf.dn b{color:#b42318;}
+  .db-mych{margin-top:4px;} .db-myg{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1fr) minmax(0,1fr);gap:16px;} @media(max-width:900px){.db-myg{grid-template-columns:1fr;}}
+  .db-myg h6{margin:0 0 6px;font-size:10.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);} .db-myg .db-ams{margin-top:0;border-top:0;padding-top:0;}
+  .db-my3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;} .db-my3m{display:flex;flex-direction:column;align-items:center;gap:3px;} .db-my3m b{font-size:13px;} .db-my3m small{font-size:11px;color:var(--muted);text-align:center;}
+  .db-my3b{height:90px;width:100%;max-width:70px;display:flex;align-items:flex-end;gap:4px;justify-content:center;} .db-my3b i{display:block;width:40%;border-radius:4px 4px 0 0;} .db-my3b i.t{background:#d0d5dd;} .db-my3b i.a{background:var(--periwinkle-deep,#ec018c);} .db-my3m.cur .db-my3b i.a{opacity:.75;}
   .db-amv{display:flex;flex-direction:column;gap:2px;} .db-amv span{display:grid;grid-template-columns:repeat(5,1fr);text-align:center;font-size:12px;font-variant-numeric:tabular-nums;} .db-amv i{font-style:normal;} .db-amv .h{font-weight:800;color:var(--ink-2);} .db-amv .a{font-weight:800;color:var(--periwinkle-deep,#ec018c);} .db-amv .t{color:#98a2b3;}
   .db-ams{margin-top:8px;border-top:1px solid var(--paper-2,#f2f1ec);padding-top:8px;display:flex;flex-direction:column;gap:4px;} .db-ams h6{margin:0 0 2px;font-size:10.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);} .db-ams div{display:grid;grid-template-columns:minmax(0,1fr) auto 48px;gap:8px;font-size:12.5px;} .db-ams span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink-2);} .db-ams b{font-variant-numeric:tabular-nums;} .db-ams em{font-style:normal;color:var(--muted);text-align:right;} .db-ams p{margin:0;font-size:12px;color:var(--muted);}
   .db-empty{padding:18px;text-align:center;color:var(--muted);font-size:13px;background:var(--paper,#f6f5f2);border-radius:10px;}
@@ -275,6 +331,9 @@ window.MSDASH=window.MSDASH||(function(){
   .db-tabs{display:flex;gap:4px;border-bottom:1px solid var(--line-soft);margin:14px 0 18px;} .db-tabs button{border:0;background:none;font:inherit;font-size:14px;font-weight:700;color:var(--ink-3);padding:10px 14px;border-bottom:2.5px solid transparent;margin-bottom:-1px;cursor:pointer;} .db-tabs button.on{color:var(--periwinkle-deep);border-bottom-color:var(--periwinkle-deep);}
   @media print{.db-hd .db-per,.db-hd .db-cmp,.db-btn{display:none!important;} .db-card,.db-kpi{break-inside:avoid;}}`;
   const st=document.createElement('style'); st.textContent=css; document.head.appendChild(st);
+  // company actuals by month (Orders › Company targets): order value and gross profit by order month; deliveries and on-time by delivery month
+  function companyActuals(){ const out={}, mk=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'), o=k=>out[k]=out[k]||{revenue:0,profit:0,del:0,ot:0};
+    lines().forEach(z=>{ if(z.st!=='cancelled'&&z.placed){ const r=o(mk(z.placed)); r.revenue+=z.sell; r.profit+=z.profit; } if(z.del){ const r=o(mk(new Date(z.del))); r.del++; if(!z.due||+z.del<=+z.due+DAY) r.ot++; } }); return out; }
   function actuals(met){ const out={}; lines().filter(z=>z.st!=='cancelled').forEach(z=>{ const n=amOf(z), k=z.placed.getFullYear()+'-'+String(z.placed.getMonth()+1).padStart(2,'0'); out[n]=out[n]||{}; out[n][k]=(out[n][k]||0)+(met==='revenue'?z.sell:z.profit); }); return out; }
-  return {mount,lines,actuals};
+  return {mount,lines,actuals,companyActuals,amOf,homeTeam,homeMine,wireHome};
 })();

@@ -188,12 +188,12 @@ window.ORG_DATA = {
   // page both read this — there is no second copy.
   mojoTeams: [
     { name:'Leadership', users:[
-      {n:'Jess Doyle', firstName:'Jess', lastName:'Doyle', role:'Admin', title:'Managing Director', email:'jess@mojopromotions.co.uk', tel:'+44 7700 800100', last:'Online', status:'active',
+      {n:'Jess Doyle', firstName:'Jess', lastName:'Doyle', role:'Admin', owner:true, title:'Managing Director', email:'jess@mojopromotions.co.uk', tel:'+44 7700 800100', last:'Online', status:'active',
         joined:'2019', site:'Leeds HQ', twofa:true, sso:true, notify:{email:true,sms:true,weekly:true}, costCentre:'—', defaultAddress:'Mojo House, Wellington Street, Leeds LS1 4DL',
         stats:{accounts:0,projects:48,quotes:120,won:'£1.2M'}}
     ]},
     { name:'Finance', users:[
-      {n:'Mara Whitfield', firstName:'Mara', lastName:'Whitfield', role:'Admin', title:'Finance Manager', email:'mara@mojopromotions.co.uk', tel:'+44 7700 800120', last:'3h ago', status:'active',
+      {n:'Mara Whitfield', firstName:'Mara', lastName:'Whitfield', role:'Admin', roles:['Admin','Finance'], title:'Finance Manager', email:'mara@mojopromotions.co.uk', tel:'+44 7700 800120', last:'3h ago', status:'active',
         joined:'2020', site:'Leeds HQ', twofa:true, sso:true, notify:{email:true,sms:false,weekly:true}, costCentre:'FIN-01', defaultAddress:'Mojo House, Wellington Street, Leeds LS1 4DL',
         stats:{accounts:0,projects:6,quotes:0,won:'—'}}
     ]},
@@ -218,6 +218,12 @@ window.ORG_DATA = {
       {n:'Nia Patel', firstName:'Nia', lastName:'Patel', role:'Studio', title:'Junior Designer', email:'nia@mojopromotions.co.uk', tel:'', last:'2d ago', status:'active',
         joined:'2024', site:'Leeds HQ', twofa:false, sso:true, notify:{email:true,sms:false,weekly:false}, costCentre:'—', defaultAddress:'—',
         stats:{accounts:0,projects:28,quotes:0,won:'—'}}
+    ]},
+    // Nov 2026: Production takes orders from Check & Send to delivery (Merchsmith User Roles.html)
+    { name:'Production', users:[
+      {n:'Dan Hughes', firstName:'Dan', lastName:'Hughes', role:'Production Manager', roles:['Production Manager'], title:'Production Manager', email:'dan@mojopromotions.co.uk', tel:'+44 7700 800190', last:'Today', status:'active',
+        joined:'2024', site:'Leeds HQ', twofa:true, sso:true, notify:{email:true,sms:true,weekly:true}, costCentre:'—', defaultAddress:'—',
+        stats:{accounts:0,projects:0,quotes:0,won:'—'}}
     ]}
   ]
 };

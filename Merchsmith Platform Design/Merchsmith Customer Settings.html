@@ -125,6 +125,7 @@ body{margin:0;background:var(--paper);font-family:var(--sans);color:var(--ink);-
     <button class="settab" data-sec="account">Account</button>
     <button class="settab" data-sec="team" id="tabTeam" hidden>Your team</button>
     <button class="settab" data-sec="discounts" id="tabDiscounts" hidden>Discounts</button>
+    <button class="settab" data-sec="ai">AI in your service</button>
   </div>
 
   <div class="card sec sec-logos" hidden style="background:none;border:0;box-shadow:none;padding:0"><div id="orgLogosMount"></div></div>
@@ -132,6 +133,8 @@ body{margin:0;background:var(--paper);font-family:var(--sans);color:var(--ink);-
   <div class="card sec sec-profile" style="background:none;border:0;box-shadow:none;padding:0"><div id="orgProfileMount"></div></div>
 
   <div class="card sec sec-account" hidden style="background:none;border:0;box-shadow:none;padding:0;margin-top:0"><div id="amMount"></div><div id="custAcctMount"></div><p class="lede" id="cfTermsMoved" style="margin:14px 2px 0">Trading terms, credit and the invoice contact are now under <a href="Merchsmith Customer Finance.html#tab=terms">Finance → Terms &amp; invoicing</a>.</p></div>
+
+  <div class="card sec sec-ai" hidden style="background:none;border:0;box-shadow:none;padding:0"><div id="aiCustMount"></div></div>
 
   <div class="card sec sec-team" hidden style="background:none;border:0;box-shadow:none;padding:0"></div>
 
@@ -156,18 +159,20 @@ body{margin:0;background:var(--paper);font-family:var(--sans);color:var(--ink);-
 
 <script src="image-slot.js"></script>
 <script src="logos.js"></script>
-<script src="identity.js"></script>
+<script src="identity.js?v=2"></script>
 <script src="avatars.js"></script>
 <script src="names.js?v=2"></script>
 <script src="address.js?v=1"></script>
-<script src="org-data.js?v=11"></script>
-<script src="cust-account.js?v=5"></script>
-<script src="people.js?v=19"></script>
+<script src="org-data.js?v=13"></script>
+<script src="cust-account.js?v=6"></script>
+<script src="people.js?v=21"></script>
+<script src="erasure.js?v=1"></script>
 <script src="acct-manager.js?v=3"></script>
 <script>(function(){ const go=()=>{ const el=document.getElementById('amMount'); if(!el||!window.MSAM) return; el.innerHTML=MSAM.cardHTML('citrix'); MSAM.wireCard(el,'citrix'); }; document.readyState==='loading'?document.addEventListener('DOMContentLoaded',go):go(); window.addEventListener('ms-am-change',go); window.addEventListener('storage',e=>{ if(e.key==='ms-acct-mgr') go(); }); })();</script>
-<script src="org-profile.js?v=14"></script>
-<script src="sidebar.js?v=28"></script>
-<script src="chrome.js?v=6"></script>
+<script src="org-profile.js?v=15"></script>
+<script src="ai-prefs.js?v=4"></script>
+<script src="sidebar.js?v=37"></script>
+<script src="chrome.js?v=7"></script>
 <script>
 const toast=(()=>{ const el=document.getElementById('toast'); let t; return ()=>{ el.classList.add('show'); clearTimeout(t); t=setTimeout(()=>el.classList.remove('show'),1400); }; })();
 function relock(){ try{ if(window.MSID&&MSID.relock) MSID.relock(); }catch(e){} try{ if(window.MSTheme&&MSTheme.persist) MSTheme.persist(); }catch(e){} }
@@ -247,6 +252,7 @@ function closeCrop(){ if(!cropRoot) return; const s=cropRoot.querySelector('imag
     document.querySelectorAll('.card.sec').forEach(c=>{ c.hidden=!c.classList.contains('sec-'+t.dataset.sec); });
     history.replaceState(null,'','#tab='+t.dataset.sec);
     if(t.dataset.sec==='team') loadTeam();
+    if(t.dataset.sec==='ai'&&window.MSAI) MSAI.custPanel(document.getElementById('aiCustMount'),{org:'Citrix'});
   });
   // deep links from the left menu: #tab=profile|account|branding|discounts (legacy #profile / #account still work)
   function fromHash(){ const h=location.hash, m=(h.match(/tab=(\w+)/)||[])[1]||(/profile/.test(h)?'profile':/account|terms/.test(h)?'account':'');

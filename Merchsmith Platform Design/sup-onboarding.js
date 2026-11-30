@@ -25,7 +25,7 @@
   const mark=(k,sk)=>{ const o=all(); o[s.id].steps[k]={by:me.n,at:new Date().toISOString(),skipped:!!sk}; put(o); };
   const saveRec=()=>{ try{ const x=JSON.parse(localStorage.getItem('ms-sup-new')||'{}'); const i=(x.items||[]).findIndex(y=>y.id===s.id); if(i>=0){ x.items[i]=s; localStorage.setItem('ms-sup-new',JSON.stringify(x)); } }catch(e){} };
   const SPECS=(window.MSPEOPLE&&MSPEOPLE.specList?MSPEOPLE.specList():['Generalist','Pens & writing','Notebooks & stationery','Drinkware','Bags','Apparel','Tech & gadgets','Eco & sustainable']);
-  const STEPS=[['welcome','Welcome'],['you','Your details'],['company','Company & logo'],['type','Type & specialisms'],['feed','Product feed'],['team','Your team'],['terms','Terms & Conditions'],['finish','Done']];
+  const STEPS=[['welcome','Welcome'],['you','Your details'],['company','Company & logo'],['type','Type & specialisms'],['feed','Product feed'],['team','Your team'],['terms','Supplier Terms'],['finish','Done']];
   let i=Math.max(0,STEPS.findIndex(x=>!['welcome','finish'].includes(x[0])&&!S().steps[x[0]])); if(!S().steps.you) i=0;
   const COL=Object.assign({primary:'#4E5BA6',secondary:'#E8EAF6',accent:'#FF6A4D',ink:'#1E2033'},(s.brand&&s.brand.colours)||{});
   const W={kind:s.kind||'both',specs:(s.specialisms||[]).slice(),feed:(S().feed||{}).mode||'api',regions:(S().delivery||{}).regions||['UK'],team:[]};
@@ -63,9 +63,9 @@
     if(k==='team') return `<h2>Invite your team</h2><p class="ob-lede">Add colleagues who handle orders, artwork or accounts.</p>
       ${(s.contacts||[]).slice(1).concat(W.team).length?`<div class="ob-addrs">${(s.contacts||[]).slice(1).concat(W.team).map(u=>`<div class="ob-addr"><b>${esc(u.email)}</b><span>${esc(u.role)} · invited</span></div>`).join('')}</div>`:''}
       <div class="ob-grid ob-inv">${f('ie','Email','',{type:'email'})}<label class="ob-f"><span>Role</span><select data-o="ir">${['Admin','Sales','Orders','Accounts','Studio'].map(r=>`<option>${r}</option>`).join('')}</select></label><button class="ob-btn ghost" data-invite>Invite</button></div><p class="ob-err" data-ierr hidden></p>`;
-    if(k==='terms') return `<h2>Supplier Terms & Conditions</h2><p class="ob-lede">Please read and accept to finish.</p>
+    if(k==='terms') return `<h2>Supplier Terms</h2><p class="ob-lede">The main points are below. Please read the full Supplier Terms and accept to finish.</p>
       <div class="ob-terms2"><p><b>Orders:</b> you fulfil orders placed by distributors at the prices and lead times you publish.</p><p><b>Product data:</b> you keep your prices, stock and product information accurate.</p><p><b>Payments:</b> distributors pay you on your payment terms. Merchsmith charges placement fees only when you choose them.</p><p><b>Approval:</b> Merchsmith reviews new suppliers before products are visible.</p></div>
-      <label class="ob-tog"><input type="checkbox" data-o="tcs"${x.terms?' checked':''}><span><b>I agree to the <a href="Merchsmith Page.html?p=terms" target="_blank">Merchsmith Supplier Terms &amp; Conditions</a></b></span></label>`;
+      ${window.MSPTERMS?MSPTERMS.checkbox('supplier',s.name,!!x.terms):`<label class="ob-tog"><input type="checkbox" data-o="tcs"${x.terms?' checked':''}><span><b>I agree to the Merchsmith Supplier Terms</b></span></label>`}`;
     const done=REQ.every(y=>x.steps[y]);
     return `<div class="ob-hero"><span class="ob-kick">${done?'Ready for review':'Nearly there'}</span><h1>${done?'Thanks, '+esc(N?N.greet({n:me.n}):me.n)+'. We’re reviewing '+esc(s.name)+'.':'A few steps left.'}</h1>
       <p>${done?'Merchsmith will check your details, usually within 2 working days. Once approved, distributors can see your products. We’ll email you when you’re live.':'Finish the steps marked below so Merchsmith can review your account.'}</p>
@@ -81,7 +81,7 @@
     if(k==='delivery'){ if(!W.regions.length) return 'Choose at least one delivery region.'; if(g('carr')===''||isNaN(+g('carr').replace(/[£,]/g,''))) return 'Add your carriage charge (0 if free).'; }
     if(k==='bank'){ if(!g('bn')) return 'Add the account name.'; if(g('bs').replace(/\D/g,'').length!==6) return 'The sort code should be 6 digits.'; if(!/^••••/.test(g('ba'))&&g('ba').replace(/\D/g,'').length!==8) return 'The account number should be 8 digits.'; if(!E.test(g('bi'))) return 'Add a valid invoice email.'; }
     if(k==='dd'){ if(!g('dn')) return 'Add the account holder.'; if(g('ds').replace(/\D/g,'').length!==6) return 'The sort code should be 6 digits.'; if(g('da').replace(/\D/g,'').length!==8) return 'The account number should be 8 digits.'; if(!g('ddok')) return 'Confirm you can authorise the Direct Debit.'; }
-    if(k==='terms'&&!g('tcs')) return 'Please accept the Supplier Terms & Conditions.';
+    if(k==='terms'&&!g('tcs')) return 'Please accept the Supplier Terms to finish.';
     return ''; }
   function saveStep(k){ if(k==='you'){ me.n=g('n'); me.email=g('email'); me.tel=g('tel'); me.title=g('title'); s.contact=me.n; s.contactEmail=me.email; }
     if(k==='company'){ const a=AD?AD.read(root.querySelector('[data-addr]')):{}; Object.assign(s,{name:g('cname'),legalName:g('legal'),companyNo:g('cno'),vat:g('vat'),brand:Object.assign({},s.brand||{},{colours:Object.assign({},COL)})},a,AD?{address:AD.text(a)}:{}); }
@@ -90,7 +90,7 @@
     if(k==='delivery') setS('delivery',{regions:W.regions,carriage:g('carr'),free:g('free'),lead:g('lead')});
     if(k==='bank') setS('bank',{name:g('bn'),sort:g('bs'),acc:(g('ba').replace(/\D/g,'')||'').slice(-4)||((S().bank||{}).acc||''),inv:g('bi'),terms:g('bt')});
     if(k==='dd') setS('dd',{holder:g('dn'),last4:g('da').slice(-4),at:new Date().toISOString()});
-    if(k==='terms') setS('terms',{accepted:true,by:me.n,at:new Date().toISOString(),version:'supplier-2026-09'});
+    if(k==='terms'){ setS('terms',{accepted:true,by:me.n,at:new Date().toISOString(),version:window.MSPTERMS?MSPTERMS.version('supplier'):'1.0',doc:'Supplier Terms'}); if(window.MSPTERMS) MSPTERMS.accept('supplier',s.name,{n:me.n}); }
     saveRec(); }
   function finish(){ const x=S(); if(REQ.every(y=>x.steps[y])&&s.status==='invited'){ s.status='review'; saveRec(); setS('finished',new Date().toISOString());
     try{ if(window.MSNOTIF) MSNOTIF.push('admin',{ev:'dist_new',title:s.name+' is ready to review',body:'Supplier onboarding finished by '+me.n+'. Onboarding owner: '+contact.n+'.',href:'Merchsmith Admin.html#nav=suppliers'}); }catch(e){} } }

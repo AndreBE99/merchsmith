@@ -46,6 +46,7 @@
     card:'<rect x="3" y="5.5" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h4"/>',
     mail:'<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m4 7 8 6 8-6"/>',
     phone:'<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>',
+    lead:'<path d="M4 13l2.5-7.5A2 2 0 0 1 8.4 4h7.2a2 2 0 0 1 1.9 1.5L20 13v5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zM4 13h4.5l1.5 2.5h4l1.5-2.5H20"/>',
     cal:'<rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4M8 14h2M12 14h2M8 17h2"/>'
   };
 
@@ -104,6 +105,10 @@
     return seen.slice(0,5).map(n=>[n,'Merchsmith Organisations.html#tab=customers']); }
   // Orders quick filters: the Orders page's own filter chips
   const ORD='Merchsmith Orders.html';
+  // Orders page tabs (order-page.js; "All Orders →" already leads the panel): Stats for everyone, plus the two targets tabs for distributors
+  const orderViews=dist=>()=>[['Stats',ORD+'#stats']].concat(dist?[['Company targets',ORD+'#company'],['Team targets',ORD+'#targets']]:[]);
+  // Organisations › Stats: only for the roles org-stats.js lets in (not Studio)
+  const statsOK=()=>{ try{ const R=window.MSPEOPLE&&MSPEOPLE.viewerRoles?MSPEOPLE.viewerRoles():null; return !R||R.some(r=>/^(Admin|Finance|Sales Manager|Account Manager|Production Manager)$/.test(r)); }catch(e){ return true; } };
   const orderFilters=()=>[['Needs action',ORD+'#'+DO('[data-chip="act"]')],['In production',ORD+'#'+DO('[data-chip="prod"]')],['Dispatched',ORD+'#'+DO('[data-chip="disp"]')]];
 
   // Calendar / Calls / Emails, shared by every role that has them (q = '?scope=platform' for Platform Admin)
@@ -202,7 +207,7 @@
       {k:'proj',ic:I.merch,t:'Projects',go:'Merchsmith Projects.html',on:P(/Projects\.html|Project - |Gallery/i),
        head:'Recent Projects',links:()=>recentProjects('customer'),acts:[['Create Project','Merchsmith Create Project.html']],all:['All Projects','Merchsmith Projects.html']},
       {k:'ord',ic:I.orders,t:'Orders',go:ORD,on:P(/Orders\.html/i),head:'Recent orders',links:recentOrders,empty:'No orders yet',
-       groups:[{h:'Show',links:orderFilters}],all:['All Orders',ORD]},
+       groups:[{h:'Orders',links:orderViews(false)},{h:'Show',links:orderFilters}],all:['All Orders',ORD]},
       {k:'ba',ic:I.brand,t:'Brand Assets',go:'Merchsmith Brand Assets.html',on:P(/Brand Assets/i),
        links:[['Brand Guidelines','Merchsmith Brand Assets.html#cat=guidelines'],['Logo Types','Merchsmith Brand Assets.html#cat=logos'],['Colours','Merchsmith Brand Assets.html#cat=colours'],['Fonts','Merchsmith Brand Assets.html#cat=fonts'],['Images','Merchsmith Brand Assets.html#cat=images'],['Product Artwork','Merchsmith Brand Assets.html#cat=artwork']]},
       chatItem(),
@@ -216,11 +221,16 @@
       {k:'set',ic:I.gear,t:'Settings',go:'Merchsmith Customer Settings.html',on:P(/Customer Settings|Team\.html/i),
        links:[['Organisation profile','Merchsmith Customer Settings.html#tab=profile'],['Platform logos','Merchsmith Customer Settings.html#tab=logos'],['Account','Merchsmith Customer Settings.html#tab=account'],['Your team','Merchsmith Customer Settings.html#tab=team']]}
     ];
-    const DS='Merchsmith Distributor Settings.html';
+    const DS='Merchsmith Distributor Settings.html', LP='Merchsmith Leads.html';
+    // Leads (leads.js): enquiries nobody has replied to yet, yours or unassigned
+    const leadsNeed=()=>{ try{ const o=JSON.parse(localStorage.getItem('ms-leads-v1')||'null'); if(!o) return []; const m=(window.MSID&&MSID.get&&MSID.get().who)||'Jess Doyle'; return (o.items||[]).filter(l=>!l.archived&&l.stage==='new'&&!l.repliedAt&&(!l.owner||l.owner===m)).sort((a,b)=>new Date(a.at)-new Date(b.at)); }catch(e){ return []; } };
     return [
       {k:'dash',ic:I.dash,t:'Dashboard',go:'Merchsmith Home.html',on:P(/Home/i),head:'Needs attention',
-       links:()=>[['Awaiting approval','Merchsmith Distributor Projects.html','5'],['Orders needing action',ORD+'#'+DO('[data-chip="act"]')],['Customer invoices','Merchsmith Finance.html#sub=cust'],['Unread chats','Merchsmith Chats.html',chatUnread()||''],['Missed calls & voicemail','Merchsmith Calls.html#tab=history',callsUnseen()||''],['Invitations','Merchsmith Calendar.html#tab=invites',calPending()||'']],
+       links:()=>[['Awaiting approval','Merchsmith Distributor Projects.html','5'],['Orders needing action',ORD+'#'+DO('[data-chip="act"]')],['Customer invoices','Merchsmith Finance.html#sub=cust'],['Leads to reply to',LP,leadsNeed().length||''],['Unread chats','Merchsmith Chats.html',chatUnread()||''],['Missed calls & voicemail','Merchsmith Calls.html#tab=history',callsUnseen()||''],['Invitations','Merchsmith Calendar.html#tab=invites',calPending()||'']],
        all:['Go to Dashboard','Merchsmith Home.html']},
+      {k:'leads',ic:I.lead,t:'Leads',go:LP,on:P(/Leads\.html/i),head:'To reply to',links:()=>leadsNeed().slice(0,6).map(l=>[l.company+' · '+String(l.subject||'').slice(0,26),LP+'#lead='+l.id]),empty:'Nothing waiting for a reply',
+       groups:[{h:'Show',links:[['New',LP+'#stage=new'],['In Discussion',LP+'#stage=contacted'],['Project Created',LP+'#stage=proposal'],['Gone quiet',LP+'#stage=quiet'],['Won',LP+'#stage=won'],['Lost',LP+'#stage=lost']]}],
+       acts:[['New lead',LP+'#new']],all:['All leads',LP]},
       {k:'store',ic:I.store,t:'Store',go:'Merchsmith Store.html',on:P(/Store\.html/i)||P(/Merchsmith Page/i)||onStoreSettings,
        links:[],
        groups:[{h:'Manage',links:[['Product range',DS+'#tab=storerange'],['Markup & pricing',DS+'#tab=markup'],['Discounts',DS+'#tab=discounts'],['Search insights',DS+'#tab=searchins']]},
@@ -229,9 +239,9 @@
       {k:'proj',ic:I.merch,t:'Projects',go:'Merchsmith Distributor Projects.html',on:P(/Projects\.html|Project - |Gallery/i),
        head:'Recent Projects',links:()=>recentProjects('distributor'),acts:[['Create Project','Merchsmith Create Project.html']],all:['All Projects','Merchsmith Distributor Projects.html']},
       {k:'ord',ic:I.orders,t:'Orders',go:ORD,on:P(/Orders\.html|Basket\.html/i),head:'Recent orders',links:recentOrders,empty:'No orders yet',
-       groups:[{h:'Show',links:orderFilters}],all:['All Orders',ORD]},
+       groups:[{h:'Orders',links:orderViews(true)},{h:'Show',links:orderFilters}],all:['All Orders',ORD]},
       {k:'orgs',ic:I.org,t:'Organisations',go:'Merchsmith Organisations.html',on:P(/Organisations|Users\.html/i),head:'Recent customers',links:recentCustomers,
-       groups:[{h:'Organisations',links:[['Customers','Merchsmith Organisations.html#tab=customers'],['Suppliers','Merchsmith Organisations.html#tab=suppliers'],['Users','Merchsmith Organisations.html#tab=users']]}],
+       groups:[{h:'Organisations',links:()=>[['Customers','Merchsmith Organisations.html#tab=customers'],['Suppliers','Merchsmith Organisations.html#tab=suppliers'],['Users','Merchsmith Organisations.html#tab=users']].concat(statsOK()?[['Stats','Merchsmith Organisations.html#tab=stats']]:[])}],
        acts:[['Add customer','Merchsmith Organisations.html#tab=customers&'+DO('Add customer')],['Add supplier','Merchsmith Organisations.html#tab=suppliers&'+DO('Invite supplier')]],
        all:['All Organisations','Merchsmith Organisations.html']},
       chatItem(),
@@ -248,7 +258,7 @@
        on:(P(/Distributor Settings|Team\.html/i)&&!onStoreSettings&&!onBilling)||(P(/Merchsmith Finance/i)&&/sub=(bank|plan)/.test(location.hash)),
        links:[],
        groups:[{h:'Organisation',links:[['Organisation profile',DS+'#tab=orgprofile'],['Domain',DS+'#tab=domain'],['Subscription',DS+'#tab=subscription'],['Bank details',DS+'#tab=bank'],['Your team',DS+'#tab=team']]},
-               {h:'Operations',links:[['Lead times',DS+'#tab=leadtimes'],['Samples',DS+'#tab=samples'],['Customer defaults',DS+'#tab=custdefaults'],['Purchasing terms',DS+'#tab=poterms'],['Sales literature',DS+'#tab=saleslit'],['Warning drafts',DS+'#tab=warndrafts']]}]}
+               {h:'Operations',links:[['Lead times',DS+'#tab=leadtimes'],['Samples',DS+'#tab=samples'],['Customer defaults',DS+'#tab=custdefaults'],['Purchasing terms',DS+'#tab=poterms'],['Sales literature',DS+'#tab=saleslit'],['Warning drafts',DS+'#tab=warndrafts'],['AI features',DS+'#tab=aifeatures']]}]}
     ];
   }
 
@@ -447,7 +457,7 @@
       body:has(.adm-bar) .main{padding-bottom:110px;}
       body:has(.adm-bar) .msid-switch{bottom:65px;} body:has(.adm-bar) .chat-fab{bottom:69px;} body:has(.adm-bar) .cll-bar{bottom:69px;}
       @media print{.adm-bar{display:none;}}`; document.head.appendChild(st);
-    const BAR='<footer class="adm-bar"><div class="adm-bar-in"><div class="adm-bar-g"><span>Merchsmith Ltd · Company no. 14827391</span><span>© 2026 Merchsmith</span></div><div class="adm-bar-g"><a href="Merchsmith Page.html?p=terms">Platform terms</a><a href="Merchsmith Page.html?p=privacy">Operator privacy</a><a href="mailto:ops@merchsmith.com">Support</a><span class="adm-bar-b">Build 2026.09.21</span></div></div></footer>';
+    const BAR='<footer class="adm-bar"><div class="adm-bar-in"><div class="adm-bar-g"><span>Merchsmith Ltd · Company no. 14827391</span><span>© 2026 Merchsmith</span></div><div class="adm-bar-g"><a href="Merchsmith Page.html#p=merchsmith-distributor-agreement">Distributor Agreement</a><a href="Merchsmith Page.html#p=merchsmith-supplier-terms">Supplier Terms</a><a href="Merchsmith Page.html#p=merchsmith-ai">AI principles</a><a href="Merchsmith Page.html?p=privacy">Operator privacy</a><a href="mailto:ops@merchsmith.com">Support</a><span class="adm-bar-b">Build 2026.09.21</span></div></div></footer>';
     const sync=()=>{ const b=document.querySelector('.header [data-identity-lockup]')||document.querySelector('.header .brand');
       if(b&&!b.querySelector('.adm-wm')) b.innerHTML='<a class="adm-wm" href="Merchsmith Admin.html#nav=overview" aria-label="Platform Admin home"><img src="assets/merchsmith-wordmark-white.png" alt="Merchsmith"></a>';
       document.querySelectorAll('.ms-footer,.crumbband').forEach(f=>f.remove());

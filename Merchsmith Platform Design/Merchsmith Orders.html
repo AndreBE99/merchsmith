@@ -106,16 +106,17 @@ a{color:inherit;text-decoration:none;}
   <symbol id="o-truck" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/></symbol>
 </svg>
 <script src="logos.js"></script>
-<script src="identity.js"></script>
+<script src="identity.js?v=2"></script>
 <script>(function(){var o={distributor:'Mojo Promotions',customer:'Citrix',supplier:'BagWorks UK',admin:'Merchsmith'};var id=(window.MSID&&MSID.current&&MSID.current())||'distributor';document.querySelectorAll('.crumb-org').forEach(function(e){e.textContent=o[id]||o.distributor;});})();</script>
-<script src="sidebar.js?v=28"></script>
-<script src="chrome.js?v=6"></script>
+<script src="sidebar.js?v=37"></script>
+<script src="chrome.js?v=7"></script>
 <script src="names.js?v=2"></script>
 <script src="address.js?v=1"></script>
-<script src="org-data.js?v=11"></script>
-<script src="cust-account.js?v=5"></script>
+<script src="org-data.js?v=13"></script>
+<script src="cust-account.js?v=6"></script>
 <script src="avatars.js"></script>
-<script src="people.js?v=17"></script>
+<script src="people.js?v=21"></script>
+<script src="erasure.js?v=1"></script>
 <script src="acct-manager.js?v=2"></script>
 <script src="promo-codes.js?v=2"></script>
 <script src="flags.js"></script>
@@ -138,10 +139,12 @@ a{color:inherit;text-decoration:none;}
 <script src="via-us.js?v=2"></script>
 <script src="order-detail.js?v=162"></script>
 <script src="bacs-deadline.js?v=1"></script>
-<script src="orders-table.js?v=52"></script>
-<script src="targets.js?v=2"></script>
-<script src="dashboards.js?v=9"></script>
-<script src="order-page.js?v=15"></script>
+<script src="saved-replies.js?v=1"></script>
+<script src="orders-table.js?v=55"></script>
+<script src="targets.js?v=7"></script>
+<script src="dash-fx.js?v=1"></script>
+<script src="dashboards.js?v=14"></script>
+<script src="order-page.js?v=17"></script>
 <script>/* ms-orders-live: an order placed in another tab (or before this list was opened) shows without a manual refresh */
 (function(){ const sig=()=>{ try{ const O=JSON.parse(localStorage.getItem('ms-orders')||'[]'); return O.length+':'+(O[0]&&O[0].id||''); }catch(e){ return ''; } };
   let last=sig(); const check=()=>{ const s=sig(); if(s!==last){ last=s; if(!/order=/.test(location.hash)) location.reload(); } };

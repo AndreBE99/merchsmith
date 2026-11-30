@@ -62,7 +62,7 @@ window.MSCUSTACCT=(function(){
       </div>
       <div class="card">
         <div class="card-h"><h2>Trading terms</h2>${canEdit?`<a class="btn ghost" href="Merchsmith Organisations.html#org=${esc(c.id)}">Edit in Organisations</a>`:`<span class="tag">Set by ${esc(distName||'your distributor')}</span>`}</div>
-        <p class="lede">${canEdit?'These apply when '+esc(c.name)+' places an order. Change them from '+esc(c.name)+'’s profile in Organisations: more credit or longer payment terms go to your Finance team to approve.'
+        <p class="lede">${canEdit?'These apply when '+esc(c.name)+' places an order. Change them from '+esc(c.name)+'’s profile in Organisations: only Finance changes the credit limit and payment terms, so anyone else’s change goes to them to approve.'
           :'Your distributor sets these. They apply when you place an order. Contact '+esc(distName||'your distributor')+' if something needs changing.'}</p>
         <div class="ca-rows">
           <div class="ca-row"><div class="ca-l"><b>VAT applicable</b><span>Used at checkout. Choose No for VAT-exempt or overseas customers.</span></div>

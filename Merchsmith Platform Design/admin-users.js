@@ -7,6 +7,7 @@
   const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
   // hydrate every org once, then flatten to rows
+  function hydrateAll(){ P.hydrate('mojo',OD.mojoTeams); OD.customers.forEach(c=>P.hydrate(c.id,c.teams)); }
   P.hydrate('mojo',OD.mojoTeams);
   OD.customers.forEach(c=>{ P.hydrate(c.id,c.teams); P.hydrateOrg(c.id,c); });
   OD.suppliers.forEach(s=>{ P.hydrateContacts(s.id,s.contacts=s.contacts||[]); P.hydrateOrg(s.id,s); });
@@ -57,7 +58,7 @@
         <div class="sb"><b>${n('deactivated')}</b><span>Deactivated</span></div>
         <div class="sb"><b>${ORGS.length}</b><span>Organisations</span></div>
       </div>
-      <div class="au-tabs"><button class="${tab==='people'?'on':''}" data-autab="people">People</button><button class="${tab==='audit'?'on':''}" data-autab="audit">Audit log <i>${(P.audit()||[]).length}</i></button></div>
+      <div class="au-tabs"><button class="${tab==='people'?'on':''}" data-autab="people">People</button><button class="${tab==='audit'?'on':''}" data-autab="audit">Audit log <i>${(P.audit()||[]).length}</i></button>${window.MSERASE?`<button class="${tab==='erasure'?'on':''}" data-autab="erasure">Erasure requests <i>${MSERASE.all().filter(e=>e.status==='held').length}</i></button>`:''}</div>
       ${tab==='people'?`
       <div class="au-tools">
         <div class="au-search"><svg class="icn"><use href="#a-search"/></svg><input id="auQ" placeholder="Search by name, email or organisation…" value="${esc(q)}"></div>
@@ -74,12 +75,14 @@
         <td>${esc(r.u.status==='invited'?'—':r.u.last||'—')}</td>
         <td>${statusOf(r.u)==='deactivated'||r.o.key==='merchsmith'&&r.u.n===(A.me&&A.me.name)?'':`<div class="au-acts"><button data-uact="chat" title="Message ${esc(r.u.n)}" aria-label="Message ${esc(r.u.n)}"><svg viewBox="0 0 24 24"><path d="M21 11.5a8 8 0 0 1-11.8 7L4 20l1.5-5.2A8 8 0 1 1 21 11.5z"/></svg></button><button data-uact="meet" title="Book a meeting with ${esc(r.u.n)}" aria-label="Book a meeting with ${esc(r.u.n)}"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></button><button data-uact="email" title="Email ${esc(r.u.n)}" aria-label="Email ${esc(r.u.n)}"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m4 7 8 6 8-6"/></svg></button><button data-uact="call" title="Call ${esc(r.u.n)}" aria-label="Call ${esc(r.u.n)}"><svg viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg></button></div>`}</td></tr>`).join('')
         :`<tr><td colspan="8"><div class="au-empty">No one matches those filters.</div></td></tr>`}</tbody></table></div>`
+      :tab==='erasure'&&window.MSERASE?`<div data-erhost>${MSERASE.panelHTML()}</div>`
       :`<div class="au-log">${log.length?log.map(e=>{ const o=ORGS.find(x=>x.key===e.org);
           return `<div class="au-lr"><span class="au-lt">${new Date(e.at).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</span>
             <span class="au-la"><b>${esc(e.actor)}</b> · ${esc(P.LBL[e.action]||e.action)}${e.user?` · <b>${esc(e.user)}</b>`:''}${e.detail?` <span>${esc(e.detail)}</span>`:''}</span>
             <span class="au-lo">${esc(o?o.name:e.org)}</span></div>`; }).join('')
         :'<div class="au-empty">Nothing recorded yet. Invites, edits, role changes, team changes and deactivations across every organisation are logged here.</div>'}</div>`}`;
     host.querySelectorAll('[data-autab]').forEach(b=>b.onclick=()=>{ tab=b.dataset.autab; render(); });
+    { const eh=host.querySelector('[data-erhost]'); if(eh) MSERASE.wirePanel(eh,()=>{ hydrateAll(); render(); }); }
     const qi=host.querySelector('#auQ'); if(qi) qi.oninput=()=>{ q=qi.value; const p=qi.selectionStart; render(); const n2=document.getElementById('auQ'); if(n2){ n2.focus(); n2.setSelectionRange(p,p); } };
     [['#auType',v=>fType=v],['#auRole',v=>fRole=v],['#auStatus',v=>fStatus=v]].forEach(([sel,set])=>{ const el=host.querySelector(sel); if(el) el.onchange=()=>{ set(el.value); render(); }; });
     host.querySelectorAll('[data-uact]').forEach(b=>b.onclick=e=>{ e.stopPropagation(); const r=all[+b.closest('[data-au]').dataset.au]; contact(b.dataset.uact,r); });

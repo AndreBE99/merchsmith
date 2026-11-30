@@ -10,7 +10,7 @@
   }
   const av = n => { const u=window.MSPEOPLE?MSPEOPLE.photo({n}):(window.MSAvatar&&MSAvatar.url(n)); return u?`<img src="${u}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%">`:n.split(/\s+/).map(w=>w[0]).slice(0,2).join('').toUpperCase(); };
   const esc = s => String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;');
-  const chip = st => st==='active'
+  const chip = st => st==='lead' ? '<span class="statuschip sc-pending" style="background:#efe9fb;color:#5b3fa8">Prospect</span>' : st==='active'
     ? '<span class="statuschip sc-active">Active</span>'
     : '<span class="statuschip sc-pending">Pending</span>';
   const userCount = o => o.teams ? o.teams.reduce((a,t)=>a+t.users.length,0) : (o.contacts?o.contacts.length:0);
@@ -101,9 +101,13 @@
   function openDrawer(html){ drawer.innerHTML=html; scrim.classList.add('open'); drawer.classList.add('open'); document.body.style.overflow='hidden';
     drawer.querySelectorAll('[data-x]').forEach(b=>b.onclick=close);
     if(window.MSNOTES) drawer.querySelectorAll('[data-entkey]').forEach(h=>MSNOTES.wire(h,h.dataset.entkey));
-    if(window.MSACT) MSACT.wire(drawer); }
+    if(window.MSACT) MSACT.wire(drawer);
+    if(window.MSLEAD) MSLEAD.wire(drawer);
+    if(window.MSLEADS) MSLEADS.wire(drawer); }
   // Activity timeline (activity.js): logged emails, calls, chat and meetings for this record
   const actSec=(kind,key,name,people)=>window.MSACT?MSACT.sectionHTML({kind,key,name,people:(people||[]).filter(Boolean)}):'';
+  // open a customer's or supplier's profile from elsewhere on the page (Organisations › Stats, org-stats.js)
+  window.MSORGOPEN=(kind,id)=>{ if(kind==='cust'){ const c=D.customers.find(x=>x.id===id); if(c) openDrawer(custDrawer(c)); } else { const s=D.suppliers.find(x=>x.id===id); if(s) openDrawer(supDrawer(s)); } };
   function close(){ scrim.classList.remove('open'); drawer.classList.remove('open'); document.body.style.overflow=''; }
   scrim.onclick=close;
 
@@ -126,11 +130,66 @@
       +(org?row(org,[org.title||'Account Manager','Mojo Promotions'].join(' · '),'Your main contact','dist'):'')
       +(ams.length?'<div class="kc-h">Account managers · '+ams.length+'</div>'+ams.map(x=>row(x.a,(x.a.title||'Account Manager')+' · looks after '+x.n+' '+(x.n===1?'person':'people'),org&&x.a.n===org.n?'Main':'','')).join(''):'')
       +'</div></div>'; }
-  function onbBlock(c){ const M=window.MSONB; if(!M||M.legacy(c.id)||c.status==='draft') return ''; const s=M.state(c.id), p=M.progress(c.id), fd=d=>new Date(d).toLocaleDateString('en-GB',{day:'numeric',month:'short'});
+  function onbBlock(c){ const M=window.MSONB; if(!M||M.legacy(c.id)||c.status==='draft'||(window.MSLEAD&&MSLEAD.get(c.id))) return ''; const s=M.state(c.id), p=M.progress(c.id), fd=d=>new Date(d).toLocaleDateString('en-GB',{day:'numeric',month:'short'});
     const last=(s.reminders||[]).slice(-1)[0];
     return '<details class="dwr-sec onb-fold"><summary class="sec-hd"><h4>Onboarding · '+(p>=100?'complete':p+'%')+'</h4>'+(p<100?'<a class="seclink" href="#" data-onbrem="'+esc(c.id)+'">Send reminder ›</a>':'')+'</summary><div class="onb-l">'
       +M.ORG_STEPS.map(([k,l])=>{ const d=s.steps[k]; return '<div class="onb-r'+(d?(d.skipped?' sk':' ok'):'')+'"><i>'+(d&&!d.skipped?'✓':'')+'</i><span>'+esc(l)+'</span><small>'+(d?esc(d.by)+' · '+fd(d.at):'Not done')+'</small></div>'; }).join('')
       +'</div><p class="onb-n">'+(s.finished?'Finished '+fd(s.finished)+' by '+esc(s.finishedBy||''):s.started?'Started '+fd(s.started)+'. Ordering opens when every step is done.':'Not started yet. The main contact hasn’t opened their invitation.')+(last?' Last reminder sent '+fd(last.at)+(last.auto?' (automatic)':'')+'.':' Reminders go automatically after 3 and 7 days without progress.')+'</p></details>'; }
+  /* ---------- Brand (Nov 2026) ----------
+     The customer's brand set, editable here at any stage (a Prospect too): full + square logo, one-colour
+     logo (made from the full logo, or uploaded), brand colours and brand files. Saved to c.brand, the same
+     object the invite, sign-up page, Check your details, onboarding and projects read, so a prospect's
+     project and invitation are branded before they arrive. The square logo is also c.logo (lists, cards). */
+  const BCOL=[['primary','Primary'],['secondary','Secondary'],['accent','Accent'],['ink','Text']];
+  const BKIND=[['guidelines','Brand guidelines'],['logo','Logo file'],['font','Font'],['image','Image'],['other','Other']];
+  const bOf=c=>{ c.brand=Object.assign({logoSq:'',logoFull:'',mono:'auto',logoMono:'',colours:{},files:[]},c.brand||{}); c.brand.colours=Object.assign({primary:'#4E5BA6',secondary:'#E8EAF6',accent:'#FF6A4D',ink:'#1E2033'},c.brand.colours||{}); c.brand.files=c.brand.files||[]; return c.brand; };
+  const kb=n=>n>1048576?(n/1048576).toFixed(1)+' MB':Math.max(1,Math.round(n/1024))+' KB';
+  function brandSec(c){ const b=bOf(c), id=esc(c.id), pros=c.status==='lead';
+    const lbox=(k,lbl,hint)=>`<div class="br-logo"><span class="br-lbl">${lbl}</span><div class="br-lb${k==='logoMono'?' dk':''}">${b[k]?`<img src="${esc(b[k])}" alt="">`:k==='logoMono'&&b.mono!=='upload'&&(b.logoFull||b.logoSq)?`<img src="${esc(b.logoFull||b.logoSq)}" alt="" style="filter:brightness(0) invert(1)">`:'<i>None yet</i>'}</div>
+      <div class="br-lact">${k==='logoMono'&&b.mono!=='upload'?'':`<label class="editbtn">${b[k]?'Replace':'Upload'}<input type="file" accept="image/*" data-brup="${k}" data-bcid="${id}" hidden></label>`}${b[k]?`<button type="button" class="br-x" data-brrm="${k}" data-bcid="${id}">Remove</button>`:''}</div><small>${hint}</small></div>`;
+    return `<div class="dwr-sec" data-brand="${id}"><div class="sec-hd"><h4>Brand</h4><span class="br-saved" data-brsaved hidden>Saved</span><a class="editbtn" href="Merchsmith Brand Assets.html#cust=${encodeURIComponent(c.id)}&cat=logos" style="margin-left:auto;text-decoration:none">Brand Assets ›</a></div>
+      <p class="br-note">${pros?'Add their brand now and it shows on the sign-up page they reach from their invitation and on their set-up pages. They’re asked to confirm it when they sign up.':'Used on their sign-up, details and set-up pages.'}</p>
+      <div class="br-logos">${lbox('logoFull','Full logo','The main logo, any shape.')}${lbox('logoSq','Square logo','For avatars, lists and cards. Uses the full logo if left empty.')}
+        <div class="br-logo"><span class="br-lbl">One-colour logo</span><div class="br-lb dk">${b.mono==='upload'&&b.logoMono?`<img src="${esc(b.logoMono)}" alt="">`:b.mono!=='upload'&&(b.logoFull||b.logoSq)?`<img src="${esc(b.logoFull||b.logoSq)}" alt="" style="filter:brightness(0) invert(1)">`:'<i>None yet</i>'}</div>
+          <div class="br-lact">${b.mono==='upload'?`<label class="editbtn">${b.logoMono?'Replace':'Upload'}<input type="file" accept="image/*" data-brup="logoMono" data-bcid="${id}" hidden></label>${b.logoMono?`<button type="button" class="br-x" data-brrm="logoMono" data-bcid="${id}">Remove</button>`:''}`:''}</div>
+          <div class="br-seg"><button type="button" class="${b.mono!=='upload'?'on':''}" data-brmono="auto" data-bcid="${id}">Make from full logo</button><button type="button" class="${b.mono==='upload'?'on':''}" data-brmono="upload" data-bcid="${id}">Upload one</button></div></div></div>
+      <div class="br-cols">${BCOL.map(([k,l])=>`<label class="br-col"><span class="br-sw" style="background:${esc(b.colours[k])}"><input type="color" value="${esc(b.colours[k])}" data-brcol="${k}" data-bcid="${id}"></span><span><b>${l}</b><input class="br-hex" value="${esc(String(b.colours[k]).toUpperCase())}" data-brhex="${k}" data-bcid="${id}" maxlength="7"></span></label>`).join('')}</div>
+      <div class="br-files"><div class="br-fh"><span class="br-lbl">Brand files</span><select data-brkind="${id}">${BKIND.map(([k,l])=>`<option value="${k}">${l}</option>`).join('')}</select><label class="editbtn">Add files<input type="file" multiple data-brfile data-bcid="${id}" hidden></label></div>
+        ${b.files.length?`<ul class="br-fl">${b.files.map((f,i)=>`<li><span class="br-fk">${esc((BKIND.find(x=>x[0]===f.kind)||BKIND[4])[1])}</span><b>${esc(f.name)}</b><small>${kb(f.size||0)} · ${esc(f.by||'')} · ${esc(f.at?new Date(f.at).toLocaleDateString('en-GB',{day:'numeric',month:'short'}):'')}</small><button type="button" class="br-x" data-brfrm="${i}" data-bcid="${id}" aria-label="Remove ${esc(f.name)}">Remove</button></li>`).join('')}</ul>`:'<p class="br-none">Guidelines, fonts, images and logo files (EPS, SVG, PDF) can go here.</p>'}</div></div>`; }
+  function brandSave(c,msg){ const b=bOf(c); c.logo=b.logoSq||b.logoFull||'';
+    if(P&&P.saveOrg) P.saveOrg(c.id,c,{brand:JSON.parse(JSON.stringify(b)),logo:c.logo});
+    try{ const o=JSON.parse(localStorage.getItem('ms-cust-new')||'null'); const i=o&&(o.items||[]).findIndex(x=>x.id===c.id); if(o&&i>=0){ o.items[i].brand=b; o.items[i].logo=c.logo; localStorage.setItem('ms-cust-new',JSON.stringify(o)); } }catch(e){ toast('Couldn’t save: the files are too big for this browser. Try smaller images.'); }
+    try{ window.dispatchEvent(new CustomEvent('ms-org-updated',{detail:{key:c.id}})); }catch(e){}
+    // redraw after the current event (a focused colour box blurring mid-redraw would otherwise throw)
+    setTimeout(()=>{ const sec=drawer.querySelector('[data-brand="'+c.id+'"]'); if(!sec) return; sec.outerHTML=brandSec(c); const sv=drawer.querySelector('[data-brand="'+c.id+'"] [data-brsaved]'); if(sv){ sv.hidden=false; sv.textContent=msg||'Saved'; setTimeout(()=>{ sv.hidden=true; },1800); } },0);
+    const hd=drawer.querySelector('.dwr-head .ologo'); if(hd) hd.innerHTML=orgMark(c.name,c.initials); if(typeof refreshCustCards==='function') refreshCustCards(); }
+  const bCust=el=>D.customers.find(x=>x.id===el.dataset.bcid);
+  const readImg=f=>new Promise((res,rej)=>{ if(f.size>1.5*1024*1024) return rej(new Error('That image is over 1.5 MB. Try a smaller file.')); const r=new FileReader(); r.onload=()=>res(r.result); r.onerror=rej; r.readAsDataURL(f); });
+  document.addEventListener('change',async e=>{ const t=e.target; if(!t.dataset||!t.dataset.bcid) return; const c=bCust(t); if(!c) return; const b=bOf(c);
+    if(t.dataset.brup){ const f=t.files&&t.files[0]; if(!f) return; try{ b[t.dataset.brup]=await readImg(f); if(t.dataset.brup==='logoMono') b.mono='upload'; brandSave(c,'Logo saved'); }catch(x){ toast(x.message); } return; }
+    if(t.dataset.brcol){ b.colours[t.dataset.brcol]=t.value; brandSave(c,'Colour saved'); return; }
+    if(t.dataset.brhex){ let v=t.value.trim(); if(!v.startsWith('#')) v='#'+v; if(/^#[0-9a-f]{6}$/i.test(v)){ b.colours[t.dataset.brhex]=v; brandSave(c,'Colour saved'); } else toast('Use a colour like #2F5CA8'); return; }
+    if(t.hasAttribute('data-brfile')){ const kind=(drawer.querySelector('[data-brkind="'+c.id+'"]')||{}).value||'other', by=(window.MSID&&MSID.get&&MSID.get().who)||'Jess Doyle';
+      [...(t.files||[])].forEach(f=>{ if(f.size>200*1024*1024) return toast(f.name+' is over 200 MB'); b.files.push({name:f.name,size:f.size,type:f.type||'',kind,by,at:new Date().toISOString()}); }); brandSave(c,'Files added'); } });
+  document.addEventListener('click',e=>{ const t=e.target.closest('[data-bcid]'); if(!t||t.tagName==='INPUT'||t.tagName==='SELECT') return; const c=bCust(t); if(!c) return; const b=bOf(c);
+    if(t.dataset.brrm){ b[t.dataset.brrm]=''; if(t.dataset.brrm==='logoMono') b.mono='auto'; brandSave(c,'Removed'); }
+    else if(t.dataset.brmono){ b.mono=t.dataset.brmono; brandSave(c); }
+    else if(t.dataset.brfrm!==undefined){ b.files.splice(+t.dataset.brfrm,1); brandSave(c,'Removed'); } });
+  (function(){ const st=document.createElement('style'); st.textContent=`
+    .br-note{font-size:12.5px;color:var(--text-soft);margin:0 0 12px;line-height:1.5;} .br-saved{font-size:12px;font-weight:800;color:var(--green-deep,#1c7a5e);}
+    .br-logos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;} @media(max-width:640px){.br-logos{grid-template-columns:1fr;}}
+    .br-logo{display:flex;flex-direction:column;gap:6px;min-width:0;} .br-lbl{font-size:11px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);}
+    .br-lb{height:78px;border:1px solid var(--line-soft);border-radius:10px;display:grid;place-items:center;background:#fff;overflow:hidden;padding:8px;} .br-lb.dk{background:#23242f;} .br-lb img{max-width:100%;max-height:100%;object-fit:contain;} .br-lb i{font-size:12px;color:var(--muted);font-style:normal;} .br-lb.dk i{color:#aaa;}
+    .br-lact{display:flex;gap:8px;align-items:center;} .br-logo small{font-size:11.5px;color:var(--muted);line-height:1.4;}
+    .br-x{font:inherit;font-size:12px;font-weight:700;color:#b42318;background:none;border:0;cursor:pointer;padding:0;}
+    .br-seg{display:flex;gap:4px;flex-wrap:wrap;} .br-seg button{font:inherit;font-size:11.5px;font-weight:700;border:1.5px solid var(--line-soft);background:#fff;border-radius:7px;padding:4px 8px;cursor:pointer;color:var(--ink-2);} .br-seg button.on{border-color:var(--periwinkle-deep);color:var(--periwinkle-deep);}
+    .br-cols{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:16px 0;} @media(max-width:640px){.br-cols{grid-template-columns:1fr 1fr;}}
+    .br-col{display:flex;gap:8px;align-items:center;min-width:0;} .br-sw{width:34px;height:34px;border-radius:9px;border:1px solid rgba(0,0,0,.12);flex:none;position:relative;overflow:hidden;} .br-sw input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;}
+    .br-col b{display:block;font-size:12px;} .br-hex{font:inherit;font-size:12px;width:78px;border:1px solid var(--line-soft);border-radius:6px;padding:2px 5px;text-transform:uppercase;}
+    .br-fh{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;} .br-fh .br-lbl{margin-right:auto;} .br-fh select{font:inherit;font-size:12.5px;border:1.5px solid var(--line-soft);border-radius:8px;padding:4px 8px;background:#fff;}
+    .br-fl{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;} .br-fl li{display:flex;align-items:center;gap:10px;padding:7px 0;border-top:1px solid var(--paper-2);font-size:13px;} .br-fl b{font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;} .br-fl small{color:var(--muted);font-size:11.5px;margin-left:auto;white-space:nowrap;}
+    .br-fk{font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:var(--periwinkle-deep);background:var(--tint-peri,#eef0fa);border-radius:5px;padding:2px 6px;flex:none;} .br-none{font-size:12.5px;color:var(--muted);margin:0;}`; document.head.appendChild(st); })();
+
   function custDrawer(c){
     return `<div class="dwr-head"><div class="ologo brandmark">${orgMark(c.name,c.initials)}</div>
       <div><h2 style="font-family:var(--serif);font-weight:500;font-size:23px;margin:0">${esc(c.name)}</h2>
@@ -138,14 +197,19 @@
       <button class="dwr-x" data-x>×</button></div>
     <div class="dwr-body">
       ${custGlance(c)}
+      ${window.MSORGSTATS?MSORGSTATS.custHTML(c):''}
+      ${window.MSLEAD?MSLEAD.drawerHTML(c):''}
+      ${window.MSLEADS?MSLEADS.custSectionHTML(c):''}
       ${onbBlock(c)}
       <div class="dwr-sec"><div class="sec-hd"><h4>Overview</h4><div style="display:flex;gap:8px"><button class="editbtn ghostbtn" data-ghost="${c.id}">Ghost customer</button><button class="editbtn" data-editorg="cust:${c.id}">Edit</button></div></div>${flagBanner(c)}<div class="kv">
         <span class="k">Domain</span><span class="v">${esc(c.domain)}</span>
         <span class="k">Address</span><span class="v">${esc(c.address||'—')}</span>
-        <span class="k">Status</span><span class="v">${c.status==='active'?'Active':'Pending invite'}</span>
+        <span class="k">Status</span><span class="v">${window.MSLEAD&&MSLEAD.get(c.id)?esc(MSLEAD.stageLabel(c.id)):c.status==='active'?'Active':'Pending invite'}</span>
         <span class="k">Projects</span><span class="v">${c.projects}</span>
         <span class="k">Standing discount</span><span class="v">${c.standingDiscount}</span>
+        ${window.MSAI?`<span class="k">AI</span><span class="v">${MSAI.badge(c.name)||'Not opted out'}</span>`:''}
       </div></div>
+      ${brandSec(c)}
       <div class="dwr-sec"><div class="sec-hd"><h4>Trading terms</h4>${c.status==='draft'?'':`<button class="editbtn" data-editterms="${esc(c.id)}">Edit terms</button>`}</div><div class="kv">
         <span class="k">Payment terms</span><span class="v">${esc(c.paymentTerms||'—')}${window.MSTERMS&&MSTERMS.pending(c.id)?` <button class="ot-terms" onclick="MSTERMS.open('${esc(MSTERMS.pending(c.id).id)}')">Terms to approve</button>`:''}</span>
         <span class="k">Credit limit</span><span class="v">${esc(c.creditLimit||'None')} ${c.creditUsed?`<small style="color:var(--muted)">(${esc(c.creditUsed)} used)</small>`:''}</span>
@@ -202,6 +266,7 @@
         <a class="sd-stl" href="Merchsmith Store.html?supplier=${encodeURIComponent(s.name)}&rec=1"><b>${R?R.rec.length.toLocaleString():'—'}</b><span>Recommended ›</span></a>
         <a class="sd-stl" href="Merchsmith Orders.html?supplier=${encodeURIComponent(s.name)}"><b>${esc(String(s.since||'—'))}</b><span>Supplier since · orders ›</span></a>
       </div>
+      ${window.MSORGSTATS?MSORGSTATS.supHTML(s):''}
 
       <details class="dwr-sec sd-fold" open><summary><h4>Details</h4><span class="sd-sumr"><button class="editbtn" data-supedit="${s.id}">Edit organisation</button><span class="sd-chev"></span></span></summary>
         <div class="kv">
@@ -268,7 +333,7 @@
   });
 
   /* ---------- forms (add org / add user / add contact) ---------- */
-  const ROLES = { customer:['Admin','Buyer'], team:['Admin','Account Manager','Studio'], supplier:['Contact'] };
+  const ROLES = { customer:['Admin','Buyer'], team:['Admin','Sales Manager','Account Manager','Studio'], supplier:['Contact'] };
   function modal(html){
     const wrap=document.createElement('div'); wrap.className='fm-scrim'; wrap.innerHTML=`<div class="fm-modal" role="dialog" aria-modal="true">${html}</div>`;
     document.body.appendChild(wrap); document.body.style.overflow='hidden';
@@ -364,6 +429,7 @@
   const PERMS = {
     Admin:['Manage organisation &amp; users','Approve designs &amp; prices','Place orders','View all projects','Manage addresses'],
     Buyer:['Approve designs &amp; prices','Place orders','View own team projects'],
+    'Sales Manager':['Everything an Account Manager can do','See the team’s sales, gross profit and margin','See each Account Manager against target'],
     'Account Manager':['Manage customer accounts','Promote workflow stages','Confirm delivery dates','Request supplier quotes'],
     Studio:['Upload visuals &amp; proofs','Manage branding builds','Respond to design feedback'],
     Contact:['Reply to stock / delivery / quote enquiries','Receive orders','Upload proofs (branding)','Manage product feed']
@@ -480,6 +546,7 @@
         <div class="acts">${acts.map(a=>`<div class="actrowp"><div class="dot"></div><div><b>${a.t}</b><span>${a.d}</span></div></div>`).join('')}</div></div>`}
       ${ctx.kind==='team'?'':actSec('person',(ctx.org&&ctx.org.id||'')+':'+(u.email||u.n),u.n,[u.n])}
       ${userCommentsBlock(u,uid)}
+      ${eraseBlock(u,ctx,uid)}
       <div class="dwr-sec prof-foot">
         ${canEditRec(rec)?`<button class="btn ghost sm" data-editu="${uid}">Edit user</button>`:''}
         ${!canEditRec(rec)?'':u.status==='invited'?`<button class="btn ghost sm" data-resend="${uid}">Resend invite</button>`
@@ -489,8 +556,14 @@
       </div>
     </div>`;
   }
+  // erasure requests (erasure.js): customer and supplier people, raised by a distributor Admin (Nov 2026)
+  function eraseBlock(u,ctx,uid){ if(!window.MSERASE||ctx.kind==='team'||!ctx.org) return ''; const org=ctx.org.id, k=String(u.email||u.n||'').trim().toLowerCase(), it=MSERASE.forKey(org,k);
+    if(it) return `<div class="dwr-sec"><h4>Personal data</h4>${MSERASE.statusHTML(it)}</div>`;
+    if(!(window.MSPEOPLE&&MSPEOPLE.can&&MSPEOPLE.can('erasure'))) return '';
+    return `<div class="dwr-sec"><h4>Personal data</h4><p style="font-size:13px;color:var(--ink-2);line-height:1.5;margin:0 0 8px">If ${esc(String(u.n).split(' ')[0])} asks for their personal data to be erased, raise a request. Merchsmith carries it out after a ${MSERASE.HOLD_DAYS}-day hold; their orders and history stay, shown as “Erased person”.</p><button class="btn ghost sm" data-eraseu="${uid}">Request erasure</button></div>`; }
   function openProfile(uid){
     openDrawer(profileDrawer(uid));
+    { const eb=drawer.querySelector('[data-eraseu]'); if(eb) eb.onclick=()=>{ const r=UREG[uid]; MSERASE.request({kind:r.ctx.kind==='sup'?'supplier':'customer',org:r.ctx.org.id,orgName:r.ctx.orgName,ukey:String(r.u.email||r.u.n||'').trim().toLowerCase(),n:r.u.n,email:r.u.email||''},()=>openProfile(uid)); }; }
     const back=drawer.querySelector('[data-backu]'); if(back) back.onclick=()=>{ const rec=UREG[uid]; if(rec.ctx.kind==='cust') openDrawer(custDrawer(rec.ctx.org)); else if(rec.ctx.kind==='sup') openDrawer(supDrawer(rec.ctx.org)); else close(); };
     const rm=drawer.querySelector('[data-removeu]'); if(rm) rm.onclick=()=>{ const rec=UREG[uid]; if(!lastAdminOk(rec)) return;
       if(!confirm('Deactivate '+rec.u.n+'?\n\nTheir history is kept and they can no longer sign in. You can reactivate them later.')) return;
@@ -639,12 +712,12 @@
   function editCustForm(c){
     const m=modal(`<div class="fm-head"><h3>Edit customer</h3><button class="dwr-x" data-fx>×</button></div>
       <div class="fm-body">
-        <div class="fm-f"><span>Logo</span><div class="pp-avf"><span class="pp-logo" data-logobox>${c.logo?'<img src="'+c.logo+'" alt="">':esc(c.initials||'')}</span><div><div class="pp-avbtns"><label class="pp-btn ghost sm">Upload logo<input type="file" accept="image/*" data-logofile hidden></label><button type="button" class="pp-btn ghost sm" data-logoclr ${c.logo?'':'hidden'}>Remove</button></div><span class="pp-hint">PNG with a transparent background works best</span></div></div></div>
+        <div class="fm-f"><span>Logo</span><div class="pp-avf"><span class="pp-logo" data-logobox>${(c.brand&&c.brand.logoSq)||c.logo?'<img src="'+((c.brand&&c.brand.logoSq)||c.logo)+'" alt="">':esc(c.initials||'')}</span><div><div class="pp-avbtns"><label class="pp-btn ghost sm">Upload logo<input type="file" accept="image/*" data-logofile hidden></label><button type="button" class="pp-btn ghost sm" data-logoclr ${c.logo?'':'hidden'}>Remove</button></div><span class="pp-hint">PNG with a transparent background works best</span></div></div></div>
         ${field('Organisation name','ecN','value="'+esc(c.name)+'"')}
         ${field('Address','ecA','value="'+esc(c.address||'')+'"')}
         ${field('Domain','ecD','value="'+esc(c.domain)+'"')}
         ${field('Standing discount %','ecDisc','type="number" min="0" max="100" value="'+(parseFloat(c.standingDiscount)||0)+'"')}
-        <label class="fm-f"><span>Status</span><select id="ecS"><option value="active"${c.status==='active'?' selected':''}>Active</option><option value="pending"${c.status!=='active'?' selected':''}>Pending invite</option></select></label>
+        <label class="fm-f"><span>Status</span><select id="ecS"><option value="active"${c.status==='active'?' selected':''}>Active</option><option value="pending"${c.status==='pending'?' selected':''}>Pending invite</option>${['active','pending'].includes(c.status)?'':`<option value="${esc(c.status)}" selected>${esc({lead:'Prospect',invited:'Invited',onboarding:'Onboarding',draft:'Draft'}[c.status]||c.status)}</option>`}</select></label>
       </div>
       <div class="fm-foot"><button class="btn ghost" data-fx>Cancel</button><button class="btn" id="ecSave">Save changes</button></div>`);
     let _logo; { const box=m.wrap.querySelector('[data-logobox]'), clr=m.wrap.querySelector('[data-logoclr]');
@@ -656,7 +729,8 @@
       const d=m.wrap.querySelector('#ecDisc').value; c.standingDiscount=(d===''?'0':d)+'%'; c.status=m.wrap.querySelector('#ecS').value;
       c.address=m.wrap.querySelector('#ecA').value.trim();
       if(P){ const f={name:c.name,initials:c.initials,domain:c.domain,standingDiscount:c.standingDiscount,status:c.status,address:c.address};
-        if(_logo!==undefined) f.logo=_logo; P.saveOrg(c.id,c,f); }
+        if(_logo!==undefined){ f.logo=_logo; bOf(c).logoSq=_logo; f.brand=JSON.parse(JSON.stringify(c.brand)); }   // one square logo: Edit and Brand share it
+        P.saveOrg(c.id,c,f); if(_logo!==undefined) brandSave(c); }
       refreshCustCards(); openDrawer(custDrawer(c)); m.shut(); toast('Customer updated');
     };
   }

@@ -213,7 +213,7 @@ window.MSONB=window.MSONB||(function(){
   .ob-sum li.ok{color:var(--ink);} .ob-sum li.ok i{background:var(--green-deep,#1d7c4d);border-color:var(--green-deep,#1d7c4d);} .ob-sum small{color:var(--muted);}`;
   const st=document.createElement('style'); st.textContent=css; document.head.appendChild(st);
   // automatic reminders: 3 and 7 days after the last onboarding activity (checked whenever the distributor opens Organisations)
-  function autoRemind(){ const DAY=864e5, now=Date.now(); (D().customers||[]).forEach(c=>{ if(c.status==='draft'||legacy(c.id)||orgReady(c.id)) return; const s=state(c.id);
+  function autoRemind(){ const DAY=864e5, now=Date.now(); (D().customers||[]).forEach(c=>{ if(c.status==='draft'||c.status==='lead'||(window.MSLEAD&&MSLEAD.get(c.id))||legacy(c.id)||orgReady(c.id)) return; const s=state(c.id);
     const acts=[c.createdAt,s.started].concat(Object.values(s.steps||{}).map(x=>x.at)).filter(Boolean).map(d=>+new Date(d)); if(!acts.length) return; const idle=(now-Math.max(...acts))/DAY, sent=(s.reminders||[]).filter(r=>r.auto&&+new Date(r.at)>Math.max(...acts)).length;
     if((idle>=3&&sent<1)||(idle>=7&&sent<2)) remind(c.id,true); }); }
   if(!document.body||!document.body.classList.contains('ob')) setTimeout(autoRemind,1500);

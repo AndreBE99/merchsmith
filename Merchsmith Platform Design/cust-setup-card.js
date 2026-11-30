@@ -4,6 +4,7 @@
 (function(){
   const role=window.MSID&&MSID.current?MSID.current():localStorage.getItem('ms-identity'); if(role!=='customer') return;
   const org=localStorage.getItem('ms-cust-onboard-latest'); if(!org) return;
+  if(window.MSLEAD&&MSLEAD.get(org)) return; // leads get cust-lead.js's "Check your details" banner instead
   const STEPS=['org','brand','delivery','billing','terms','team'];
   function draw(){ let s={}; try{ s=(JSON.parse(localStorage.getItem('ms-onboard-v2')||'{}').orgs||{})[org]||{}; }catch(e){}
     const n=STEPS.filter(k=>(s.steps||{})[k]).length; let el=document.getElementById('ccList'); if(n===STEPS.length){ if(el) el.remove(); return; }

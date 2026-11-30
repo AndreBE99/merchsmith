@@ -71,7 +71,7 @@ window.MSACT=window.MSACT||(function(){
         ${(e.att||[]).length?`<div class="act-att">${e.att.map(a=>`<button class="act-file" data-actatt="${esc(a)}" data-actby="${esc(e.by)}">${esc(a)}</button>`).join('')}</div>`:''}
         ${st.reply===e.id?`<div class="act-rep"><textarea data-actrtext rows="3" aria-label="Reply">Hi ${esc(String(e.who).split(' ')[0])},\n\n</textarea>
           <div class="act-rf"><span>${(()=>{ const mb=mailbox(); return mb?`Sends from ${esc(mb.email)} · in your ${esc(mb.short)} Sent folder`:'Sends through Merchsmith from your company domain. <a href="Merchsmith Emails.html#tab=mailbox">Connect your mailbox</a> to send from Gmail or Outlook.'; })()}</span><button class="act-btn ghost" data-actrcancel>Cancel</button><button class="act-btn" data-actrsend="${esc(e.id)}">Send</button></div></div>`
-          :`<div class="act-acts"><button class="act-btn" data-actreply="${esc(e.id)}">Reply</button></div>`}</div>`:''}
+          :`<div class="act-acts"><button class="act-btn" data-actreply="${esc(e.id)}">Reply</button>${e.dir==='in'&&window.MSLEADS?`<button class="act-btn" data-actlead="${esc(e.id)}" title="New work? Log it in Leads so it isn’t missed">Log as lead</button>`:''}</div>`}</div>`:''}
       </div></li>`; }
 
   function sectionHTML(s){ if(!allowed()) return '';
@@ -93,6 +93,7 @@ window.MSACT=window.MSACT||(function(){
         const o=db(); o.opened.unshift({at:new Date().toISOString(),who:me().name,item:e?(e.subj||''):'',owner:e?e.by:''}); save(o);
         toast('Opened as admin. This is recorded in the audit log.'); draw(); return; }
       if(t.dataset.actatt){ toast('Opens '+t.dataset.actatt+' from '+t.dataset.actby+'’s mailbox (prototype)'); return; }
+      if(t.dataset.actlead&&window.MSLEADS){ const e=items(s).find(x=>x.id===t.dataset.actlead); if(e) MSLEADS.quickAdd({custId:s.key||'',company:s.name,contact:{n:e.who},subject:String(e.subj||'').replace(/^re:\s*/i,''),message:e.body||'',source:'email'}); return; }
       if(t.dataset.actreply){ st.reply=t.dataset.actreply; draw(); const ta=sec.querySelector('[data-actrtext]'); if(ta){ ta.focus(); ta.setSelectionRange(ta.value.length,ta.value.length); } return; }
       if(t.hasAttribute('data-actrcancel')){ st.reply=null; draw(); return; }
       if(t.dataset.actrsend){ const e=items(s).find(x=>x.id===t.dataset.actrsend), txt=sec.querySelector('[data-actrtext]').value.trim(); if(!txt) return toast('Write your reply first');

@@ -1003,14 +1003,14 @@ tr.u-deact td{opacity:.55;}
 <script src="store-structure.js?v=5"></script>
 <script src="names.js?v=2"></script>
 <script src="address.js?v=1"></script>
-<script src="admin-data.js?v=10"></script>
+<script src="admin-data.js?v=12"></script>
 <script src="store-domain.js?v=3"></script>
 <script src="subinv-doc.js?v=2"></script>
-<script src="billing.js?v=7"></script>
+<script src="billing.js?v=8"></script>
 <script src="admin-panels.js?v=3"></script>
 <script src="ghost-access.js?v=1"></script>
 <script src="admin-page.js?v=49"></script>
-<script src="dist-invite.js?v=11"></script>
+<script src="dist-invite.js?v=12"></script>
 <script src="sup-invite.js?v=3"></script>
 <script src="org-map.js?v=3"></script>
 <script>
@@ -1042,12 +1042,13 @@ tr.u-deact td{opacity:.55;}
 })();
 </script>
 <script src="avatars.js"></script>
-<script src="org-data.js?v=10"></script>
-<script src="people.js?v=19"></script>
+<script src="org-data.js?v=13"></script>
+<script src="people.js?v=21"></script>
+<script src="erasure.js?v=1"></script>
 <script src="admin-home.js?v=17"></script>
 <script src="admin-supplier-team.js?v=4"></script>
 <script src="admin-orgs.js?v=28"></script>
-<script src="admin-users.js?v=7"></script>
+<script src="admin-users.js?v=8"></script>
 <script src="admin-supplier.js?v=6"></script>
 <script src="admin-product.js"></script>
 <script src="colour-map.js?v=1"></script>
@@ -1065,11 +1066,12 @@ tr.u-deact td{opacity:.55;}
 <script src="theme.js?v=13"></script>
 <script src="image-slot.js"></script>
 <script src="admin-logos.js?v=8"></script>
-<script src="identity.js"></script>
-<script src="org-profile.js?v=14"></script>
-<script src="chrome.js?v=6"></script>
-<script src="calls.js?v=6"></script>
-<script src="emails.js?v=8"></script>
+<script src="identity.js?v=2"></script>
+<script src="org-profile.js?v=15"></script>
+<script src="chrome.js?v=7"></script>
+<script src="ai-prefs.js?v=4"></script>
+<script src="calls.js?v=13"></script>
+<script src="emails.js?v=13"></script>
 <script>
 /* The operator console has no use for the customer-facing footer chrome.js appends —
    strip it and drop in a single slim blossom bar instead: legal identity and
@@ -1102,7 +1104,8 @@ tr.u-deact td{opacity:.55;}
     const dv=el.querySelector('.op-view,.op-grid'); if(dv) dv.before(hd('Your Details')); };
   mount(); document.addEventListener('ms-slot-change',()=>setTimeout(mount,120),true); window.addEventListener('ms-org-updated',()=>setTimeout(mount,60)); })();
 </script>
-<script src="dashboards.js?v=9"></script>
+<script src="dash-fx.js?v=1"></script>
+<script src="dashboards.js?v=14"></script>
 <script>setTimeout(()=>{ if(window.MSDASH){ MSDASH.mount(document.getElementById('admDashO'),{page:'orders',role:'admin'}); MSDASH.mount(document.getElementById('admDash'),{page:'finance',role:'admin'}); } },300);</script>
 </body>
 </html>

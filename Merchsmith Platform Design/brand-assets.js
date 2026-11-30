@@ -69,9 +69,34 @@
   function nowStamp(){ const d=new Date(); return d.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})+' · '+d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}); }
   function logHist(it, action){ it.history=it.history||[{action:'Added',who:'Studio',when:'2 Jul 2025 · 16:42'}]; it.history.unshift({action, who:'You', when:nowStamp()}); }
 
+  /* ---------- whose library (Nov 2026) ----------
+     #cust=<customer id> (Organisations › Brand › Open Brand Assets) shows that customer's library, built from the
+     brand set in Organisations (cust-brand.js): logos, colours and brand files sorted into Guidelines, Logo Types,
+     Fonts and Images. Edits here are kept per customer (ms-brand-assets::<id>). No #cust (or Citrix) = the Citrix demo. */
+  const CUSTQ=(()=>{ const m=location.hash.match(/[#&]cust=([^&]+)/); let id=m?decodeURIComponent(m[1]):''; try{ if(id) sessionStorage.setItem('ms-ba-cust',id); else id=sessionStorage.getItem('ms-ba-cust')||''; }catch(e){} return id; })();
+  const CUST=CUSTQ&&window.MSCBRAND?MSCBRAND.find(CUSTQ):null;
+  const DEMO=!CUST||/^citrix$/i.test(CUST.id||'')||/^citrix$/i.test(CUST.name||'');
+  const BKEY=DEMO?'ms-brand-assets':'ms-brand-assets::'+CUST.id;
+  if(!DEMO){ const B=MSCBRAND.of(CUST.id), ext=n=>(String(n).match(/\.[a-z0-9]+$/i)||[''])[0].toLowerCase(), base=n=>String(n).replace(/\.[a-z0-9]+$/i,'');
+    const sz=f=>f.size?(f.size>1048576?(f.size/1048576).toFixed(1)+' MB':Math.max(1,Math.round(f.size/1024))+' KB'):'';
+    const cmyk=h=>{ const n=parseInt(String(h).slice(1),16); if(isNaN(n)) return '—'; const r=(n>>16&255)/255,g=(n>>8&255)/255,b=(n&255)/255,k=1-Math.max(r,g,b); if(k>=1) return '0 / 0 / 0 / 100'; const f=x=>Math.round((1-x-k)/(1-k)*100); return [f(r),f(g),f(b),Math.round(k*100)].join(' / '); };
+    const F=k=>B.files.map((f,i)=>Object.assign({i},f)).filter(f=>f.kind===k);
+    const L=[]; if(B.logoFull) L.push({id:'b-full',name:CUST.name+' logo',src:B.logoFull,fmts:['.png'],status:'approved'});
+    if(B.logoSq&&B.logoSq!==B.logoFull) L.push({id:'b-sq',name:CUST.name+' logo — square',src:B.logoSq,fmts:['.png'],status:'approved'});
+    if(B.mono==='upload'&&B.logoMono) L.push({id:'b-mono',name:CUST.name+' logo — one colour',src:B.logoMono,dark:true,fmts:['.png'],status:'approved'});
+    else if(B.logoFull) L.push({id:'b-mono',name:CUST.name+' logo — white',src:B.logoFull,mono:true,dark:true,fmts:['.png'],status:'approved'});
+    F('logo').forEach(f=>L.push({id:'bf-'+f.i,name:base(f.name),fmts:[ext(f.name)],size:sz(f),status:'approved'}));
+    SEED.logos=L;
+    SEED.colours=[['primary','Primary'],['secondary','Secondary'],['accent','Accent'],['ink','Text']].filter(([k])=>B.colours[k]).map(([k,l])=>({id:'bc-'+k,name:l,hex:String(B.colours[k]).toUpperCase(),pantone:'—',cmyk:cmyk(B.colours[k]),status:'approved'}));
+    SEED.fonts=F('font').map(f=>({id:'bf-'+f.i,name:base(f.name),stack:'inherit',weight:400,fmt:ext(f.name),size:sz(f),status:'approved'}));
+    SEED.images=F('image').map(f=>({id:'bf-'+f.i,name:base(f.name),fmts:[ext(f.name)],size:sz(f),status:'approved'}));
+    SEED.guidelines=F('guidelines').map(f=>({id:'bf-'+f.i,name:base(f.name),kind:'doc',fmts:[ext(f.name)],size:sz(f),status:'approved'}));
+    SEED.artwork=[];
+    const mc=(CUST.teams||[]).flatMap(t=>t.users||[]).find(u=>u.main)||{};
+    Object.assign(CONTACT,{name:mc.n||CUST.name,role:mc.title||'Main contact',email:mc.email||'',phone:mc.tel||''}); }
   // ---------- state ----------
-  function store(){ try{ return JSON.parse(localStorage.getItem('ms-brand-assets')||'{}'); }catch(e){ return {}; } }
-  function save(o){ try{ localStorage.setItem('ms-brand-assets', JSON.stringify(o)); }catch(e){} }
+  function store(){ try{ return JSON.parse(localStorage.getItem(BKEY)||'{}'); }catch(e){ return {}; } }
+  function save(o){ try{ localStorage.setItem(BKEY, JSON.stringify(o)); }catch(e){} }
   function items(cat){ const o=store(); let arr=(o[cat]&&Array.isArray(o[cat])) ? o[cat] : (SEED[cat]||[]).slice();
     const seed=SEED[cat]||[]; arr.forEach(it=>{ const s=seed.find(x=>x.id===it.id); if(s) for(const k in s){ if(it[k]==null) it[k]=s[k]; } });
     return arr; }
@@ -82,10 +107,13 @@
     {id:'expo', name:'2026 Charity Expo', brief:'Exhibition stand merch \u2014 bold logo usage, high-contrast for booth visibility.', imgs:['brand-pa-e1','brand-pa-e2'], artwork:['Event wordmark']},
     {id:'staff', name:'Staff Gifts', brief:'Internal thank-you gifts \u2014 subtle branding, premium finish.', imgs:['brand-pa-s1'], artwork:[]}
   ];
+  if(!DEMO) PROJECTS.length=0;   // project artwork is the Citrix demo only
 
   // ---------- routing ----------
   function curCat(){ const h=new URLSearchParams(location.hash.slice(1)); const c=h.get('cat'); return CATS.find(x=>x.id===c)?c:'logos'; }
   function render(){
+    if(!DEMO){ const cr=document.querySelector('.baband .crumb'); if(cr) cr.innerHTML='<b>Brand Assets</b> · '+esc(CUST.name); }
+    if(!document.getElementById('baCustCss')){ const st=document.createElement('style'); st.id='baCustCss'; st.textContent='.ba-media.ba-dark{background:#23242f;} .ba-file{width:100%;height:100%;display:grid;place-items:center;background:var(--paper,#f6f6fa);} .ba-file span{font-size:13px;font-weight:800;letter-spacing:.06em;color:var(--ink-3,#7a7d93);border:1.5px solid var(--line-soft,#e3e4ee);border-radius:8px;padding:8px 12px;background:#fff;}'; document.head.appendChild(st); }
     const cat=curCat(); const meta=CATS.find(c=>c.id===cat);
     sel=new Set(); selecting=false; query='';
     document.querySelectorAll('.ms-side .ms-item[href*="Brand Assets"]').forEach(a=>{ const h=a.getAttribute('href')||''; const m=h.match(/cat=([a-z]+)/); a.classList.toggle('active', !!m && m[1]===cat); });
@@ -135,7 +163,9 @@
       media=`<div class="ba-fontprev" style="font-family:${it.stack};font-weight:${it.weight}">The quick brown fox jumps over the lazy dog.</div>`;
       meta=`<div class="ba-cname">${esc(it.name)}</div><div class="ba-kv"><span>Format</span><b>${esc(it.fmt)} · ${esc(it.size)}</b></div>`;
     } else {
-      media=`<div class="ba-media"><image-slot id="ba-${it.img}" shape="rounded" fit="contain" placeholder="Drop ${esc(cat==='logos'?'logo':cat==='artwork'?'artwork':'image')}"></image-slot></div>`;
+      media=it.src?`<div class="ba-media${it.dark?' ba-dark':''}"><img src="${esc(it.src)}" alt="" style="width:100%;height:100%;object-fit:contain;padding:12px;box-sizing:border-box${it.mono?';filter:brightness(0) invert(1)':''}"></div>`
+        :it.img?`<div class="ba-media"><image-slot id="ba-${it.img}" shape="rounded" fit="contain" placeholder="Drop ${esc(cat==='logos'?'logo':cat==='artwork'?'artwork':'image')}"></image-slot></div>`
+        :`<div class="ba-media ba-file"><span>${esc(((it.fmts||[])[0]||'file').replace('.','').toUpperCase())}</span></div>`;
       const bits=[it.dims, it.size].filter(Boolean).join(' · ');
       let extra='';
       if(cat==='logos' && it.printColours) extra=`<div class="ba-pcolours">${it.printColours.map(c=>`<span class="ba-pc" title="${esc(c.name)} · ${esc(c.pantone)} · CMYK ${esc(c.cmyk)}"><span class="ba-pcsw" style="background:${swHex(c.name)}"></span>${esc(c.pantone!=='—'?c.pantone:'CMYK '+c.cmyk)}</span>`).join('')}</div>`;
@@ -160,8 +190,8 @@
           <div class="ba-gp-block"><h5>Tone</h5><p>Warm, plain-spoken, community-first.</p></div>
         </div></div>`;
     }
-    return `<div class="ba-card" data-id="${it.id}"><div class="ba-cardmedia"><div class="ba-media doc"><image-slot id="ba-${it.img}" shape="rounded" fit="cover" placeholder="Cover"></image-slot></div><button class="ba-expand" data-open="${it.id}"><svg class="icn"><use href="#ic-expand"/></svg></button></div>
-      <div class="ba-cardbody">${statusChip(it.status)}<div class="ba-cname">${esc(it.name)}</div><div class="ba-csmall">${it.pages} pages · ${esc(it.size)}</div></div>
+    return `<div class="ba-card" data-id="${it.id}"><div class="ba-cardmedia"><div class="ba-media doc">${it.img?`<image-slot id="ba-${it.img}" shape="rounded" fit="cover" placeholder="Cover"></image-slot>`:`<div class="ba-file"><span>${esc(((it.fmts||[])[0]||'pdf').replace('.','').toUpperCase())}</span></div>`}</div><button class="ba-expand" data-open="${it.id}"><svg class="icn"><use href="#ic-expand"/></svg></button></div>
+      <div class="ba-cardbody">${statusChip(it.status)}<div class="ba-cname">${esc(it.name)}</div><div class="ba-csmall">${[it.pages?it.pages+' pages':'',it.size].filter(Boolean).map(esc).join(' · ')}</div></div>
       <div class="ba-cardfoot"><button class="ba-dl" data-dl="${it.id}"><svg class="icn"><use href="#ic-download"/></svg>Download PDF</button></div></div>`;
   }
 
@@ -175,7 +205,7 @@
     if(cat==='artwork'){ if(artFilterG) list=list.filter(it=>(it.general||[]).includes(artFilterG)); if(artFilterS) list=list.filter(it=>(it.specific||[]).includes(artFilterS)); }
     grid.className='ba-grid '+(cat==='guidelines'?'ba-grid-guide':'')+(viewMode==='list'?' list':'');
     grid.innerHTML = list.length ? list.map(it=> cat==='guidelines'?guideCardHTML(it):cardHTML(cat,it)).join('')
-      : `<div class="ba-empty">No ${statusFilter==='archived'?'archived ':''}${esc(CATS.find(c=>c.id===cat).name.toLowerCase())}${statusFilter==='archived'?'':' yet'}.</div>`;
+      : `<div class="ba-empty">No ${statusFilter==='archived'?'archived ':''}${esc(CATS.find(c=>c.id===cat).name.toLowerCase())}${statusFilter==='archived'?'':' yet'}.${DEMO?'':` Add them in <a href="Merchsmith Organisations.html">Organisations</a> › ${esc(CUST.name)} › Brand.`}</div>`;
     if(count) count.textContent=`${list.length} item${list.length===1?'':'s'}`;
     wireGrid(cat); if(cat==='artwork') wireArtSub();
   }
@@ -284,7 +314,7 @@
     let preview;
     if(cat==='colours') preview=`<div class="ba-dprev" style="background:${it.hex};${it.hex.toUpperCase()==='#FFFFFF'?'box-shadow:inset 0 0 0 1px var(--line-soft)':''}"></div>`;
     else if(cat==='fonts') preview=`<div class="ba-dprev font" style="font-family:${it.stack};font-weight:${it.weight}">Aa Bb Cc 123</div>`;
-    else preview=`<div class="ba-dprev img"><image-slot id="ba-${it.img}" shape="rounded" fit="contain" placeholder="Asset"></image-slot></div>`;
+    else preview=it.src?`<div class="ba-dprev img"${it.dark?' style="background:#23242f"':''}><img src="${esc(it.src)}" alt="" style="width:100%;height:100%;object-fit:contain${it.mono?';filter:brightness(0) invert(1)':''}"></div>`:it.img?`<div class="ba-dprev img"><image-slot id="ba-${it.img}" shape="rounded" fit="contain" placeholder="Asset"></image-slot></div>`:`<div class="ba-dprev img ba-file"><span>${esc(((it.fmts||[])[0]||'file').replace('.','').toUpperCase())}</span></div>`;
     const kv=[];
     if(it.pantone) kv.push(['Pantone',it.pantone]); if(it.cmyk) kv.push(['CMYK',it.cmyk]); if(it.hex) kv.push(['Hex',it.hex]);
     if(it.fmt) kv.push(['Format',it.fmt]); if(it.fmts) kv.push(['Formats',it.fmts.join(', ')]);

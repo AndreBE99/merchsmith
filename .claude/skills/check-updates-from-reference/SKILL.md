@@ -18,7 +18,7 @@ Argument is optional. Default: **7 days back from today** (use the real current 
 
 ## Step 1 - Load the current TODO file
 
-If it exists, read it fully. Keep every open task and its state; you will merge into it, never overwrite blindly. Note the `Último check` date, the `Baseline` commit and the list of already-completed items (to avoid re-adding them).
+If it exists, read it fully. Note the `Último check` date, the `Baseline` commit, the open tasks/decisions of the previous pass and the already-completed items (to avoid re-adding them). Each new pass **replaces** the previous task list (see Step 4 numbering rules): before rewriting, check which previous open tasks are still pending in the real code so they are carried over, not lost.
 
 ## Step 2 - Collect changes (three independent sources, cross-check them)
 
@@ -52,12 +52,16 @@ Each task is one implementable unit (a session should be able to finish it). Fie
 ```
 
 Rules:
-- Task ids are stable and never reused; continue numbering from the highest id in the file.
+- **Numbering restarts at 1 on every new pass**: tasks are `T-1, T-2…` and decisions `D-1, D-2…`. The new list **replaces** the previous open-task and decision lists entirely (do not append to them, do not keep old ids).
+  - A previous open task that is still pending (verified in code) is carried into the new list with a new id and a note `(antes T-xxx del check YYYY-MM-DD)`; one that is done, obsolete or superseded is just dropped from the list and counted in the history row.
+  - A previous decision already answered is applied to its tasks (state it in the task: "Decisión tomada YYYY-MM-DD: …") instead of being re-listed; unanswered ones are carried over with a new D-id.
+  - Within a pass ids are stable: later progress updates and "Completadas" in that same pass keep them.
+  - Old "Completadas", "Descartadas" and long per-task detail from previous passes are not kept; the "Historial de checks" table keeps one row per pass (window, nº de tareas, cerradas) so the trail survives.
 - Group by area (Storefront, Proyectos, Admin, Ajustes, Feeds/Datos, Emails/Notificaciones, Layout/Tokens, Docs/Specs) and order by priority inside each group. P0 = data model/contract changes and blockers for other tasks; P1 = functional features; P2 = visual polish/copy.
 - Merge duplicates: several log entries on the same feature become one task with all sources listed. If a later entry supersedes an earlier one, implement only the final behaviour and mention the superseded one.
 - Purely cosmetic reference-only changes (prototype tooling, thumbnails, concept pages with no real-system counterpart) go in a short section "Sin acción (solo prototipo)" with the reason, not as tasks.
 - If something is ambiguous or the reference contradicts the real system's deliberate decision, create a task of type **Decisión** ("Decidir: …") with the options, instead of guessing.
-- Existing open tasks: if the new analysis shows one is now obsolete, superseded or already done, move it to Completadas / Descartadas with a note; never silently delete.
+- Within the current pass: a task that turns out obsolete, superseded or done moves to Completadas / Descartadas with a note; never silently delete. Across passes, see the numbering rules above.
 
 ## Step 5 - Write / update the TODO file
 
@@ -87,7 +91,7 @@ Structure of `REFERENCE-UPDATES-TODO.md`:
 <prompt corto y autocontenido: qué es este archivo, cómo retomar (leer Resumen + primera tarea P0 abierta), reglas del proyecto relevantes, y cómo marcar tareas hechas>
 ```
 
-Update `Último check`, `Ventana`, `Baseline` (current `HEAD` short hash, plus note if there are uncommitted reference changes - in that case record a content fingerprint: `git diff -w --stat | tail -1`) and the history table. Keep completed tasks as one-liners so the file stays short; the open-task section must be the only long part.
+Rewrite the file for the new pass (only the Historial table and still-valid project rules in Handoff are carried over). Update `Último check`, `Ventana`, `Baseline` (current `HEAD` short hash, plus note if there are uncommitted reference changes - in that case record a content fingerprint: `git diff -w --stat | tail -1`) and the history table. Keep completed tasks as one-liners so the file stays short; the open-task section must be the only long part.
 
 ## Step 6 - Marking progress (used on later invocations and by other sessions)
 

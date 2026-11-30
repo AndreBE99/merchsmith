@@ -9,6 +9,8 @@
 <link rel="stylesheet" href="tokens.css">
 <link rel="stylesheet" href="components.css">
 <script>if(/[?&]store=merchsmith\b/.test(location.search)) window.MS_SCOPE='platform';</script>
+<style>.pgsec.ldt-flash{box-shadow:0 0 0 3px var(--tint-peri,#e6e8fa);border-color:var(--periwinkle,#8b8fe0)!important;transition:box-shadow .3s;}</style>
+<script>/* the Customer terms tab moved into Pages › Terms & conditions (Nov 2026) */ if(/tab=custterms\b/.test(location.hash)){ try{ history.replaceState(null,'',location.pathname+location.search+'#tab=pages&p=terms'); }catch(e){} }</script>
 <script>if(/tab=billing/.test(location.hash)){ const m=location.hash.match(/sub=(\w+)/); location.replace('Merchsmith Finance.html'+(m?'#sub='+m[1]:'')); }</script>
 <script src="theme.js?v=13"></script>
 <style>
@@ -160,6 +162,10 @@ a.settab{text-decoration:none;display:inline-block;}
 .card{background:#fff;border:1px solid var(--line-soft);border-radius:18px;padding:24px 26px;margin-top:22px;box-shadow:0 4px 16px rgba(40,44,80,.04);}
 #orgProfileMount .op{max-width:none;margin-top:22px;border-radius:18px;padding:24px 26px;box-shadow:0 4px 16px rgba(40,44,80,.04);}
 #orgProfileMount .op-hdt{min-width:0;}
+.orguse{font-size:13.5px;color:var(--ink-2);line-height:1.55;background:var(--tint-peri,#eef0fa);border-radius:12px;padding:12px 16px;margin:0 0 -6px;}
+.orguse a{color:var(--periwinkle-deep);font-weight:700;}
+.orgph{font-size:12px;color:var(--muted);margin:-4px 0 10px;}
+.orgph code{font:inherit;font-weight:700;color:var(--periwinkle-deep);background:var(--paper-2);border-radius:5px;padding:1px 5px;}
 .card-h{display:flex;align-items:center;gap:12px;margin-bottom:6px;}
 .card-h h2{font-family:var(--serif);font-weight:500;font-size:23px;margin:0;}
 .tag{font-size:10.5px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--periwinkle-deep);background:var(--paper-2);border-radius:6px;padding:3px 9px;}
@@ -327,6 +333,7 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;back
     <button class="settab" data-panel="poterms">Purchasing terms</button>
     <button class="settab" data-panel="saleslit">Sales literature</button>
     <button class="settab" data-panel="warndrafts">Warning drafts</button>
+    <button class="settab" data-panel="aifeatures">AI features</button>
     </div></div>
   </div>
   <!-- Store tabs: same groups, order and names as the left menu's Store panel (sidebar.js) -->
@@ -403,6 +410,7 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;back
   <div class="panel" id="panel-poterms" hidden><div id="poTermsMount"></div></div>
 
   <div class="panel" id="panel-custdefaults" hidden><div id="custDefMount"></div></div>
+  <div class="panel" id="panel-aifeatures" hidden><div id="aiMount"></div></div>
 
   <div class="panel" id="panel-pages" hidden>
   <div class="card">
@@ -422,7 +430,9 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;back
   </div>
   </div>
 
-  <div class="panel" id="panel-orgprofile" hidden><div id="orgProfileMount"></div></div>
+  <div class="panel" id="panel-orgprofile" hidden>
+    <p class="orguse">Your legal name, company number, VAT number, addresses, email and phone fill in your <a href="#tab=footer" data-gotab="footer">footer</a> and your <a href="#tab=pages" data-gotab="pages">Terms &amp; conditions, Privacy and Contact us pages</a>. Change them here and every page follows, except where you have typed over a detail on that page. Name an address <b>Postal address</b> to use it as your postal address.</p>
+    <div id="orgProfileMount"></div></div>
 
   <div class="panel" id="panel-branding" hidden>
   <div class="card">
@@ -489,6 +499,10 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;back
     <div id="subBox"></div>
   </div>
   <div class="card">
+    <div class="card-h"><h2>Account owner</h2></div>
+    <div id="ownBox"></div>
+  </div>
+  <div class="card">
     <div class="card-h"><h2>What counts as a seat</h2></div>
     <p class="lede">A seat is one billable user in <b>your own team</b>. Your customers and your suppliers log in free — they never count towards your allowance and are never billed, on any plan.</p>
     <div id="subRoles"></div>
@@ -511,7 +525,7 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;back
 </svg>
 <script src="names.js?v=2"></script>
 <script src="address.js?v=1"></script>
-<script src="admin-data.js?v=10"></script>
+<script src="admin-data.js?v=12"></script>
 <script src="store-domain.js?v=3"></script>
 <script src="bacs-deadline.js?v=2"></script>
 <script src="po-lines.js?v=1"></script>
@@ -522,10 +536,11 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;back
 <script src="finance-invoices.js?v=5"></script>
 <script src="store-appearance.js?v=4"></script>
 <script src="subinv-doc.js?v=2"></script>
-<script src="billing.js?v=7"></script>
+<script src="billing.js?v=8"></script>
+<script src="account-owner.js?v=1"></script>
 <script src="markup.js?v=1"></script>
 <script src="discounts.js?v=2"></script>
-<script src="org-data.js?v=8"></script>
+<script src="org-data.js?v=13"></script>
 <script src="sample-policy.js?v=1"></script>
 <script src="promo-codes.js?v=2"></script>
 <script src="store-structure.js"></script>
@@ -537,6 +552,7 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;back
 <script src="sus-score.js?v=11"></script>
 <script src="product-notes.js?v=4"></script>
 <script src="dist-storerange.js?v=27"></script>
+<script src="range-req.js?v=1"></script>
 <script src="ms-brands.js?v=2"></script>
 <script src="ms-tags.js?v=3"></script>
 <script src="ms-dist-tags.js?v=1"></script>
@@ -545,16 +561,17 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;back
 <script src="dist-storehome.js?v=10"></script>
 <script src="image-slot.js"></script>
 <script src="logos.js"></script>
-<script src="identity.js"></script>
+<script src="identity.js?v=2"></script>
 <script src="avatars.js"></script>
-<script src="people.js?v=19"></script>
-<script src="org-profile.js?v=14"></script>
-<script src="sidebar.js?v=28"></script>
-<script src="site-content.js?v=2"></script>
-<script src="chrome.js?v=6"></script>
+<script src="people.js?v=21"></script>
+<script src="erasure.js?v=1"></script>
+<script src="org-profile.js?v=15"></script>
+<script src="sidebar.js?v=37"></script>
+<script src="site-content.js?v=8"></script>
+<script src="chrome.js?v=7"></script>
 <script>
 const ML=window.MSLead;
-const toast=(()=>{ const el=document.getElementById('toast'); let t; return ()=>{ el.classList.add('show'); clearTimeout(t); t=setTimeout(()=>el.classList.remove('show'),1400); }; })();
+const toast=(()=>{ const el=document.getElementById('toast'); let t, d=null; return m=>{ const sp=el.querySelector('span')||el; if(d===null) d=sp.textContent; sp.textContent=m||d; el.classList.add('show'); clearTimeout(t); t=setTimeout(()=>el.classList.remove('show'),m?3600:1400); }; })();
 function render(){ document.getElementById('gVal').textContent=ML.globalLieu(); document.getElementById('fLieu').textContent=ML.globalLieu(); if(ML.custSampleLead){ document.getElementById('csU').textContent=ML.custSampleLead('unbranded'); document.getElementById('csB').textContent=ML.custSampleLead('branded'); } }
 document.querySelectorAll('[data-cs]').forEach(b=>b.onclick=()=>{ const t=b.dataset.cs; ML.setCustSampleLead(t,ML.custSampleLead(t)+(+b.dataset.d)); render(); toast(); });
 document.getElementById('gLess').onclick=()=>{ ML.setGlobalLieu(Math.max(0,ML.globalLieu()-1)); render(); toast(); };
@@ -612,6 +629,7 @@ function showTab(name){ const b=document.querySelector('.settab[data-panel="'+na
   if(name==='poterms' && window.MSPOTERMS) MSPOTERMS.settings(document.getElementById('poTermsMount'));
   if(name==='saleslit' && window.MSSALESLIT) MSSALESLIT.settings(document.getElementById('salesLitMount'));
   if(name==='custdefaults' && window.MSCUSTDEF) MSCUSTDEF.settings(document.getElementById('custDefMount'));
+  if(name==='aifeatures' && window.MSAI) MSAI.settingsPanel(document.getElementById('aiMount'));
   if(name==='appearance' && window.MSAPPEAR) MSAPPEAR.mount(document.getElementById('appearanceMount'));
   // Bank details: the Finance page's Bank details section (finance-invoices.js), shown here without Finance's own sub-tabs
   if(name==='bank' && window.MSFIN && window.ADMIN){ const me=ADMIN.distributors.find(d=>d.id==='acme')||ADMIN.distributors[0]; MSFIN.panel(document.getElementById('bankMount'),me,'bank'); }
@@ -657,6 +675,7 @@ function fld(label,path,k,val,ph,ta){
 function tog(path,label,on){
   return `<button class="ftog ${on!==false?'on':''}" data-tog data-path="${path}" data-k="on" title="${label}"></button>`;
 }
+const ORG=()=>window.MSORGD?MSORGD.get():{};
 function renderFooter(){
   const c=FCFG;
   const cols=(c.cols||[]).map((col,ci)=>`<div class="fgrp">
@@ -689,9 +708,10 @@ function renderFooter(){
   </div>
 
   <div class="fgrp">
-    <div class="fgrp-h"><h3>Contact details</h3>${tog('contact','Show contact details',c.contact.on)}<span class="hint">Also shown on the Contact us page</span></div>
-    ${fld('Email','contact','email',c.contact.email,'hello@example.com')}
-    ${fld('Phone','contact','phone',c.contact.phone,'+44 …')}
+    <div class="fgrp-h"><h3>Contact details</h3>${tog('contact','Show contact details',c.contact.on)}<span class="hint">From your Organisation profile unless you type over them</span></div>
+    ${fld('Email','contact','email',c.contact.email,ORG().email||'hello@example.com')}
+    ${fld('Phone','contact','phone',c.contact.phone,ORG().phone||'+44 …')}
+    <p class="orgph">Leave blank to use your <a href="#tab=orgprofile" data-gotab="orgprofile">Organisation profile</a>. Anything typed here is used in the footer only.</p>
   </div>
 
   <div class="fgrp">
@@ -735,7 +755,8 @@ function renderFooter(){
 
   <div class="fgrp">
     <div class="fgrp-h"><h3>Bottom row</h3></div>
-    ${fld('Copyright','','copyright',c.copyright,'© 2026 Your company')}
+    ${fld('Copyright','','copyright',c.copyright,ORG().legalName?'© '+new Date().getFullYear()+' '+ORG().legalName:'© 2026 Your company')}
+    <p class="orgph">Leave blank to show your legal name from the Organisation profile.</p>
     ${linkRows(c.legal,'legal')}
     <div style="margin-top:10px"><button class="btn ghost" style="padding:6px 12px;font-size:12.5px" id="fAddLegal">+ Add legal link</button></div>
     <div class="ffield" style="margin-top:6px"><span class="flab">Powered by</span>
@@ -861,6 +882,7 @@ document.getElementById('fPreview').onclick=()=>{ readFooterDOM();
   try{ localStorage.setItem((window.MSChrome&&MSChrome.FOOTER_KEY)||'ms-footer-cfg',JSON.stringify(FCFG)); }catch(e){}
   location.href=window.MS_SCOPE==='platform'?'Merchsmith Store.html?store=merchsmith':'Merchsmith Page.html?p=about'; };
 renderFooter();
+window.addEventListener('ms-org-updated',()=>{ readFooterDOM(); renderFooter(); });   // placeholders show the profile's current values
 
 /* ---- content pages editor ----
    One editor driven by page TYPE: editorial (sections/stats/CTA), legal
@@ -872,7 +894,7 @@ renderFooter();
   const e2=v=>String(v==null?'':v).replace(/"/g,'&quot;').replace(/</g,'&lt;');
 
   function list(){
-    L.innerHTML=MSSITE.PAGES.map(pg=>{
+    L.innerHTML=(MSSITE.storePages?MSSITE.storePages():MSSITE.PAGES).map(pg=>{
       const ed=MSSITE.isEdited(pg.slug);
       if(pg.platform) return `<div class="pgrow">
         <div style="flex:1;min-width:0"><b>${e2(pg.title)}</b> <span class="slug">?p=${e2(pg.slug)}</span></div>
@@ -895,6 +917,7 @@ renderFooter();
       ? `<textarea data-f="${k}" placeholder="${e2(ph)}">${e2(val)}</textarea>`
       : `<input type="text" data-f="${k}" value="${e2(val)}" placeholder="${e2(ph)}">`}</div>`;
 
+  let confOff=false; // wording changed since this page was opened or saved: the terms confirmation starts unticked
   function editor(){
     let h=f('Standfirst','standfirst',P.standfirst,'The one-paragraph summary under the title',true);
     if(P.type==='editorial'){
@@ -918,6 +941,8 @@ renderFooter();
         ${f('Button','cta.t',(P.cta||{}).t,"Let's Talk.")}</div>`;
     }
     if(P.type==='legal'){
+      if(cur==='terms'&&window.MSLEAD) h+=MSLEAD.pageEditorBlock(P);
+      if(!P.platform) h+=`<p class="orgph">Details in curly brackets, such as <code>{Legal name}</code>, <code>{Company number}</code>, <code>{Registered office}</code> or <code>{Email}</code>, fill from your <a href="#tab=orgprofile" data-gotab="orgprofile">Organisation profile</a> when the page is shown. Type over one to use different wording on this page only.</p>`;
       h+=f('Last reviewed','reviewed',P.reviewed,'e.g. 12 September 2026')
        +(P.clauses||[]).map((c,i)=>`<div class="pgsec"><div class="pgsec-h"><span>Clause ${i+1}</span>
           <span class="sp"></span><button class="xbtn" data-delcl="${i}">×</button></div>
@@ -937,13 +962,15 @@ renderFooter();
        +`<div><button class="btn ghost" style="padding:6px 12px;font-size:12.5px" id="pgAddGrp">+ Add group</button></div>`;
     }
     if(P.type==='contact'){
-      h+=f('Opening hours','hours',P.hours,'Monday to Friday, 9am to 5.30pm')
+      h+=`<p class="orgph">Email, phone and addresses come from your <a href="#tab=orgprofile" data-gotab="orgprofile">Organisation profile</a>. Leave a box blank, or keep a token such as <code>{Registered office}</code>, to use it; type over it to use something else on this page only.</p>`
+       +f('Email','email',P.email,ORG().email||'hello@example.com')
+       +f('Phone','phone',P.phone,ORG().phone||'+44 …')
+       +f('Opening hours','hours',P.hours,'Monday to Friday, 9am to 5.30pm')
        +(P.offices||[]).map((o,i)=>`<div class="pgsec"><div class="pgsec-h"><span>Location ${i+1}</span>
           <span class="sp"></span><button class="xbtn" data-deloff="${i}">×</button></div>
           ${f('Name','offices.'+i+'.h',o.h,'Head office')}
           ${f('Address','offices.'+i+'.body',o.body,'One line per line',true)}</div>`).join('')
-       +`<div><button class="btn ghost" style="padding:6px 12px;font-size:12.5px" id="pgAddOff">+ Add location</button></div>
-         <p class="lede" style="margin-top:14px">Email and phone come from <b>Footer → Contact details</b> so they stay in step with the footer.</p>`;
+       +`<div><button class="btn ghost" style="padding:6px 12px;font-size:12.5px" id="pgAddOff">+ Add location</button></div>`;
     }
     ED.innerHTML=h;
 
@@ -963,6 +990,13 @@ renderFooter();
     del('[data-deloff]',b=>P.offices.splice(+b.dataset.deloff,1));
     del('[data-delq]',b=>{ const [g,i]=b.dataset.delq.split('.').map(Number); P.groups[g].items.splice(i,1); });
     ED.querySelectorAll('[data-simg]').forEach(cb=>cb.onchange=()=>{ read(); });
+    // Terms & conditions: Merchsmith's required points + ready-made clause (customer sign-up agrees to this page)
+    // ticking a required point adds its wording to the "Our online platform" clause (made if missing); unticking removes it
+    ED.querySelectorAll('[data-ldreq]').forEach(x=>x.onchange=()=>{ read(); P.clauses=MSLEAD.applyReq(P.clauses,x.dataset.ldreq,x.checked); confOff=true; editor();
+      const cl=[...ED.querySelectorAll('.pgsec')].find(sec=>{ const i=sec.querySelector('input[data-f$=".h"]'); return i&&i.value===MSLEAD.CLAUSE_H; }); if(cl&&x.checked){ cl.classList.add('ldt-flash'); setTimeout(()=>cl.classList.remove('ldt-flash'),1400); } });
+    const ts=ED.querySelector('[data-ldsample]'); if(ts) ts.onclick=()=>{ read(); P.clauses=MSLEAD.SAMPLE_CLAUSES(); confOff=true; editor(); };
+    // confirming the terms lives here now (the Customer terms tab was removed): editing any wording unticks the confirmation
+    const cf=ED.querySelector('[data-ldconf]'); if(cf){ if(confOff) cf.checked=false; ED.querySelectorAll('input:not([type=checkbox]),textarea').forEach(x=>x.addEventListener('input',()=>{ cf.checked=false; confOff=true; })); }
   }
 
   // write a dotted path into P
@@ -978,7 +1012,7 @@ renderFooter();
   }
 
   function open(slug){
-    cur=slug; P=MSSITE.page(slug);
+    cur=slug; P=MSSITE.page(slug); confOff=false;
     document.getElementById('pgEditTitle').textContent='Edit · '+P.title;
     document.getElementById('pgEditType').textContent=P.type;
     document.getElementById('pgView').onclick=()=>location.href=MSSITE.url(slug);
@@ -986,7 +1020,16 @@ renderFooter();
     window.scrollTo(0,Math.max(0,card.offsetTop-20));
   }
   document.getElementById('pgSave').onclick=()=>{ read();
-    const {slug,title,type,nav,...content}=P; MSSITE.setPage(cur,content); list(); toast(); };
+    const {slug,title,type,nav,...content}=P; let msg='';
+    if(cur==='terms'&&window.MSLEAD){ const cf=ED.querySelector('[data-ldconf]'), want=!!(cf&&cf.checked);
+      MSLEAD.saveReq(MSLEAD.readEditorReq(ED)); const v0=MSLEAD.terms().version; MSSITE.setPage(cur,content); const t=MSLEAD.terms(), nv=t.version!==v0;
+      if(want){ const iss=MSLEAD.termsIssues().filter(x=>x!=='confirm them');
+        if(!iss.length){ if(!t.confirmedAt) MSLEAD.confirmTerms(true); msg='Saved. Version '+t.version+' is live for sign-up'+(nv?'; customers will be asked to agree to it.':'.'); }
+        else msg='Saved, but not confirmed yet: '+iss.join(', ')+'.'; }
+      else { if(t.confirmedAt) MSLEAD.confirmTerms(false); msg=(nv?'Saved as version '+t.version+'. ':'Saved. ')+'Tick the confirmation to make it live for sign-up.'; }
+      confOff=false; editor(); }
+    else MSSITE.setPage(cur,content);
+    list(); toast(msg||undefined); };
   document.getElementById('pgRevert').onclick=()=>{
     if(!confirm('Revert this page to its default content?')) return;
     MSSITE.resetPage(cur); P=MSSITE.page(cur); editor(); list(); toast(); };
@@ -994,7 +1037,8 @@ renderFooter();
   list();
   // deep link from a page's "Edit this page" link
   const dp=(location.hash.match(/[#&]p=([^&]+)/)||[])[1];
-  if(dp && MSSITE.PAGES.some(x=>x.slug===decodeURIComponent(dp)&&!x.platform)) open(decodeURIComponent(dp));
+  if(dp && MSSITE.PAGES.some(x=>x.slug===decodeURIComponent(dp)&&!x.platform)) document.addEventListener('DOMContentLoaded',()=>open(decodeURIComponent(dp)));
+  window.addEventListener('hashchange',()=>{ const d=(location.hash.match(/[#&]p=([^&]+)/)||[])[1]; if(d&&d!==cur&&MSSITE.PAGES.some(x=>x.slug===decodeURIComponent(d)&&!x.platform)) setTimeout(()=>open(decodeURIComponent(d)),0); });
 })();
 
 /* ---- branding: colourway sets + logos ---- */
@@ -1174,7 +1218,7 @@ renderFooter();
 /* ---- subscription (the distributor's own plan) ----
    Reads the same ADMIN model the platform console bills from, so the seat
    allowance, overage rate and total shown here cannot drift from the invoice. */
-function renderSubscription(){
+function renderSubscription(){ if(window.MSOWNER) MSOWNER.render(document.getElementById('ownBox'));
   const A=window.ADMIN; const box=document.getElementById('subBox'); if(!A||!box) return;
   const me=A.distributors.find(d=>d.name==='Mojo Promotions')||A.distributors[0];
   const s=A.seatInfo(me), pct=Math.min(100,Math.round(s.used/Math.max(1,s.included)*100));
@@ -1187,9 +1231,12 @@ function renderSubscription(){
       <div class="subfig tot"><b>${s.totalTxt}</b><span>Total / month</span></div>
     </div>
     <div class="seatbar big ${s.extra?'over':''}"><i style="width:${pct}%"></i></div>
+    <p class="subline">Your agreement with Merchsmith: <a href="Merchsmith Page.html#p=merchsmith-distributor-agreement" style="color:var(--periwinkle-deep);font-weight:700">Distributor Agreement</a> · <a href="Merchsmith Page.html#p=merchsmith-data-processing" style="color:var(--periwinkle-deep);font-weight:700">Data Processing Schedule</a> · <a href="Merchsmith Page.html#p=merchsmith-ai" style="color:var(--periwinkle-deep);font-weight:700">How Merchsmith uses AI</a></p><div id="ptStatus"></div>
     <p class="subline">${s.extra
       ? `<b>${s.used} of ${s.included} included seats used</b>, ${s.extra} extra at ${s.rateTxt} per seat — <b>${s.overageTxt}</b> added to your ${s.baseTxt} base this month.`
       : `<b>${s.used} of ${s.included} included seats used.</b> You can add ${s.included-s.used} more at no extra cost; after that each seat is ${s.rateTxt} a month.`}</p>${A.onboardingFee&&me.joined?`<p class="subline">One-off onboarding fee of ${A.onboardingFee.txt}${window.MSBILL&&!MSBILL.vatOf(me).on?'':' + VAT'} paid when you signed up on ${new Date(me.joined).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})} (non-refundable).</p>`:''}${window.MSBILL?(()=>{ const I=MSBILL.invoices(me), L=I.find(x=>!x.onboarding), O=I.find(x=>x.onboarding); return (L||O)?`<p class="subline subinv">${L?`Latest invoice ${MSBILL.invLink(me,L)}`:''}${O?`${L?' · ':''}Onboarding fee invoice ${MSBILL.invLink(me,O)}`:''}${L?` · <a href="#tab=billing&sub=plan" data-subbill>All invoices ›</a>`:''}</p>`:''; })():''}`;
+  if(window.MSPTERMS) MSPTERMS.status(document.getElementById('ptStatus'),'distributor',me.name||'Mojo Promotions');
+  else document.addEventListener('DOMContentLoaded',()=>{ if(window.MSPTERMS) MSPTERMS.status(document.getElementById('ptStatus'),'distributor',me.name||'Mojo Promotions'); });
   const roles=document.getElementById('subRoles');
   if(roles) roles.innerHTML=`<div class="rolecols">
     <div><h4 class="rolh bill">Billable — counts as a seat</h4><ul class="rolelist">${(A.seatRoles||[]).map(r=>`<li>${r}</li>`).join('')}</ul></div>
@@ -1224,7 +1271,12 @@ if((location.hash.match(/tab=([a-z]+)/i)||[])[1]==='subscription') renderSubscri
 <script src="sales-lit.js?v=1"></script>
 <script src="po-terms.js?v=2"></script>
 <script src="customer-defaults.js?v=2"></script>
-<script src="notifications.js?v=15"></script>
+<script src="cust-lead.js?v=13"></script>
+<script src="ai-prefs.js?v=4"></script>
+<script src="platform-terms.js?v=1"></script>
+<script>(function(){ const p=document.getElementById('panel-aifeatures'); if(p&&!p.hidden&&window.MSAI) MSAI.settingsPanel(document.getElementById('aiMount')); })();</script>
+
+<script src="notifications.js?v=16"></script>
 <script>(function(){ const p=document.getElementById('panel-custdefaults'); if(p&&!p.hidden&&window.MSCUSTDEF) MSCUSTDEF.settings(document.getElementById('custDefMount')); })();</script>
 <script>(function(){ const p=document.getElementById('panel-saleslit'); if(p&&!p.hidden&&window.MSSALESLIT) MSSALESLIT.settings(document.getElementById('salesLitMount')); })();</script>
 <script>(function(){ const go=()=>{ const el=document.getElementById('splitDefMount'); if(el&&window.MSSPLIT&&MSSPLIT.defaultsPanel) MSSPLIT.defaultsPanel(el); }; document.readyState==='loading'?document.addEventListener('DOMContentLoaded',go):go(); })();</script>

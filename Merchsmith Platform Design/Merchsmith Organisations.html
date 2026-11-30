@@ -368,6 +368,7 @@ html.ui-polish .sd-head .sd-meta{color:var(--ink-2)!important;} html.ui-polish .
     <button class="tab active" data-tab="customers">Customers <span class="ct">8</span></button>
     <button class="tab" data-tab="suppliers">Suppliers <span class="ct">5</span></button>
     <button class="tab" data-tab="users">Users</button>
+    <button class="tab" data-tab="stats" id="statsTab">Stats</button>
   </div>
 
   <!-- CUSTOMERS -->
@@ -382,6 +383,8 @@ html.ui-polish .sd-head .sd-meta{color:var(--ink-2)!important;} html.ui-polish .
   <!-- SUPPLIERS -->
   <!-- USERS: the Users page, embedded without its header and menu (Merchsmith Users.html?embed=1) -->
   <div class="panel" id="panel-users"></div>
+  <!-- STATS: customer and supplier stats (org-stats.js) -->
+  <div class="panel" id="panel-stats"></div>
 
   <div class="panel" id="panel-suppliers">
     <div class="toolbar">
@@ -398,21 +401,25 @@ html.ui-polish .sd-head .sd-meta{color:var(--ink-2)!important;} html.ui-polish .
 <aside class="drawer" id="drawer"></aside>
 
 <script src="logos.js"></script>
-<script src="identity.js"></script>
-<script src="sidebar.js?v=28"></script>
-<script src="chrome.js?v=6"></script>
+<script src="identity.js?v=2"></script>
+<script src="sidebar.js?v=37"></script>
+<script src="chrome.js?v=7"></script>
 <script src="lead-times.js?v=3"></script>
 <script src="avatars.js"></script>
 <script src="names.js?v=2"></script>
 <script src="address.js?v=1"></script>
-<script src="org-data.js?v=11"></script>
-<script src="cust-account.js?v=5"></script>
+<script src="org-data.js?v=13"></script>
+<script src="cust-account.js?v=6"></script>
 <script src="customer-defaults.js?v=2"></script>
-<script src="terms-approval.js?v=4"></script>
-<script src="cust-onboard.js?v=9"></script>
+<script src="terms-approval.js?v=5"></script>
+<script src="cust-onboard.js?v=13"></script>
+<script src="cust-lead.js?v=13"></script>
+<script src="saved-replies.js?v=1"></script>
+<script src="leads.js?v=39"></script>
 <script src="ms-comments.js"></script>
 <script src="product-notes.js?v=5"></script>
-<script src="people.js?v=17"></script>
+<script src="people.js?v=21"></script>
+<script src="erasure.js?v=1"></script>
 <script src="ms-mode.js?v=1"></script>
 <script src="store-feed.js?v=2"></script>
 <script src="catalogue-data.js?v=12"></script>
@@ -420,16 +427,32 @@ html.ui-polish .sd-head .sd-meta{color:var(--ink-2)!important;} html.ui-polish .
 <script src="sus-score.js?v=11"></script>
 <script src="admin-access.js?v=1"></script>
 <script src="ghost-access.js?v=1"></script>
-<script src="activity.js?v=1"></script>
-<script src="org-page.js?v=53"></script>
+<script src="activity.js?v=2"></script>
+<script src="ai-prefs.js?v=4"></script>
+<script src="order-data.js?v=11"></script>
+<script src="demo-orders.js?v=2"></script>
+<script src="dashboards.js?v=14"></script>
+<script src="project-ref.js?v=1"></script>
+<script src="two-supplier.js"></script>
+<script src="po-lines.js?v=1"></script>
+<script src="finance-integrations.js?v=2"></script>
+<script src="finance-tables.js?v=14"></script>
+<script src="org-stats.js?v=5"></script>
+<script src="org-page.js?v=62"></script>
 <script src="acct-manager.js?v=3"></script>
 <script src="flags.js?v=2"></script>
 <script src="dist-users.js?v=20"></script>
 <script src="org-map.js?v=3"></script>
-<script src="onboarding.js?v=6"></script>
-<script src="dist-invite.js?v=11"></script>
+<script src="onboarding.js?v=8"></script>
+<script src="dist-invite.js?v=12"></script>
 <script src="sup-invite.js?v=3"></script>
-<script src="org-table.js?v=23"></script>
+<script src="org-table.js?v=25"></script>
+<script>/* Stats tab: customer and supplier stats, drawn when the tab opens; hidden for roles that see neither */
+(function(){ const t=document.getElementById('statsTab'), el=document.getElementById('panel-stats'), S=window.MSORGSTATS; if(!t||!el) return;
+  if(!S||!(S.allowed('cust')||S.allowed('sup'))){ t.hidden=true; return; }
+  const go=()=>setTimeout(()=>S.mount(el),0); document.addEventListener('click',e=>{ if(e.target.closest('.tab[data-tab="stats"]')) go(); });
+  if(/tab=stats/.test(location.hash)) go(); window.addEventListener('hashchange',()=>{ if(/tab=stats/.test(location.hash)) go(); }); })();
+</script>
 <script>/* Users tab: load the embedded Users page the first time the tab opens (click, #tab=users or the left menu) */
 /* embedded page: kept invisible until it has finished drawing (no flash of its own header while it loads) */
 function msRevealFrame(fr,ready){ let done=false; const show=()=>{ if(done) return; done=true; fr.style.opacity='1'; };

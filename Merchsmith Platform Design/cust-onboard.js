@@ -4,7 +4,8 @@
    customers are separate records: no matching against other distributors.
 
    Steps: 1 Organisation · 2 People · 3 Brand · 4 Terms & delivery · Review
-   Finish: Send invitations (status 'invited') or Save as draft ('draft').
+   Finish: Send invitations (status 'invited'), Save as draft ('draft') or Save as lead ('lead': a company that
+   enquired; cust-lead.js takes over with Share project & invite → light sign-up → Check your details).
    A draft reserves a customer number (CUS-####) and nothing else.
    Ownership: the customer owns its profile (step 1 + 3 are their details,
    editable by them after onboarding); the distributor owns the relationship
@@ -85,7 +86,7 @@ window.MSCUSTADD=window.MSCUSTADD||(function(){
         <div class="cw-grid">${field('name','Organisation name',W.name,{req:1,ph:'e.g. Harbour Foods'})}${field('domain','Website',W.domain,{req:1,ph:'harbourfoods.co.uk',hint:'Used for their logo and to suggest email addresses.'})}</div>
         <div data-dup>${dupHTML()}</div>
         <div class="cw-grid">${field('companyNo','Company number',W.companyNo,{ph:'Optional'})}<div class="cw-f"><span>Customer number</span><div class="cw-ro">${esc(W.no||'Assigned when you save')}</div><small>Reserved when you save, including drafts.</small></div></div>
-        <div class="cw-f"><span>Billing address <em>*</em></span></div>${AD()?`<div data-bill>${AD().fieldsHTML(W.billing)}</div>`:field('address','Billing address',W.address,{area:1,ph:'Street, town, postcode'})}`;
+        <div class="cw-f"><span>Billing address</span><small>Needed before you send invitations. Not needed to save a lead: the customer can add it when they check their details.</small></div>${AD()?`<div data-bill>${AD().fieldsHTML(W.billing)}</div>`:field('address','Billing address',W.address,{area:1,ph:'Street, town, postcode'})}`;
       if(step===1) return `<p class="cw-lede">Everyone added here is invited when you send. The main contact can invite more people straight away.</p>
         <h4 class="cw-h">Main contact</h4>
         <div class="cw-grid">${field('c.n','Full name',W.contact.n,{req:1})}${field('c.email','Email',W.contact.email,{req:1,type:'email',ph:W.domain?'name@'+W.domain:''})}</div>
@@ -139,11 +140,12 @@ window.MSCUSTADD=window.MSCUSTADD||(function(){
       el.innerHTML=`<div class="cw-pvh" style="background:${esc(c.primary)}">${b.logoFull?`<img src="${b.logoFull}" alt="">`:`<b style="color:#fff">${esc(W.name||'Customer name')}</b>`}<i></i><i></i></div>
         <div class="cw-pvb" style="background:${esc(c.secondary)};color:${esc(c.ink)}"><span class="cw-pvbadge" style="background:${esc(c.accent)}">New</span><h5 style="color:${esc(c.ink)}">Welcome to your store</h5><p>Order branded merchandise, approve proofs and track deliveries.</p><span class="cw-pvbtn" style="background:${esc(c.primary)}">Browse products</span></div>`; }
 
-    function valid(s){ const e=[];
+    // soft=true (Next, Save as lead): the billing address isn't required yet; Send invitations checks it
+    function valid(s,soft){ const e=[];
       if(s===0&&W.mode==='existing'){ if(!W.existingId) e.push('Choose the customer to add people to.'); return e; }
       if(s===0&&orgMatches(W.name,W.domain,W.id).some(m=>m.level==='exact')&&!W.dupOk) e.push('This looks like a customer you already have. Add people to them instead, or tick “It’s a different organisation”.');
       if(s===1){ const all=[W.contact].concat(W.users); all.forEach(p=>{ const m=personMatch(p,orgIdNow()); if(m&&m.level==='block') e.push((p.email||p.n)+': '+m.text+'.'); }); }
-      if(s===0){ if(!W.name.trim()) e.push('Add the organisation name.'); if(!W.domain.trim()) e.push('Add their website.'); if(AD()) AD().validate(W.billing,'Billing address').forEach(x=>e.push(x.charAt(0).toUpperCase()+x.slice(1))); }
+      if(s===0){ if(!W.name.trim()) e.push('Add the organisation name.'); if(!W.domain.trim()) e.push('Add their website.'); if(AD()&&!soft) AD().validate(W.billing,'Billing address').forEach(x=>e.push(x.charAt(0).toUpperCase()+x.slice(1))); }
       if(s===1){ if(!W.contact.am) e.push('Assign an account manager. Every customer needs at least one person from your team.'); const noAm=W.users.filter(u=>!u.am).length; if(noAm) e.push(noAm+' person'+(noAm>1?'s need':' needs')+' an account manager.');
         if(!W.contact.n.trim()) e.push('Add the main contact’s name.'); if(!EMAIL.test(W.contact.email.trim())) e.push('Add a valid email for the main contact.');
         const bad=W.users.filter(u=>!EMAIL.test(u.email.trim())); if(bad.length) e.push(bad.length+' email address'+(bad.length>1?'es aren’t':' isn’t')+' valid.');
@@ -154,7 +156,7 @@ window.MSCUSTADD=window.MSCUSTADD||(function(){
     function draw(){ box.innerHTML=`<div class="cw-head"><div><h3>${W.mode==='existing'?'Add people'+(W.existingId?' to '+esc((D.customers.find(c=>c.id===W.existingId)||{}).name||''):''):W.id?'Finish setting up '+esc(W.name||'customer'):'Add customer'}</h3><small>Step ${step+1} of ${STEPS.length} · ${STEPS[step]}</small></div><button class="cw-close" data-close aria-label="Close">×</button></div>
         <div class="cw-prog">${STEPS.map((s,i)=>`<button class="${skip(i)?'skip':i<step?'done':i===step?'on':''}" data-go="${i}" ${i>step||skip(i)?'disabled':''} ${skip(i)?'title="Not needed: the customer already has these"':''}><i>${i<step?'✓':i+1}</i><span>${s}</span></button>`).join('')}</div>
         <div class="cw-body">${body()}<p class="cw-err" data-err hidden></p></div>
-        <div class="cw-foot">${W.mode==='existing'?'':'<button class="btn ghost" data-draft>Save as draft</button>'}<span></span>${step?'<button class="btn ghost" data-back>Back</button>':''}${step<STEPS.length-1?'<button class="btn" data-next>Next</button>':'<button class="btn" data-send>Send invitations</button>'}</div>`;
+        <div class="cw-foot">${W.mode==='existing'?'':'<button class="btn ghost" data-draft>Save as draft</button>'+(window.MSLEAD?'<button class="btn ghost" data-lead title="For a company that enquired: share a project with them later from their panel">Save as lead</button>':'')}<span></span>${step?'<button class="btn ghost" data-back>Back</button>':''}${step<STEPS.length-1?'<button class="btn" data-next>Next</button>':'<button class="btn" data-send>Send invitations</button>'}</div>`;
       wire(); pv(); const f=box.querySelector('.cw-body input:not([type=file]):not([type=checkbox]):not([type=color]),.cw-body select'); if(f&&step<4) f.focus(); }
     const setPath=(p,v)=>{ const [a,b2]=p.split('.'); if(!b2) W[a]=v; else if(a==='c') W.contact[b2]=v; else if(a==='t') W.terms[b2]=v; dirty=true; };
     function err(list){ const e=box.querySelector('[data-err]'); e.hidden=!list.length; e.innerHTML=list.map(esc).join('<br>'); if(list.length) e.scrollIntoView&&0; }
@@ -171,7 +173,8 @@ window.MSCUSTADD=window.MSCUSTADD||(function(){
       const dok=box.querySelector('[data-dupok]'); if(dok) dok.onchange=()=>{ W.dupOk=dok.checked; };
       const dupBox=box.querySelector('[data-dup]'); if(dupBox){ const ref=()=>{ dupBox.innerHTML=dupHTML(); dupBox.querySelectorAll('[data-useex]').forEach(b=>b.onclick=()=>{ W.mode='existing'; W.existingId=b.dataset.useex; draw(); }); const d2=dupBox.querySelector('[data-dupok]'); if(d2) d2.onchange=()=>{ W.dupOk=d2.checked; }; };
         ['name','domain'].forEach(k=>{ const i=box.querySelector(`[data-w="${k}"]`); if(i) i.addEventListener('input',()=>{ W.dupOk=false; ref(); }); }); }
-      box.querySelectorAll('[data-w="c.email"],[data-u$=":email"],[data-u$=":n"]').forEach(i=>i.addEventListener('change',()=>draw()));
+      // redraw for duplicate warnings, but not when focus moved to a button: redrawing under the pointer swallowed that first click
+      box.querySelectorAll('[data-w="c.email"],[data-u$=":email"],[data-u$=":n"]').forEach(i=>i.addEventListener('change',()=>setTimeout(()=>{ const a=document.activeElement; if(a&&a.closest&&a.closest('.cw-foot,button')&&box.contains(a)) return; draw(); },0)));
       box.querySelectorAll('[data-urm]').forEach(b=>b.onclick=()=>{ W.users.splice(+b.dataset.urm,1); draw(); });
       const ba=box.querySelector('[data-bulkadd]'); if(ba) ba.onclick=()=>{ const t=box.querySelector('[data-bulk]').value, role=box.querySelector('[data-bulkrole]').value, have=new Set([W.contact.email].concat(W.users.map(u=>u.email)).map(x=>x.toLowerCase()));
         const found=(t.match(/[^\s,;<>]+@[^\s,;<>]+\.[^\s,;<>]+/g)||[]).filter(x=>!have.has(x.toLowerCase())); if(!found.length) return err(['No new email addresses found.']);
@@ -194,8 +197,9 @@ window.MSCUSTADD=window.MSCUSTADD||(function(){
       box.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{ const g=+b.dataset.go; if(g<step||g===step){ step=g; draw(); } });
       box.querySelector('[data-close]').onclick=tryClose;
       const bk=box.querySelector('[data-back]'); if(bk) bk.onclick=()=>{ step--; while(skip(step)) step--; draw(); };
-      const nx=box.querySelector('[data-next]'); if(nx) nx.onclick=()=>{ const e=valid(step); if(e.length) return err(e); step++; while(skip(step)) step++; draw(); };
+      const nx=box.querySelector('[data-next]'); if(nx) nx.onclick=()=>{ const e=valid(step,true); if(e.length) return err(e); step++; while(skip(step)) step++; draw(); };
       const dr=box.querySelector('[data-draft]'); if(dr) dr.onclick=()=>{ if(!W.name.trim()){ step=0; draw(); return err(['Add at least the organisation name to save a draft.']); } if(commit('draft')){ shut(); toast('Draft saved · '+W.no); } };
+      const ld=box.querySelector('[data-lead]'); if(ld) ld.onclick=()=>{ for(let s=0;s<2;s++){ const e=valid(s,true); if(e.length){ step=s; draw(); return err(e); } } if(commit('lead')){ shut(); toast('Lead saved · share a project from their panel when you’re ready'); } };
       const sd=box.querySelector('[data-send]'); if(sd) sd.onclick=()=>{ for(let s=0;s<4;s++){ if(skip(s)) continue; const e=valid(s); if(e.length){ step=s; draw(); return err(e); } }
         const n=1+W.users.length; if(W.mode==='existing'){ if(addExisting()){ shut(); toast(n+' invitation'+(n>1?'s':'')+' sent · added to '+(D.customers.find(c=>c.id===W.existingId)||{}).name); } return; }
         if(commit('invited')){ shut(); toast(n+' invitation'+(n>1?'s':'')+' sent · '+W.name+' added'); } };
@@ -211,7 +215,7 @@ window.MSCUSTADD=window.MSCUSTADD||(function(){
     function commit(status){ const o=db(); if(!W.no){ o.seq=(o.seq||1040)+1; W.no='CUS-'+o.seq; }
       const id=W.id||(W.name.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'customer')+'-'+W.no.slice(4); W.id=id;
       const mk=(u,i)=>{ const n=u.n||u.email.split('@')[0].replace(/[._-]+/g,' ').replace(/\b\w/g,c=>c.toUpperCase()), s=window.MSNAME?MSNAME.split(n):{}; return Object.assign({n,firstName:u.firstName||s.first||'',lastName:u.lastName||s.last||'',pref:u.pref||''},mk0(u,i)); };
-      const mk0=(u,i)=>({role:u.role,title:u.title||u.role,email:u.email,tel:'',last:status==='draft'?'Not invited':'Invited',status:status==='draft'?'draft':'invited',main:i===0});
+      const mk0=(u,i)=>({role:u.role,title:u.title||u.role,email:u.email,tel:'',last:status!=='invited'?'Not invited':'Invited',status:status!=='invited'?'draft':'invited',main:i===0});
       const people=[W.contact].concat(W.users), num=s=>+String(s||'').replace(/[^0-9.]/g,'')||0;
       const addrOf=d=>d.sameAsBilling?btxt(W):d.address, fieldsOf=d=>AD()?(d.sameAsBilling?W.billing:d.addr):{};
       const rec=Object.assign({},(D.customers.find(c=>c.id===id)||{}),{id,customerNo:W.no,name:W.name.trim(),initials:initials(W.name),domain:W.domain.trim().replace(/^https?:\/\//,'').replace(/\/.*$/,''),website:W.domain.trim(),
@@ -225,6 +229,8 @@ window.MSCUSTADD=window.MSCUSTADD||(function(){
       if(window.MSAM) people.forEach(u=>{ if(u.am) MSAM.setUser(id,{n:mk(u,0).n,email:u.email},u.am); });
       if(status==='invited'){ try{ const r=JSON.parse(localStorage.getItem('ms-cust-onboard')||'{}'); r[id]={invitedAt:new Date().toISOString(),done:{},brand:{hasLogo:!!(W.brand.logoFull||W.brand.logoSq)},people:people.length}; localStorage.setItem('ms-cust-onboard',JSON.stringify(r)); localStorage.setItem('ms-cust-onboard-latest',id); }catch(e){} }
       if(ask) T.request(rec,W.terms);
+      if(status==='lead'&&window.MSLEAD) MSLEAD.create(id,{source:'Enquiry',project:''});
+      if(status==='lead'&&window.MSLEADS) MSLEADS.fromCustomer(rec);
       const ct=document.querySelector('.tab[data-tab="customers"] .ct'); if(ct) ct.textContent=D.customers.length;
       try{ window.dispatchEvent(new CustomEvent('ms-org-updated',{detail:{key:id}})); }catch(e){}
       if(window.MSORGTABLE&&MSORGTABLE.redraw) MSORGTABLE.redraw(); return true; }

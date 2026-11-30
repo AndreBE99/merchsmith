@@ -119,12 +119,14 @@
   .msid-home:hover{background:var(--tint-peri,#eceef9);color:var(--periwinkle-deep);}
   .msid-opt.on .tick{opacity:1;}
   .msid-foot{font-size:10.5px;color:var(--muted,#999);padding:6px 11px 4px;border-top:1px solid rgba(20,22,45,.07);margin-top:4px;}
+  .msid-back{display:block;width:100%;text-align:left;border:0;background:#fbeccd;color:#6f4a10;font:inherit;font-size:11.5px;font-weight:800;cursor:pointer;border-radius:8px;}
   @media(max-width:640px){.msid-btn .cap,.msid-btn .lbl{display:none;}}
   `;
   const st=document.createElement('style'); st.textContent=css; document.head.appendChild(st);
 
   const initial = c => c.split(/[\s&]+/).filter(Boolean).map(w=>w[0]).slice(0,2).join('').toUpperCase();
 
+  const esc0=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
   // ---- build the floating switcher ----
   function build(){
     // populate any lockup placeholders on the page
@@ -135,21 +137,23 @@
     const c=IDENTITIES[cur];
     wrap.innerHTML=`
       <button class="msid-btn" id="msidBtn">
-        <span class="swatch" style="background:${c.accent}">${initial(c.who)}</span>
+        <span class="swatch" style="background:${c.accent}">${initial(withProfile(cur).who)}</span>
         <span class="cap">Viewing as</span> <span class="lbl">${c.label}</span>
         <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
       </button>
       <div class="msid-menu" role="menu">
         <div class="msid-head">Viewing the platform as</div>
         ${ORDER.map(k=>{ const i=IDENTITIES[k]; return `<button class="msid-opt ${k===cur?'on':''}" data-id="${k}">
-          <span class="swatch" style="background:${i.accent}">${initial(i.who)}</span>
-          <span class="meta">${i.label}<small>${i.who} · ${i.role}</small></span>
+          <span class="swatch" style="background:${i.accent}">${initial(withProfile(k).who)}</span>
+          <span class="meta">${i.label}<small>${esc0(withProfile(k).who)} · ${esc0(withProfile(k).role)}</small></span>
           <span class="msid-home" data-home="${k}" title="Go to ${i.label} home page" role="button" tabindex="0"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg></span>
           <span class="tick">✓</span></button>`; }).join('')}
+        ${distAs()?`<button class="msid-foot msid-back" data-msidback>Signed in as ${esc0(distAs().n)} (prototype) · back to ${esc0(IDENTITIES.distributor.who)}</button>`:''}
         <div class="msid-foot">Prototype control — switches the whole platform's perspective.</div>
       </div>`;
     document.body.appendChild(wrap);
 
+    const bk=wrap.querySelector('[data-msidback]'); if(bk) bk.addEventListener('click',e=>{ e.stopPropagation(); signInAs(null); location.reload(); });
     const btn=wrap.querySelector('#msidBtn');
     btn.addEventListener('click',e=>{ e.stopPropagation(); wrap.classList.toggle('open'); });
     document.addEventListener('click',()=>wrap.classList.remove('open'));
@@ -169,13 +173,20 @@
   }
 
   // the signed-in person's own profile edits (My profile) override the seed identity
-  function withProfile(k){ const base=IDENTITIES[k]; try{ const s=JSON.parse(localStorage.getItem('ms-people')||'null');
+  // Prototype (Nov 2026): sign in as another member of the distributor's team, to try each role.
+  // 'ms-dist-as' {n, role, roles, owner, title, email}. Set from Your team (a person's profile).
+  function distAs(){ try{ return JSON.parse(localStorage.getItem('ms-dist-as')||'null'); }catch(e){ return null; } }
+  function signInAs(p){ try{ if(p) localStorage.setItem('ms-dist-as',JSON.stringify({n:p.n,role:p.role,roles:p.roles||[p.role],owner:!!p.owner,title:p.title||'',email:p.email||''})); else localStorage.removeItem('ms-dist-as'); }catch(e){}
+    window.dispatchEvent(new CustomEvent('ms-identity-change',{detail:'distributor'})); }
+  function withProfile(k){ const base=IDENTITIES[k];
+    if(k==='distributor'){ const a=distAs(); if(a&&a.n&&a.n!==base.who){ const o=Object.assign({},base,{who:a.n,role:a.role,roles:a.roles,owner:a.owner,title:a.title,email:a.email,signedInAs:true}); delete o.photo; return o; } }
+    try{ const s=JSON.parse(localStorage.getItem('ms-people')||'null');
       const m=s&&s.me&&s.me[k]; if(!m) return base; const o=Object.assign({},base);
       if(m.n) o.who=m.n; if(m.title) o.title=m.title; if(m.email) o.email=m.email; if(m.tel) o.tel=m.tel;
       const p=s.photos&&s.photos[(o.who||'').toLowerCase()]; if(p) o.photo=p; else if(m.photo==='') delete o.photo;
       return o; }catch(e){ return base; } }
   window.addEventListener('ms-org-updated',()=>{ document.querySelectorAll('[data-identity-lockup],.header .brand').forEach(b=>{ if(b.querySelector('.msid-lock')) b.innerHTML=lockupHTML(); }); });
-  window.MSID = { current, set, get:()=>withProfile(current()), all:IDENTITIES, lockupHTML, initial, SUPPLIER,
+  window.MSID = { current, set, get:()=>withProfile(current()), signInAs, signedInAs:distAs, all:IDENTITIES, lockupHTML, initial, SUPPLIER,
     setSupplier(name){ if(!name) return SUPPLIER.name; SUPPLIER.name=name;
       SUPPLIER.short=name.split(/\s+/).slice(0,2).map(w=>w[0]).join('').toUpperCase();
       this.relock(); return SUPPLIER.name; },

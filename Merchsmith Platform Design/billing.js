@@ -248,7 +248,8 @@ window.MSBILL=(function(){
           ${inv.map((x,i)=>`<div class="bl-ir"><b>${esc(x.no)}${x.onboarding?' <small class="bl-onb">Onboarding fee</small>':''}</b><span>${fmtD(x.date)}</span><span>${money(d,x.gross)}</span><span><i class="bl-st ${x.status}">${x.status==='paid'?'Paid':'Failed'}</i></span><button class="dm-copy" data-blinv="${i}">View</button></div>`).join('')}</div>`
         :'<p class="lede" style="margin:0">No invoices yet.</p>'}
       </div>`;
-      el.querySelectorAll('[data-blmethod]').forEach(b=>b.onclick=()=>methodModal(d,draw));
+      // only the Owner changes the payment method (Merchsmith User Roles.html, Nov 2026); Platform Admin always can
+      el.querySelectorAll('[data-blmethod]').forEach(b=>{ const own=!window.MSPEOPLE||!MSPEOPLE.can||(window.MSID&&MSID.current&&MSID.current()==='admin')||MSPEOPLE.can('changePlan'); if(!own){ b.disabled=true; b.title='Only the account Owner can change the payment method'; } b.onclick=()=>{ if(own) methodModal(d,draw); }; });
       const de=el.querySelector('[data-bldetails]'); if(de) de.onclick=()=>detailsModal(d,draw);
       el.querySelectorAll('[data-blinv]').forEach(b=>b.onclick=()=>openInvoice(d,inv[+b.dataset.blinv]));
       const nx=el.querySelector('[data-blnext]'); if(nx) nx.onclick=()=>openInvoice(d,nextInvoice(d));

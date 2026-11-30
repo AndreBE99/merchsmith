@@ -3,10 +3,10 @@ window.HOME = {
   admin: {
     who:'Morgan Slade', role:'Platform Operator', org:'Merchsmith',
     kpis:[
-      {label:'Platform MRR', value:'£6,880', delta:'+8.2%', up:true, note:'Base subscriptions + seat overage'},
+      {label:'Platform MRR', value:'£6,960', delta:'+9.4%', up:true, note:'Base subscriptions + seat overage'},
       {label:'GMV (30d)', value:'£512k', delta:'+12%', up:true},
       {label:'Active distributors', value:'8', delta:'+1', up:true},
-      {label:'Seat overage', value:'£530', delta:'4 distributors', up:true}
+      {label:'Seat overage', value:'£610', delta:'4 distributors', up:true}
     ],
     trend:[38,42,40,48,52,49,58,61,57,64,68,72],
     leaderboard:[

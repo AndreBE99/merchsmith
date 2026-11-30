@@ -47,14 +47,15 @@ h1{font-family:var(--serif);font-weight:500;font-size:28px;line-height:1.15;marg
   <div class="card" id="card"></div>
   <p class="small">Prototype screen — shows what an invited person sees when they open their invitation link.</p>
 </div>
-<script src="identity.js"></script>
+<script src="identity.js?v=2"></script>
 <script src="avatars.js"></script>
 <script src="names.js?v=2"></script>
 <script src="address.js?v=1"></script>
-<script src="org-data.js?v=8"></script>
-<script src="admin-data.js?v=3"></script>
+<script src="org-data.js?v=13"></script>
+<script src="admin-data.js?v=12"></script>
 <script src="product-notes.js?v=5"></script>
-<script src="people.js?v=11"></script>
+<script src="people.js?v=21"></script>
+<script src="erasure.js?v=1"></script>
 <script>(function(){ const q=new URLSearchParams(location.search), D=window.ORG_DATA; if(D&&(D.customers||[]).some(c=>c.id===q.get('org'))) location.replace('Merchsmith Customer Onboarding.html'+location.search); })();</script>
 <script>
 (function(){

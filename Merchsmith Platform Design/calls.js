@@ -163,7 +163,7 @@ window.MSCALLS=window.MSCALLS||(function(){
   /* ---------- Calls page ---------- */
   function mount(root){ if(!ROLE_OK()){ root.innerHTML='<div class="cll-card" style="margin-top:22px;max-width:560px"><h5>Calls isn’t available</h5><p class="cll-sm">Phone calls are available to distributors and Merchsmith. You can still message people in Chats or book a phone meeting in Calendar.</p><div class="cll-row"><a class="pp-btn sm" href="Merchsmith Chats.html">Go to Chats</a><a class="pp-btn ghost sm" href="Merchsmith Calendar.html">Go to Calendar</a></div></div>'; return; }
     if(!me()) return;
-    const S={tab:(location.hash.match(/tab=(\w+)/)||[])[1]||'history',filter:'all',q:'',dq:'',sel:null,play:null};
+    const S={tab:(location.hash.match(/tab=(\w+)/)||[])[1]||'history',filter:'all',q:'',dq:'',sel:decodeURIComponent((location.hash.match(/[#&]call=([^&]+)/)||[])[1]||'')||null,play:null};   // #call=<id> opens that call (Leads › linked call)
     const av=(p,s)=>p&&M().avatar?M().avatar(p,s):`<span class="cll-avph" style="width:${s}px;height:${s}px">${ic('phone',Math.round(s*.45))}</span>`;
     const OUT={answered:'Answered','no-answer':'No answer',missed:'Missed',voicemail:'Voicemail',forwarded:'Forwarded'};
     const dirIc=e=>e.outcome==='forwarded'?ic('xfer',16):e.outcome==='missed'?ic('miss',16):e.outcome==='voicemail'?ic('vm',16):ic(e.dir==='in'?'in':'out',16);
@@ -207,7 +207,7 @@ window.MSCALLS=window.MSCALLS||(function(){
           <input class="cll-search" data-q value="${esc(S.q)}" placeholder="Search name, company, number, notes or project"></div>
         ${groups.length?groups.map(([k,es])=>`<div class="cll-day"><h4>${k===today?'Today':k===yest?'Yesterday':fD(k,{weekday:'long',day:'numeric',month:'long'})}</h4>${es.map(e=>{ const p=person(e.pid);
           return `<button class="cll-r o-${e.outcome}${e.seen?'':' new'}${S.sel===e.id?' sel':''}" data-open="${esc(e.id)}"><span class="cll-dir">${dirIc(e)}</span>${av(p,34)}
-            <span class="cll-ri"><b>${esc(e.name||e.number)}</b><i>${esc([e.org,e.number].filter(Boolean).join(' · '))}</i>${e.summary&&!vmOnly&&!HID()?`<em>${esc(e.summary)}</em>`:''}${e.outcome==='forwarded'?`<em>Answered by ${esc(e.answeredBy||'a colleague')}</em>`:''}${e.triedFwd&&e.triedFwd.length?`<em>No answer from ${esc(e.triedFwd.join(' or '))}</em>`:''}${vmOnly&&e.transcript?`<em>“${esc(e.transcript[e.transcript.length-1].text)}”</em>`:''}</span>
+            <span class="cll-ri"><b>${esc(e.name||e.number)}${window.MSAI&&e.org?' '+MSAI.badge(e.org):''}</b><i>${esc([e.org,e.number].filter(Boolean).join(' · '))}</i>${e.summary&&!vmOnly&&!HID()&&!(window.MSAI&&!MSAI.allowed('summaries',{org:e.org,person:e.name}))?`<em>${esc(e.summary)}</em>`:''}${e.outcome==='forwarded'?`<em>Answered by ${esc(e.answeredBy||'a colleague')}</em>`:''}${e.triedFwd&&e.triedFwd.length?`<em>No answer from ${esc(e.triedFwd.join(' or '))}</em>`:''}${vmOnly&&e.transcript?`<em>“${esc(e.transcript[e.transcript.length-1].text)}”</em>`:''}</span>
             <span class="cll-rm">${e.project?`<span class="cll-pill p">${esc(e.project)}</span>`:''}${e.rec?`<span class="cll-pill r" title="Recording saved">${ic('rec',8)} Rec</span>`:''}<span class="cll-pill o">${e.transfer?'Transferred':OUT[e.outcome]}</span></span>
             <span class="cll-rt"><b>${fT(e.start)}</b><i>${e.dur?mmss(e.dur):'—'}</i></span></button>`; }).join('')}</div>`).join('')
           :`<div class="cll-empty">${vmOnly?'No voicemails.':'No calls match.'}</div>`}`;
@@ -230,7 +230,7 @@ window.MSCALLS=window.MSCALLS||(function(){
             <p class="cll-sm">Prototype: there’s no audio. Recordings are kept for ${db().policy.retention>=365?db().policy.retention/365+' year'+(db().policy.retention>365?'s':''):db().policy.retention+' days'}.</p>`
           :e.outcome==='forwarded'?`<h5>Recording</h5><p class="cll-sm">Recorded. It’s in ${esc(e.answeredBy||'your colleague')}’s call history, as they took the call.</p>`
           :e.expired?`<h5>Recording</h5><p class="cll-sm">Deleted automatically under the retention policy.</p>`:e.recDeleted?`<h5>Recording</h5><p class="cll-sm">Recording deleted on ${fD(e.recDeleted,{day:'numeric',month:'short',year:'numeric'})}.</p>`:''}
-        ${e.summary?`<h5>Summary <em>auto-generated</em></h5><p class="cll-sum">${esc(e.summary)}</p>`:''}
+        ${e.summary&&window.MSAI&&!MSAI.allowed('summaries',{org:e.org,person:e.name})?`<h5>Summary</h5><p class="cll-sum" style="color:var(--muted)">No AI summary. ${esc(MSAI.reason('summaries',{org:e.org,person:e.name}))}</p>`:e.summary?`<h5>Summary <em>AI-generated · check before relying on it</em></h5><p class="cll-sum">${esc(e.summary)}</p>`:''}
         <h5>Linked project</h5><select class="cll-sel" data-proj><option value="">None</option>${['Autumn Giveaways','Summer Event','Winter Welcome Packs','Staff Onboarding Kits'].map(x=>`<option${e.project===x?' selected':''}>${x}</option>`).join('')}</select>
         <h5>Notes</h5><textarea class="cll-notes" data-notes rows="3"${e._hid?' disabled':''} placeholder="Add notes to this call">${esc(e.notes||'')}</textarea>
         ${tr.length?`<h5>Transcript</h5><div class="cll-tr">${tr.map((l,i)=>`<button class="cll-tl w-${l.who}" data-seek="${l.t}" data-li="${i}"><span>${mmss(l.t)}</span><b>${l.who==='sys'?'Announcement':l.who==='me'?'You':esc(first(p)||e.number)}</b><p>${esc(l.text)}</p></button>`).join('')}</div>`:''}
@@ -359,5 +359,5 @@ window.MSCALLS=window.MSCALLS||(function(){
   .cll-chk{display:flex;gap:8px;align-items:flex-start;font-size:13.5px;color:var(--ink-2);}
   .cll-lock{display:grid;grid-template-columns:auto 1fr;gap:2px 8px;align-items:center;background:var(--tint-red);color:#b4232c;border-radius:12px;padding:11px 13px;} .cll-lock b{font-size:14px;} .cll-lock span{grid-column:2;font-size:12.5px;color:var(--ink-2);}`;
   const tag=document.createElement('style'); tag.textContent=css; document.head.appendChild(tag);
-  return { mount, dial, incoming, unseen, phoneOf };
+  return { mount, dial, incoming, unseen, phoneOf, calls:()=>log() };   // calls(): this person's call log (Leads › Log a call links one)
 })();

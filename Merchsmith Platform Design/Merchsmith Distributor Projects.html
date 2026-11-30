@@ -25,6 +25,10 @@ body{margin:0;background:var(--paper);font-family:var(--sans);color:var(--ink);-
 .crumb .here{font-weight:700;}
 .main{max-width:none;margin:0;padding:30px var(--page-gutter) 90px;}
 .ptitle{font-family:var(--serif);font-weight:500;font-size:38px;line-height:1;letter-spacing:-.01em;margin:0;}
+.ptrow{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;}
+.newproj{display:inline-flex;align-items:center;gap:8px;font-family:var(--sans);font-size:14px;font-weight:800;color:#fff;background:var(--periwinkle-deep);border-radius:11px;padding:11px 18px;text-decoration:none;}
+.newproj:hover{color:#fff;filter:brightness(.93);}
+.newproj svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;}
 .psub{font-size:14.5px;color:var(--text-soft);margin-top:10px;max-width:680px;line-height:1.55;}
 a{color:var(--periwinkle-deep);}a:hover{color:var(--periwinkle-ink);}
 /* KPI stat row — clickable filters */
@@ -199,7 +203,8 @@ tr.proj td.cust .clogo{width:34px!important;height:34px!important;min-width:34px
 <div class="crumbband"><div class="crumb"><span>Mojo Promotions</span><span class="sep">›</span><span class="here">Projects</span></div></div>
 
 <main class="main">
-  <h1 class="ptitle">Projects</h1>
+  <div class="ptrow"><h1 class="ptitle">Projects</h1>
+    <a class="newproj" href="Merchsmith Create Project.html#new" title="Start a new project (it begins as a draft)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Create project</a></div>
   <div class="kpis" id="kpis"></div>
   <div class="filterchips" id="fchips"></div>
   <div class="tools">
@@ -244,14 +249,15 @@ tr.proj td.cust .clogo{width:34px!important;height:34px!important;min-width:34px
 </main>
 
 <script src="ms-data.js"></script>
-<script src="dist-projects-data.js?v=5"></script>
+<script src="dist-projects-data.js?v=7"></script>
+<script src="proj-state.js?v=3"></script>
 <script src="project-ref.js?v=1"></script>
 <script src="seed-identity.js?v=2"></script>
 <script src="avatars.js?v=3"></script>
 <script src="logos.js"></script>
-<script src="identity.js"></script>
-<script src="sidebar.js?v=28"></script>
-<script src="chrome.js?v=6"></script>
+<script src="identity.js?v=2"></script>
+<script src="sidebar.js?v=37"></script>
+<script src="chrome.js?v=7"></script>
 <script>
 (function(){
   const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -277,11 +283,11 @@ tr.proj td.cust .clogo{width:34px!important;height:34px!important;min-width:34px
   };
   const filt={q:'',cust:'',status:'',am:'',sup:'',kpi:''};
   // workspace-style status chips — multi-select; a project matches if any bucket is active
-  const CHIPS=[['live','Live'],['paused','Paused'],['archived','Archived'],['urgent','Urgent']];
-  const activeF=new Set(['live']);
+  const CHIPS=[['draft','Draft'],['live','Live'],['paused','Paused'],['archived','Archived'],['urgent','Urgent']];
+  const activeF=new Set(['draft','live']);   // drafts shared with Mojo show alongside live projects
   function bucketsOf(r){ const b=[];
     const paused=r.p.items.length>0&&r.p.items.every(i=>i.paused);
-    if(r.status==='closed')b.push('archived'); else if(paused)b.push('paused'); else b.push('live');
+    if(r.status==='closed')b.push('archived'); else if(r.status==='draft')b.push('draft'); else if(paused)b.push('paused'); else b.push('live');
     if(r.p.flag)b.push('urgent'); return b; }
   // order-by time-window chips
   const OBCHIPS=[['ob-over','Overdue'],['ob-today','Today'],['ob-tom','Tomorrow'],['ob-week','This week']];
@@ -421,7 +427,7 @@ tr.proj td.cust .clogo{width:34px!important;height:34px!important;min-width:34px
   const rows=()=>DPROJ.all().map(p=>({p, customer:p.customer, client:p.client||'—', collab:collabOf(p), orderBy:orderByOf(p), name:p.name, status:DPROJ.status(p),
     items:DPROJ.itemCount(p), value:DPROJ.value(p), profit:p.profit, deadline:p.deadline, am:p.am, last:p.last,
     delivBy:p.items.reduce((a,i)=>Math.max(a,i.deliv||p.deadline),0)||p.deadline,
-    created:p.deadline-90*86400000 }));
+    created:p.created||p.deadline-90*86400000 }));
 
   function overdue(r){ return DPROJ.open(r.p) && r.deadline<NOW; }
   function match(r){
@@ -473,7 +479,7 @@ tr.proj td.cust .clogo{width:34px!important;height:34px!important;min-width:34px
       <td class="chev"><span class="rowh"><span class="pgrip" data-grip title="Drag to re-order"><svg viewBox="0 0 24 24"><circle cx="9" cy="6" r="1.5"/><circle cx="15" cy="6" r="1.5"/><circle cx="9" cy="12" r="1.5"/><circle cx="15" cy="12" r="1.5"/><circle cx="9" cy="18" r="1.5"/><circle cx="15" cy="18" r="1.5"/></svg></span><button class="chevbtn ${expanded.has(r.p.id)?'open':''}" data-exp="${pid}" title="${expanded.has(r.p.id)?'Hide':'Show'} project table">›</button></span></td>
       <td class="cust"><a href="Merchsmith Projects.html?customer=${encodeURIComponent(r.customer)}">${clogo(r.customer)}${esc(r.customer)}</a></td>
       <td class="client"><span class="cwrap">${cavat(r.client)}${esc(r.client)}</span></td>
-      <td class="pjname"><b><a href="Merchsmith Project - Autumn Giveaways.html${r.p.id==='autumn'?'':'?pid='+encodeURIComponent(r.p.id)}">${esc(r.name)}</a></b>${window.MSPREF?'<br>'+MSPREF.tag(r.p.id):''}</td>
+      <td class="pjname"><b><a href="Merchsmith Project - Autumn Giveaways.html${r.p.id==='autumn'?'':'?pid='+encodeURIComponent(r.p.id)}">${esc(r.name)}</a></b>${r.status==='draft'&&window.MSPSTATE?' '+MSPSTATE.chip(r.p):''}${window.MSPREF?'<br>'+MSPREF.tag(r.p.id):''}</td>
       <td class="num c-items">${r.items}</td>
       <td class="num c-value"><b>${gbp0(r.value)}</b></td>
       <td class="num" style="color:var(--green-deep);font-weight:700">${gbp0(r.profit)}</td>
@@ -489,7 +495,7 @@ tr.proj td.cust .clogo{width:34px!important;height:34px!important;min-width:34px
   function render(){
     kpis(); renderChips();
     let list=rows().filter(match);
-    if(sortK){ list.sort((a,b)=>{ let va=a[sortK], vb=b[sortK]; if(sortK==='orderBy'){ va=(va===null?Infinity:va); vb=(vb===null?Infinity:vb); } if(sortK==='status'){ const O=['idea','quote','proof','ordered','prod','delivered','closed']; va=O.indexOf(va); vb=O.indexOf(vb); }
+    if(sortK){ list.sort((a,b)=>{ let va=a[sortK], vb=b[sortK]; if(sortK==='orderBy'){ va=(va===null?Infinity:va); vb=(vb===null?Infinity:vb); } if(sortK==='status'){ const O=['draft','idea','quote','proof','ordered','prod','delivered','closed']; va=O.indexOf(va); vb=O.indexOf(vb); }
       if(typeof va==='string'){ va=va.toLowerCase(); vb=String(vb).toLowerCase(); }
       return (va<vb?-1:va>vb?1:0)*sortDir; }); }
     else { list.sort((a,b)=>idxOf(a.p.id)-idxOf(b.p.id)); }
@@ -544,7 +550,7 @@ tr.proj td.cust .clogo{width:34px!important;height:34px!important;min-width:34px
     const totV=list.reduce((a,r)=>a+r.value,0), totP=list.reduce((a,r)=>a+r.profit,0);
     window.__footBase=`${list.length} project${list.length===1?'':'s'} · value ${gbp0(totV)} · profit ${gbp0(totP)}`;
     footText(); syncSelAll();
-    const anyF=filt.q||filt.cust||!(activeF.size===1&&activeF.has('live'))||activeP.size||activeOB.size||bdActive()||filt.am||filt.sup||filt.kpi;
+    const anyF=filt.q||filt.cust||!(activeF.size===2&&activeF.has('live')&&activeF.has('draft'))||activeP.size||activeOB.size||bdActive()||filt.am||filt.sup||filt.kpi;
     document.getElementById('fClear').hidden=!anyF;
     document.querySelectorAll('th.sortable').forEach(th=>{ const d=th.querySelector('.dir'); if(d)d.remove(); if(th.dataset.k===sortK){ const s=document.createElement('span'); s.className='dir'; s.textContent=sortDir>0?'▲':'▼'; th.appendChild(s); } });
   }
@@ -616,6 +622,9 @@ tr.proj td.cust .clogo{width:34px!important;height:34px!important;min-width:34px
     w.document.close(); };
   document.addEventListener('click',()=>document.querySelectorAll('.moredrop2.open').forEach(d=>d.classList.remove('open')));
   document.getElementById('q').oninput=e=>{ filt.q=e.target.value; render(); };
+  // #q=<project name> (Open › on a lead): show that project
+  const hashQ=()=>{ const m=location.hash.match(/(?:^#|&)q=([^&]+)/); if(!m) return; try{ filt.q=decodeURIComponent(m[1]); }catch(e){ filt.q=m[1]; } document.getElementById('q').value=filt.q; render(); };
+  setTimeout(hashQ,0); addEventListener('hashchange',hashQ);
   var DENS='comfort';
   document.querySelectorAll('#densSeg .it').forEach(b=>b.onclick=()=>{
     document.querySelectorAll('#densSeg .it').forEach(x=>x.classList.remove('on')); b.classList.add('on');
@@ -627,7 +636,7 @@ tr.proj td.cust .clogo{width:34px!important;height:34px!important;min-width:34px
   document.getElementById('fCust').onchange=e=>{ filt.cust=e.target.value; render(); };
   document.getElementById('fAm').onchange=e=>{ filt.am=e.target.value; render(); };
   document.getElementById('fSup').onchange=e=>{ filt.sup=e.target.value; render(); };
-  document.getElementById('fClear').onclick=()=>{ filt.q='';filt.cust='';filt.status='';filt.am='';filt.sup='';filt.kpi=''; activeF.clear(); activeF.add('live'); activeP.clear(); activeOB.clear(); bdA.clear(); bdS.clear(); document.getElementById('q').value=''; options(); render(); };
+  document.getElementById('fClear').onclick=()=>{ filt.q='';filt.cust='';filt.status='';filt.am='';filt.sup='';filt.kpi=''; activeF.clear(); activeF.add('draft'); activeF.add('live'); activeP.clear(); activeOB.clear(); bdA.clear(); bdS.clear(); document.getElementById('q').value=''; options(); render(); };
   document.querySelectorAll('th.sortable').forEach(th=>th.onclick=()=>{ const k=th.dataset.k;
     if(sortK===k){ if(sortDir===1){ sortDir=-1; } else { sortK=null; } }
     else { sortK=k; sortDir=1; }

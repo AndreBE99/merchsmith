@@ -88,6 +88,7 @@ body{margin:0;background:var(--paper);font-family:var(--sans);color:var(--ink);-
         <p class="sub">Choose how you hear about approvals, comments and orders.</p>
         <div id="pfNotify"></div>
       </div>
+      <div id="pfAI"></div>
     </div>
 
     <div>
@@ -107,14 +108,16 @@ body{margin:0;background:var(--paper);font-family:var(--sans);color:var(--ink);-
 </main>
 
 <script src="logos.js"></script>
-<script src="identity.js"></script>
-<script src="sidebar.js?v=28"></script>
-<script src="chrome.js?v=5"></script>
+<script src="identity.js?v=2"></script>
+<script src="sidebar.js?v=37"></script>
+<script src="chrome.js?v=7"></script>
 <script src="avatars.js"></script>
 <script src="product-notes.js?v=5"></script>
 <script src="names.js?v=2"></script>
 <script src="address.js?v=1"></script>
-<script src="people.js?v=11"></script>
+<script src="people.js?v=21"></script>
+<script src="erasure.js?v=1"></script>
+<script src="ai-prefs.js?v=4"></script>
 <script>
 (function(){
   const P=window.MSPEOPLE, id=MSID.current(), base=MSID.all[id]||{};
@@ -162,6 +165,8 @@ body{margin:0;background:var(--paper);font-family:var(--sans);color:var(--ink);-
     P.toast('Profile saved'); setTimeout(()=>location.reload(),600);
   };
   load();
+  // customers can take their own data out of AI use (company-wide is in Customer Settings › AI & your data)
+  if(id==='customer'&&window.MSAI) MSAI.profileCard(document.getElementById('pfAI'),{org:ORG});
 })();
 </script>
 </body>

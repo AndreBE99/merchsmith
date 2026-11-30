@@ -11,12 +11,14 @@
   const DIST_ORG = { name:'Mojo Promotions', initials:'MP', since:'2019', standingDiscount:null };
   const DIST_PERMS = {
     Admin:['Manage team &amp; settings','Approve quotes &amp; orders','Set markup &amp; discounts','Manage suppliers &amp; customers','Full financial visibility'],
+    'Sales Manager':['Everything an Account Manager can do','See the team’s sales, gross profit and margin','See each Account Manager against target'],
     'Account Manager':['Own customer accounts','Build &amp; quote projects','Approve proofs','Place orders','Manage own customers'],
-    Studio:['Create &amp; edit designs','Upload visuals &amp; proofs','Manage Brand Assets','Comment on projects'],
-    'Production Manager':['Track orders &amp; production','Confirm delivery dates with suppliers','Manage stock &amp; sample requests','Chase proofs &amp; approvals'],
-    Finance:['Invoices &amp; payments','Credit limits &amp; terms','Full financial visibility','Export billing reports']
+    Studio:['Create &amp; edit designs','Upload visuals &amp; proofs','Manage Brand Assets','Comment on projects','Ask for range changes (an Admin approves)'],
+    'Production Manager':['See costs, sell prices &amp; margin on orders','Track orders &amp; production','Confirm delivery dates with suppliers','Manage stock &amp; sample requests','Chase proofs &amp; approvals'],
+    Owner:['Everything an Admin can do','Change the plan &amp; payment method','Hand over ownership','Close the account (30 days’ notice)'],
+    Finance:['Invoices &amp; payments','Credit limits &amp; terms (the only role that changes them)','Full financial visibility','Export billing reports']
   };
-  const DIST_SHORTPERM = { Admin:['Manage all','Approve','Finance'], 'Account Manager':['Quote','Order','Accounts'], Studio:['Design','Proof'], 'Production Manager':['Production','Delivery'], Finance:['Invoices','Credit'] };
+  const DIST_SHORTPERM = { Owner:['Account'], Admin:['Manage all','Approve','Finance'], 'Sales Manager':['Quote','Order','Team profit'], 'Account Manager':['Quote','Order','Accounts'], Studio:['Design','Proof'], 'Production Manager':['Production','Delivery'], Finance:['Invoices','Credit'] };
 
 
   const CUST_ORG = { name:'Citrix', initials:'CX', distributor:'mojo', since:'Mar 2024', standingDiscount:'7.5%' };
@@ -51,6 +53,10 @@
   const ROLE_OPTS = window.MSPEOPLE ? MSPEOPLE.ROLES[ORGTYPE] : ['Admin'];
 
   const allUsers = ()=>TEAMS.flatMap(t=>t.users);
+  // every role someone holds (the Owner flag counts as Owner + Admin) — people.js rolesOf
+  const rolesOf = u => window.MSPEOPLE&&MSPEOPLE.rolesOf ? MSPEOPLE.rolesOf(u) : [u.role];
+  const roleLabel = u => rolesOf(u).filter(r=>!(r==='Admin'&&u.owner&&!(u.roles||[u.role]).includes('Admin'))).join(' + ');
+  const permsOf = (u,M) => [...new Set(rolesOf(u).flatMap(r=>M[r]||[]))];
   const toast=(()=>{ const el=document.getElementById('toast'); let t; return m=>{ el.textContent=m; el.classList.add('on'); clearTimeout(t); t=setTimeout(()=>el.classList.remove('on'),2200); }; })();
 
   function stats(){
@@ -67,10 +73,10 @@
 
   function urow(u,ti){
     const _ph=avphoto(u); const avi = _ph?`<img src="${_ph}" alt="${esc(u.n)}">`:av(u.n);
-    const perms=(SHORTPERM[u.role]||[]).map(p=>`<span class="permchip">${p}</span>`).join('');
+    const perms=permsOf(u,SHORTPERM).slice(0,4).map(p=>`<span class="permchip">${p}</span>`).join('');
     return `<div class="urow ${u.status==='deactivated'?'u-deact':''}" data-t="${ti}" data-n="${esc(u.n)}"><span class="av">${avi}</span>
       <div class="ui"><b>${esc(u.n)}</b><span>${esc(u.title)} · ${u.email?esc(u.email):'no email'}</span></div>
-      <span class="rolechip">${esc(u.role)}</span>
+      <span class="rolechip">${esc(roleLabel(u))}</span>
       <div class="perm">${perms}</div>
       <span class="um ${u.status==='invited'?'inv':''}">${u.status==='deactivated'?'<span class="st-deact">Deactivated</span>':u.status==='invited'?'Invited':esc(u.last)}</span></div>`;
   }
@@ -78,7 +84,7 @@
   function render(filter){
     if(filter!==undefined) render._q=filter;
     const f=(render._q||'').toLowerCase();
-    const pass=u=>(!FR||u.role===FR)&&(!FS||(FS==='active'?(u.status!=='invited'&&u.status!=='deactivated'):u.status===FS));
+    const pass=u=>(!FR||rolesOf(u).includes(FR))&&(!FS||(FS==='active'?(u.status!=='invited'&&u.status!=='deactivated'):u.status===FS));
     const aaw=window.MSADMINACC&&!IS_DIST&&!IS_SUP?MSADMINACC.warnHTML(ORG,TEAMS,{self:true,action:canManageTeam()?'<button class="btn ghost sm" data-addadmin>Add a second Admin</button>':''}):'';
     document.getElementById('teams').innerHTML = aaw + TEAMS.map((t,ti)=>{
       const users=t.users.filter(u=>pass(u)&&(!f || u.n.toLowerCase().includes(f) || (u.title||'').toLowerCase().includes(f) || (u.email||'').toLowerCase().includes(f)));
@@ -108,7 +114,7 @@
   function openProfile(ti,name){
     const u=TEAMS[ti].users.find(x=>x.n===name); if(!u) return;
     const avi=avphoto(u)?`<img src="${avphoto(u)}" alt="${esc(u.n)}">`:av(u.n);
-    const perms=(PERMS[u.role]||[]).map(p=>`<li>${p}</li>`).join('');
+    const perms=permsOf(u,PERMS).map(p=>`<li>${p}</li>`).join('');
     const acts=fakeActivity(u).map(a=>`<div class="actrowp"><div class="dot"></div><div><b>${a.t}</b><span>${a.d}</span></div></div>`).join('');
     const st=u.stats||{};
     const dot=on=>`<span class="secdot ${on?'on':'off'}">${on?'On':'Off'}</span>`;
@@ -117,7 +123,7 @@
       </div>`;
     drawer.innerHTML=`<div class="dwr-head"><span class="av">${avi}</span>
       <div><h2 style="font-family:var(--serif);font-weight:500;font-size:22px;margin:0">${esc(u.n)}</h2>
-      <div style="font-size:13px;color:var(--text-soft)">${esc(u.title)} · <span class="rolechip" style="vertical-align:1px">${esc(u.role)}</span></div></div>
+      <div style="font-size:13px;color:var(--text-soft)">${esc(u.title)} · <span class="rolechip" style="vertical-align:1px">${esc(roleLabel(u))}</span></div></div>
       <button class="dwr-x" data-x>×</button></div>
       <div class="dwr-body">
         <div class="prof-status ${u.status==='invited'?'inv':'act'}">${u.status==='invited'?'Invitation pending':'Active · last seen '+esc(u.last)}</div>
@@ -129,7 +135,9 @@
           <span class="k">Email</span><span class="v">${u.email?`<a href="mailto:${esc(u.email)}" style="color:var(--periwinkle-deep);font-weight:600">${esc(u.email)}</a>`:'—'}</span>
           <span class="k">Telephone</span><span class="v">${u.tel?esc(u.tel):'—'}</span>
         </div></div>
-        <div class="dwr-sec"><h4>Permissions · ${esc(u.role)}</h4><ul class="permlist">${perms}</ul></div>
+        <div class="dwr-sec"><h4>Permissions · ${esc(roleLabel(u))}</h4><ul class="permlist">${perms}</ul></div>
+        ${IS_DIST?ownerSec(u):''}
+        ${IS_DIST&&window.MSERASE?eraseSec(u):''}
         <div class="dwr-sec"><h4>Access &amp; security</h4><div class="kv">
           <span class="k">Two-factor auth</span><span class="v">${dot(u.twofa)}</span>
           <span class="k">Single sign-on</span><span class="v">${dot(u.sso)}</span>
@@ -150,12 +158,16 @@
           ${canEditU(u)&&!isSelf(u)?(u.status==='invited'?'<button class="btn ghost sm" data-resend>Resend invite</button>'
             :u.status==='deactivated'?'<button class="btn ghost sm" data-react>Reactivate</button>'
             :'<button class="btn ghost sm danger" data-deact>Deactivate</button>'):''}
+          ${IS_DIST&&window.MSID&&MSID.signInAs&&!u.erased&&u.status!=='deactivated'&&!isSelf(u)?`<button class="btn ghost sm" data-signas title="Prototype: see the platform as this person, with their roles">Prototype: sign in as ${esc(u.n.split(' ')[0])}</button>`:''}
         </div>
       </div>`;
     if(window.MSNOTES) drawer.querySelectorAll('[data-entkey]').forEach(h=>MSNOTES.wire(h,h.dataset.entkey));
     drawer.querySelectorAll('[data-x]').forEach(b=>b.onclick=close);
     const ed=drawer.querySelector('[data-edit]'); if(ed) ed.onclick=()=>editMember(ti,u);
-    const de=drawer.querySelector('[data-deact]'); if(de) de.onclick=()=>{ if(!guardLastAdmin(u)) return;
+    const sa=drawer.querySelector('[data-signas]'); if(sa) sa.onclick=()=>{ MSID.signInAs(u.n===MSID.all.distributor.who?null:Object.assign({},u,{roles:rolesOf(Object.assign({},u,{owner:false}))})); location.href='Merchsmith Home.html'; };
+    wireOwner(drawer,ti,u);
+    const er=drawer.querySelector('[data-erase]'); if(er) er.onclick=()=>MSERASE.request({kind:'team',org:ORGKEY,orgName:ORG.name,ukey:MSPEOPLE.ukey(u),n:u.n,email:u.email||''},()=>openProfile(ti,u.n));
+    const de=drawer.querySelector('[data-deact]'); if(de) de.onclick=()=>{ if(!guardLastAdmin(u)) return; if(u.owner){ toast('Hand over ownership before deactivating the Owner'); return; }
       if(!confirm('Deactivate '+u.n+'?\n\nTheir history is kept and the seat is freed. You can reactivate them later.')) return;
       MSPEOPLE.setStatus(ORGKEY,u,'deactivated'); close(); render(); toast(u.n+' deactivated'); };
     const re=drawer.querySelector('[data-react]'); if(re) re.onclick=()=>{ MSPEOPLE.setStatus(ORGKEY,u,'active'); openProfile(ti,u.n); render(); toast(u.n+' reactivated'); };
@@ -163,24 +175,48 @@
     scrim.classList.add('open'); drawer.classList.add('open'); document.body.style.overflow='hidden';
   }
 
+  /* Owner: one per organisation; hand-over needs the new Owner to accept (Nov 2026) */
+  const OKEY='ms-owner-v1';
+  const ownDb=()=>{ try{ return JSON.parse(localStorage.getItem(OKEY)||'null')||{}; }catch(e){ return {}; } };
+  const ownPut=o=>{ try{ localStorage.setItem(OKEY,JSON.stringify(o)); }catch(e){} };
+  const fdate=d=>new Date(d).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
+  const ownerNow=()=>allUsers().find(x=>x.owner&&x.status!=='deactivated');
+  function ownerSec(u){ const H=ownDb()[ORGKEY], owner=ownerNow(), viewerOwner=window.MSPEOPLE&&MSPEOPLE.can('handOver');
+    if(u.owner) return `<div class="dwr-sec"><h4>Owner</h4><p class="own-p">${esc(u.n.split(' ')[0])} holds ${esc(ORG.name)}’s contract with Merchsmith. Only the Owner can change the plan and payment method, hand over ownership or close the account.</p>${H&&H.status==='pending'?`<p class="own-p">Handing over to <b>${esc(H.to)}</b>: waiting for them to accept (asked ${esc(fdate(H.at))}). ${viewerOwner?'<button class="btn ghost sm" data-owncancel>Cancel hand-over</button>':''}</p>`:''}</div>`;
+    if(H&&H.status==='pending'&&H.to===u.n) return `<div class="dwr-sec"><h4>Ownership</h4><p class="own-p">${esc(H.by)} has asked ${esc(u.n.split(' ')[0])} to become the Owner. Nothing changes until they accept.</p><div class="own-a">${isSelf(u)?'<button class="btn sm" data-ownaccept>Accept ownership</button>':'<button class="btn ghost sm" data-ownaccept title="Prototype only">Prototype: accept as '+esc(u.n.split(' ')[0])+'</button>'}${viewerOwner?'<button class="btn ghost sm" data-owncancel>Cancel hand-over</button>':''}</div></div>`;
+    if(viewerOwner&&owner&&u!==owner&&u.status==='active'&&rolesOf(u).includes('Admin')&&!(H&&H.status==='pending')) return `<div class="dwr-sec"><h4>Ownership</h4><p class="own-p">You can hand ownership of ${esc(ORG.name)} to ${esc(u.n.split(' ')[0])}. They have to accept, and you stay an Admin.</p><button class="btn ghost sm" data-ownhand>Hand over ownership</button></div>`;
+    return ''; }
+  function wireOwner(dr,ti,u){ const o=ownDb();
+    const h=dr.querySelector('[data-ownhand]'); if(h) h.onclick=()=>{ o[ORGKEY]={to:u.n,by:(ownerNow()||{}).n||'',at:new Date().toISOString(),status:'pending'}; ownPut(o); MSPEOPLE.log(ORGKEY,u,'ownerAsked','by '+o[ORGKEY].by); openProfile(ti,u.n); toast('Sent to '+u.n+' to accept'); };
+    const c=dr.querySelector('[data-owncancel]'); if(c) c.onclick=()=>{ const H=o[ORGKEY]; if(!H) return; H.status='cancelled'; ownPut(o); openProfile(ti,u.n); toast('Hand-over cancelled'); };
+    const a=dr.querySelector('[data-ownaccept]'); if(a) a.onclick=()=>{ const H=o[ORGKEY], old=ownerNow(); if(!H) return;
+      if(old){ MSPEOPLE.saveUser(ORGKEY,old,{owner:false,roles:rolesOf(Object.assign({},old,{owner:false})).includes('Admin')?rolesOf(Object.assign({},old,{owner:false})):['Admin'].concat(rolesOf(Object.assign({},old,{owner:false})))}); }
+      MSPEOPLE.saveUser(ORGKEY,u,{owner:true}); H.status='done'; H.doneAt=new Date().toISOString(); ownPut(o);
+      MSPEOPLE.log(ORGKEY,u,'ownerChanged',(old?old.n+' → ':'')+u.n); openProfile(ti,u.n); render(); toast(u.n+' is now the Owner'); }; }
+  function eraseSec(u){ const it=MSERASE.forKey(ORGKEY,MSPEOPLE.ukey(u)); if(it) return `<div class="dwr-sec"><h4>Personal data</h4>${MSERASE.statusHTML(it)}</div>`;
+    if(isSelf(u)||u.owner||!(window.MSPEOPLE&&MSPEOPLE.can('erasure'))) return '';
+    return `<div class="dwr-sec"><h4>Personal data</h4><p class="own-p">If ${esc(u.n.split(' ')[0])} asks for their personal data to be erased, raise a request. Merchsmith carries it out after a ${MSERASE.HOLD_DAYS}-day hold; their work stays, shown as “Erased person”.</p><button class="btn ghost sm" data-erase>Request erasure</button></div>`; }
+  { const st=document.createElement('style'); st.textContent='.own-p{font-size:13px;color:var(--ink-2);line-height:1.5;margin:0 0 8px;} .own-a{display:flex;gap:8px;flex-wrap:wrap;}'; document.head.appendChild(st); }
+
   /* permissions + editing (shared store / editors in people.js) */
   const KIND = 'team';
   const isSelf = u => window.MSPEOPLE && MSPEOPLE.viewer().name && u.n.toLowerCase()===MSPEOPLE.viewer().name.toLowerCase();
   const canEditU = u => !window.MSPEOPLE || MSPEOPLE.canEdit(KIND,u);
   const canManageTeam = () => !window.MSPEOPLE || MSPEOPLE.canManage(KIND);
   // never leave an organisation without an active admin
-  function guardLastAdmin(u){ if(u.role!=='Admin') return true;
-    const admins=allUsers().filter(x=>x.role==='Admin'&&x.status!=='deactivated');
+  function guardLastAdmin(u){ if(!rolesOf(u).includes('Admin')) return true;
+    const admins=allUsers().filter(x=>rolesOf(x).includes('Admin')&&x.status!=='deactivated');
     if(admins.length<=1){ toast('Make someone else an Admin first — every organisation needs one'); return false; } return true; }
   function editMember(ti,u){
     const self=isSelf(u), adminEditing=MSPEOPLE.canManage(KIND);
     MSPEOPLE.userForm({ title:self?'Edit your details':'Edit '+u.n, user:u, kind:KIND, orgType:ORGTYPE, orgKey:ORGKEY,
       teamNames:TEAMS.map(t=>t.name), team:TEAMS[ti].name, peers:allUsers(), lockRole:self&&!adminEditing, self,
-      onSave:f=>{ if(f.role&&f.role!=='Admin'&&u.role==='Admin'&&!guardLastAdmin(u)) delete f.role;
+      onSave:f=>{ if(f.roles&&!f.roles.includes('Admin')&&rolesOf(Object.assign({},u,{owner:false})).includes('Admin')&&!u.owner&&!guardLastAdmin(u)){ delete f.roles; delete f.role; }
+        else if(f.role&&!f.roles&&f.role!=='Admin'&&u.role==='Admin'&&!guardLastAdmin(u)) delete f.role;
         const from=TEAMS[ti]; MSPEOPLE.saveUser(ORGKEY,u,f);
         if(f.team&&f.team!==from.name){ MSPEOPLE.log(ORGKEY,u,'team',from.name+' → '+f.team); from.users.splice(from.users.indexOf(u),1); TEAMS.find(t=>t.name===f.team).users.push(u); }
         close(); render(); },
-      onStatus:to=>{ if(to==='deactivated'&&!guardLastAdmin(u)) return; MSPEOPLE.setStatus(ORGKEY,u,to); close(); render(); },
+      onStatus:to=>{ if(to==='deactivated'&&u.owner){ toast('Hand over ownership before deactivating the Owner'); return; } if(to==='deactivated'&&!guardLastAdmin(u)) return; MSPEOPLE.setStatus(ORGKEY,u,to); close(); render(); },
       onResend:()=>{} });
   }
 

@@ -88,7 +88,8 @@ window.MSEMAIL=window.MSEMAIL||(function(){
     {id:'s2',name:'Delivery update',body:'Hi {{recipient.first}},\n\nA quick update on your order: it’s been dispatched and should arrive within 2 working days. I’ll send tracking as soon as I have it.'},
     {id:'s3',name:'Artwork files needed',body:'Hi {{recipient.first}},\n\nCould you send your logo as a vector file (AI, EPS, SVG or PDF)? It keeps the print sharp at every size.'},
     {id:'s4',name:'Thanks for your order',body:'Hi {{recipient.first}},\n\nThanks for your order. I’ll keep you updated at each stage, and you can reply to this email any time.'}];
-  const snips=()=>{ const o=db(); if(!o.snips[OWN()]){ o.snips[OWN()]=SNIP0.map(s=>Object.assign({},s)); save(o); } return o.snips[OWN()]; };
+  // saved replies: team (shared, Admins edit) + mine (personal), via saved-replies.js when loaded
+  const snips=()=>{ if(window.MSREPLIES) return MSREPLIES.all(); const o=db(); if(!o.snips[OWN()]){ o.snips[OWN()]=SNIP0.map(s=>Object.assign({},s)); save(o); } return o.snips[OWN()]; };
   const drafts=()=>db().drafts[OWN()]||[];
   const isCustom=e=>!!e.custom;
   const subjOf=e=>isCustom(e)?e.custom.subject:merge(tplFor(e.tpl).subject);
@@ -152,23 +153,36 @@ window.MSEMAIL=window.MSEMAIL||(function(){
       +`<div class="em-meta"><span><b>From</b> ${esc((meP()||{}).name?meP().name+' at '+fromLine():fromLine())}</span>${replyCfg().on?`<span><b>Reply-to</b> ${esc(addr||replyAddr('preview'))}</span>`:''}</div>`; }
 
   /* ----- compose (works on any page for Admin + distributors) ----- */
+  /* Send from (Nov 2026): your own address (your connected mailbox, or you via Merchsmith), the organisation's shared
+     address from its Organisation profile (e.g. sales@), and anyone the caller adds (o.fromExtra, e.g. a lead's owner).
+     Signature: mine, the company's (built from the Organisation profile) or none; picking the shared address picks the company one. */
+  function froms(o){ const m=meP()||{}, mb=window.MSMAILBOX&&MSMAILBOX.fromLabel(), dm=ORG().domain, mine=m.email||((m.name||'me').split(' ')[0].toLowerCase()+'@'+dm);
+    const O=window.MSORGD?MSORGD.get(isAdmin()?'merchsmith':'distributor'):{}, shared=O.email||(domainOf().local+'@'+dm);
+    const L=[{k:'me',label:mb||((m.name||'Me')+' <'+mine+'>'+(domainOf().status==='verified'?'':' · via Merchsmith')),name:m.name||'',email:mine,sig:'me'},
+      {k:'org',label:(O.tradingName||ORG().name)+' <'+shared+'>',name:O.tradingName||ORG().name,email:shared,sig:'org'}];
+    (o.fromExtra||[]).forEach(x=>{ if(x&&x.email&&!L.some(y=>y.email===x.email)) L.push({k:'x'+L.length,label:x.name+' <'+x.email+'>'+(x.note?' · '+x.note:''),name:x.name,email:x.email,sig:'none'}); });
+    return L; }
+  const orgSig=()=>{ const O=window.MSORGD?MSORGD.get(isAdmin()?'merchsmith':'distributor'):{}; return [O.tradingName||ORG().name,O.phone,O.email,O.website].filter(Boolean).join('\n'); };
+  const orgSigHTML=()=>{ const t=orgSig().split('\n'); return `<div class="em-sigh" style="font-size:13px;line-height:1.5;font-family:var(--sans)"><div style="margin-bottom:10px;color:#222">Best wishes,</div><div style="font-weight:800;color:#222">${esc(t[0])}</div><div style="color:#55555f">${t.slice(1).map(esc).join(' · ')}</div></div>`; };
   function compose(o){ if(!ok()) return; o=o||{}; const d=o.draft||null;
-    const st={to:(d?d.to:o.to)||[],cc:(d&&d.cc)||[],bcc:(d&&d.bcc)||[],showCc:!!(d&&(d.cc.length||d.bcc.length)),attach:(d&&d.attach)||[],layout:(d&&d.layout)||'branded',link:(d?d.link:o.link)||null,sigOn:d?!!d.sig:true,preview:false,when:'now',at:'',id:d?d.id:null};
+    const FR=froms(o);
+    const st={to:(d?d.to:o.to)||[],cc:(d&&d.cc)||o.cc||[],bcc:(d&&d.bcc)||o.bcc||[],showCc:!!(d?(d.cc.length||d.bcc.length):((o.cc||[]).length||(o.bcc||[]).length)),from:(d&&d.from)||o.from||'me',sig:d?(d.sigKind||(d.sig?'me':'none')):(o.sig||'me'),attach:(d&&d.attach)||[],layout:(d&&d.layout)||'branded',link:(d?d.link:o.link)||null,sigOn:d?!!d.sig:true,preview:false,when:'now',at:'',id:d?d.id:null};
     let el=document.getElementById('emCompose'); if(!el){ el=document.createElement('div'); el.id='emCompose'; document.body.appendChild(el); }
     const PPL=people(), recs=RECORDS();
     el.className='em-drawer on';
     el.innerHTML=`<div class="em-scrim" data-cx></div><aside class="em-dp em-cp" role="dialog" aria-label="New email">
-      <div class="em-dh"><div><b>${d?'Draft':'New email'}</b><span>From ${esc((window.MSMAILBOX&&MSMAILBOX.fromLabel())||fromLine())}</span></div><button class="em-x" data-cx aria-label="Close">×</button></div>
+      <div class="em-dh"><div><b>${esc(d?'Draft':(o.title||'New email'))}</b>${o.context?`<span>${esc(o.context)}</span>`:''}</div><button class="em-x" data-cx aria-label="Close">×</button></div>
+      <div class="em-cf"><span>From</span><select data-cfrom>${FR.map(f=>`<option value="${esc(f.k)}"${st.from===f.k?' selected':''}>${esc(f.label)}</option>`).join('')}</select></div>
       <div class="em-cf" data-rcp="to"><span>To</span><div class="em-chips" data-chips="to"></div><button class="pp-link" data-showcc>${st.showCc?'':'Cc / Bcc'}</button></div>
       <div data-ccrow${st.showCc?'':' hidden'}><div class="em-cf" data-rcp="cc"><span>Cc</span><div class="em-chips" data-chips="cc"></div></div><div class="em-cf" data-rcp="bcc"><span>Bcc</span><div class="em-chips" data-chips="bcc"></div></div></div>
       <datalist id="emPpl">${PPL.map(p=>`<option value="${esc(p.name)} <${esc(p.email)}>">${esc(p.org)}</option>`).join('')}</datalist>
       <div class="em-cf"><span>Subject</span><input data-csub value="${esc(d?d.subject:(o.subject||''))}" placeholder="What’s it about?"></div>
       <div class="em-cf"><span>Link to</span><select data-clink><option value="">Nothing</option>${recs.map((r,i)=>`<option value="${i}"${st.link&&st.link.label===r.label?' selected':''}>${esc(r.label)}</option>`).join('')}</select></div>
       <div class="em-tb"><button type="button" data-cmd="bold" title="Bold"><b>B</b></button><button type="button" data-cmd="italic" title="Italic"><i>I</i></button><button type="button" data-cmd="insertUnorderedList" title="Bulleted list">• List</button><button type="button" data-cmd="link" title="Link">Link</button>
-        <select data-csnip><option value="">Insert saved reply…</option>${snips().map(s=>`<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('')}</select><span class="em-tbs"></span><button type="button" data-cprev>${'Preview'}</button></div>
+        <select data-csnip><option value="">Insert saved reply…</option>${(()=>{ const L=snips(), T=L.filter(x=>x.scope!=='mine'), M=L.filter(x=>x.scope==='mine'), o=x=>`<option value="${esc(x.scope||'team')}:${esc(x.id)}">${esc(x.name)}</option>`; return M.length?`<optgroup label="Team replies">${T.map(o).join('')}</optgroup><optgroup label="My saved replies">${M.map(o).join('')}</optgroup>`:T.map(o).join(''); })()}</select><span class="em-tbs"></span><button type="button" data-cprev>${'Preview'}</button></div>
       <div class="em-lnk" data-clnk hidden><input data-clurl placeholder="https://…"><button type="button" class="pp-btn sm" data-clok>Add link</button><button type="button" class="pp-link" data-clno>Cancel</button></div>
-      <div class="em-ed" contenteditable="true" data-ced>${d?d.html||'':''}</div><div data-cpv hidden></div>
-      <div class="em-sigbox"><label class="em-chk" style="margin:0"><input type="checkbox" data-csig${st.sigOn?' checked':''}> Add my signature</label><span class="em-sigp">${esc(sigOf()).replace(/\n/g,' · ')}</span><a class="pp-link" href="Merchsmith Emails.html${location.search}#tab=mine">Edit signature</a></div>
+      <div class="em-ed" contenteditable="true" data-ced>${d?d.html||'':(o.html||(o.body?txt2html(o.body):''))}</div><div data-cpv hidden></div>
+      <div class="em-sigbox"><span class="em-sigl">Signature</span><select data-csigk><option value="me"${st.sig==='me'?' selected':''}>My signature</option><option value="org"${st.sig==='org'?' selected':''}>Company signature</option><option value="none"${st.sig==='none'?' selected':''}>No signature</option></select><span class="em-sigp" data-csigp></span><a class="pp-link" href="Merchsmith Emails.html${location.search}#tab=mine">Edit my signature</a></div>
       <div class="em-attrow"><label class="pp-btn ghost sm">Attach file<input type="file" multiple data-cfile hidden></label><select data-cpf><option value="">From a project…</option>${PROJFILES.map(f=>`<option>${esc(f)}</option>`).join('')}</select><div class="em-atts" data-catts></div></div>
       <div class="em-opts"><div class="em-seg" data-clay>${[['branded','Branded'],['plain','Plain text']].map(([k2,l])=>`<button type="button" data-lay="${k2}" class="${st.layout===k2?'on':''}">${l}</button>`).join('')}</div>
         <div class="em-seg" data-cwhen>${[['now','Send now'],['later','Schedule']].map(([k2,l])=>`<button type="button" data-wh="${k2}" class="${st.when===k2?'on':''}">${l}</button>`).join('')}</div><input type="datetime-local" data-cat hidden></div>
@@ -179,7 +193,7 @@ window.MSEMAIL=window.MSEMAIL||(function(){
     function chips(kind){ const box=q('[data-chips="'+kind+'"]');
       box.innerHTML=st[kind].map((r,i)=>`<span class="em-chip${EMRE.test(r.email)?'':' bad'}" title="${esc(r.email)}">${esc(r.name||r.email)}<button type="button" data-rm="${kind}:${i}" aria-label="Remove">×</button></span>`).join('')+`<input list="emPpl" data-rin="${kind}" placeholder="${st[kind].length?'':'Name or email address'}">`;
       box.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{ const [k2,i]=b.dataset.rm.split(':'); st[k2].splice(+i,1); chips(k2); count(); });
-      const inp=box.querySelector('input'); const add=()=>{ const v=inp.value.trim().replace(/[,;]$/,''); if(!v) return; const m=v.match(/^(.*)<([^>]+)>$/), p=PPL.find(x=>x.name.toLowerCase()===v.toLowerCase());
+      const inp=box.querySelector('input'); const add=()=>{ const v=inp.value.trim().replace(/[,;]$/,''); if(!v) return; inp.value='';   /* cleared first: redrawing the chips blurs this box, and its blur handler would add it twice */ const m=v.match(/^(.*)<([^>]+)>$/), p=PPL.find(x=>x.name.toLowerCase()===v.toLowerCase());
           const r=m?{name:m[1].trim(),email:m[2].trim(),org:(PPL.find(x=>x.email===m[2].trim())||{}).org||''}:p?{name:p.name,email:p.email,org:p.org}:{name:'',email:v,org:''};
           if(total()>=20){ fail('You can send to up to 20 people at once. For more, ask Merchsmith about announcements.'); return; }
           if(![...st.to,...st.cc,...st.bcc].some(x=>x.email.toLowerCase()===r.email.toLowerCase())) st[kind].push(r); chips(kind); count(); q('[data-rin="'+kind+'"]').focus(); };
@@ -201,15 +215,20 @@ window.MSEMAIL=window.MSEMAIL||(function(){
       ed.focus(); const sel=getSelection(); sel.removeAllRanges(); if(crange) sel.addRange(crange); document.execCommand('createLink',false,u); crange=null; clnk.hidden=true; };
     q('[data-clok]').onclick=capply; clu.onkeydown=e=>{ if(e.key==='Enter'){ e.preventDefault(); capply(); } if(e.key==='Escape'){ clnk.hidden=true; crange=null; } };
     q('[data-clno]').onclick=()=>{ clnk.hidden=true; crange=null; };
-    q('[data-csnip]').onchange=e=>{ const s=snips().find(x=>x.id===e.target.value); e.target.value=''; if(!s) return; const first=(st.to[0]&&(st.to[0].name||'').split(' ')[0])||'there';
-      ed.focus(); document.execCommand('insertHTML',false,txt2html(s.body.replace(/\{\{\s*recipient\.first\s*\}\}/g,first))); };
-    const data=()=>({to:st.to,cc:st.cc,bcc:st.bcc,subject:q('[data-csub]').value.trim(),html:clean(ed.innerHTML),attach:st.attach,layout:st.layout,sig:q('[data-csig]').checked?sigOf():'',sigHtml:q('[data-csig]').checked?sigHTML():'',link:st.link});
+    q('[data-csnip]').onchange=e=>{ const v=e.target.value, s=snips().find(x=>(x.scope||'team')+':'+x.id===v||x.id===v); e.target.value=''; if(!s) return; const first=(st.to[0]&&(st.to[0].name||'').split(' ')[0])||'there';
+      const body=window.MSREPLIES?MSREPLIES.fill(s.body,{first}):s.body.replace(/\{\{\s*recipient\.first\s*\}\}/g,first); if(s.subject&&!q('[data-csub]').value.trim()) q('[data-csub]').value=s.subject; ed.focus(); document.execCommand('insertHTML',false,txt2html(body)); };
+    const sigTxt=()=>st.sig==='me'?sigOf():st.sig==='org'?orgSig():'', sigHtm=()=>st.sig==='me'?sigHTML():st.sig==='org'?orgSigHTML():'';
+    const sp=()=>{ q('[data-csigp]').textContent=sigTxt().replace(/\n/g,' · '); }; sp();
+    q('[data-csigk]').onchange=e=>{ st.sig=e.target.value; sp(); };
+    q('[data-cfrom]').onchange=e=>{ st.from=e.target.value; const f=FR.find(x=>x.k===st.from); if(f&&f.sig!=='none'){ st.sig=f.sig; q('[data-csigk]').value=st.sig; sp(); } };
+    const fromOf=()=>FR.find(x=>x.k===st.from)||FR[0];
+    const data=()=>({to:st.to,cc:st.cc,bcc:st.bcc,subject:q('[data-csub]').value.trim(),html:clean(ed.innerHTML),attach:st.attach,layout:st.layout,sig:sigTxt(),sigHtml:sigHtm(),sigKind:st.sig,from:st.from,fromAddr:{name:fromOf().name,email:fromOf().email},link:st.link});
     q('[data-clink]').onchange=e=>{ st.link=e.target.value===''?null:recs[+e.target.value]; };
     el.querySelectorAll('[data-lay]').forEach(b=>b.onclick=()=>{ st.layout=b.dataset.lay; el.querySelectorAll('[data-lay]').forEach(x=>x.classList.toggle('on',x===b)); if(st.preview) q('[data-cpv]').innerHTML=renderCustom(data()); });
     el.querySelectorAll('[data-wh]').forEach(b=>b.onclick=()=>{ st.when=b.dataset.wh; el.querySelectorAll('[data-wh]').forEach(x=>x.classList.toggle('on',x===b)); const a=q('[data-cat]'); a.hidden=st.when!=='later';
       if(!a.value){ const t=new Date(Date.now()+864e5); t.setHours(9,0,0,0); a.value=new Date(t-t.getTimezoneOffset()*6e4).toISOString().slice(0,16); } q('[data-csend]').textContent=st.when==='later'?'Schedule':'Send'; });
     q('[data-cprev]').onclick=e=>{ st.preview=!st.preview; ed.hidden=st.preview; const pv=q('[data-cpv]'); pv.hidden=!st.preview; if(st.preview) pv.innerHTML=renderCustom(data()); e.target.textContent=st.preview?'Edit':'Preview'; };
-    const close=()=>{ el.className='em-drawer'; el.innerHTML=''; };
+    const close=()=>{ el.className='em-drawer'; if(el.contains(document.activeElement)) document.activeElement.blur(); el.innerHTML=''; };   // blur first: a recipient box's blur handler redraws inside el
     const saveDraft=()=>{ const v=data(); upd(o2=>{ const L=o2.drafts[OWN()]=o2.drafts[OWN()]||[]; const id=st.id||('d'+Date.now().toString(36)); st.id=id; const i=L.findIndex(x=>x.id===id), rec=Object.assign({id,updated:new Date().toISOString()},v); if(i>=0) L[i]=rec; else L.unshift(rec); }); };
     el.querySelectorAll('[data-cx]').forEach(b=>b.onclick=()=>{ const v=data(); if((v.subject||ed.textContent.trim()||st.to.length)&&!st.sent){ saveDraft(); toast('Saved to drafts'); } close(); REDRAW(); });
     q('[data-cdraft]').onclick=()=>{ saveDraft(); toast('Draft saved'); REDRAW(); };
@@ -219,11 +238,13 @@ window.MSEMAIL=window.MSEMAIL||(function(){
       if(!v.subject) return fail('Add a subject.'); if(!ed.textContent.trim()) return fail('Write a message.');
       let sendAt=null; if(st.when==='later'){ const a=q('[data-cat]').value; sendAt=a?new Date(a):null; if(!sendAt||sendAt<=new Date()) return fail('Pick a time in the future.'); }
       const m=meP()||{}, id='c'+Date.now().toString(36);
-      upd(o2=>{ (o2.sent[OWN()]=o2.sent[OWN()]||seedSent(OWN())).unshift({id,tpl:'custom',custom:{subject:v.subject,html:v.html,layout:v.layout,sig:v.sig,sigHtml:v.sigHtml,attach:v.attach,cc:v.cc,bcc:v.bcc},to:v.to[0],toList:v.to,by:m.name||'you',
+      upd(o2=>{ (o2.sent[OWN()]=o2.sent[OWN()]||seedSent(OWN())).unshift({id,tpl:'custom',custom:{subject:v.subject,html:v.html,layout:v.layout,sig:v.sig,sigHtml:v.sigHtml,attach:v.attach,cc:v.cc,bcc:v.bcc,from:v.fromAddr},to:v.to[0],toList:v.to,by:m.name||'you',
           at:new Date().toISOString(),sendAt:sendAt?sendAt.toISOString():null,status:sendAt?'scheduled':'delivered',thread:v.link,replies:[]});
         if(st.id) o2.drafts[OWN()]=(o2.drafts[OWN()]||[]).filter(x=>x.id!==st.id); });
-      st.sent=true; close(); toast(sendAt?'Scheduled for '+fDT(sendAt):'Sent to '+v.to.map(r=>r.name||r.email).join(', ')+(v.link?' · logged on '+v.link.label:'')+(window.MSMAILBOX&&MSMAILBOX.fromLabel()?' · in your '+MSMAILBOX.fromLabel().split('from your ')[1]+' Sent folder':'')); REDRAW(); };
-    setTimeout(()=>{ const f=st.to.length?q('[data-csub]'):q('[data-rin="to"]'); if(f) f.focus(); },50); }
+      st.sent=true; close(); if(typeof o.onSent==='function'){ try{ o.onSent(Object.assign({},v,{text:ed.innerText||ed.textContent||'',sendAt})); }catch(x){} }
+      toast(sendAt?'Scheduled for '+fDT(sendAt):'Sent to '+v.to.map(r=>r.name||r.email).join(', ')+(v.link?' · logged on '+v.link.label:'')+(window.MSMAILBOX&&MSMAILBOX.fromLabel()?' · in your '+MSMAILBOX.fromLabel().split('from your ')[1]+' Sent folder':'')); REDRAW(); };
+    setTimeout(()=>{ const f=st.to.length?(q('[data-csub]').value?ed:q('[data-csub]')):q('[data-rin="to"]'); if(f) f.focus(); },50); }
+  compose.full=2;   // From / signature choice / prefilled body, cc, bcc / onSent: callers check this before relying on them
 
   // Email buttons anywhere: <el data-email-to='{"name","email","org"}' data-email-link='{"type","label","href"}'>
   document.addEventListener('click',e=>{ const b=e.target.closest('[data-email-to]'); if(!b) return; e.preventDefault(); e.stopPropagation();
@@ -287,16 +308,26 @@ window.MSEMAIL=window.MSEMAIL||(function(){
       body.querySelectorAll('[data-dopen]').forEach(b=>b.onclick=()=>compose({draft:drafts().find(d=>d.id===b.dataset.dopen)}));
       body.querySelectorAll('[data-ddel]').forEach(b=>b.onclick=()=>{ if(!confirm('Delete this draft?')) return; upd(o=>{ o.drafts[OWN()]=(o.drafts[OWN()]||[]).filter(d=>d.id!==b.dataset.ddel); }); toast('Draft deleted'); draw(); }); }
     /* ----- saved replies ----- */
-    function drawSnips(body){ const L=snips();
-      body.innerHTML=`<p class="em-lede">Reusable text you can drop into any email you write. Different from Templates, which are the emails the platform sends automatically.</p>
-        <div class="em-snips">${L.map(s=>`<div class="em-panel em-snip"><input class="em-sn" data-snn="${esc(s.id)}" value="${esc(s.name)}"><textarea data-snb="${esc(s.id)}" rows="5">${esc(s.body)}</textarea><div class="em-row" style="margin-top:6px"><button class="pp-link danger" data-sndel="${esc(s.id)}">Delete</button></div></div>`).join('')}
-          <button class="em-snadd" data-snadd>+ Add saved reply</button></div>
-        <div class="em-fields" style="margin-top:12px"><span>Use</span><button type="button" disabled>recipient.first</button><span style="text-transform:none;letter-spacing:0;font-weight:600">to fill in the first name of the person you’re writing to.</span></div>`;
-      const put=fn=>{ upd(o=>{ o.snips[OWN()]=o.snips[OWN()]||snips(); fn(o.snips[OWN()]); }); };
-      body.querySelectorAll('[data-snn]').forEach(i=>i.onchange=()=>{ put(L2=>{ L2.find(s=>s.id===i.dataset.snn).name=i.value.trim()||'Saved reply'; }); toast('Saved'); });
-      body.querySelectorAll('[data-snb]').forEach(i=>i.onchange=()=>{ put(L2=>{ L2.find(s=>s.id===i.dataset.snb).body=i.value; }); toast('Saved'); });
-      body.querySelectorAll('[data-sndel]').forEach(b=>b.onclick=()=>{ if(!confirm('Delete this saved reply?')) return; put(L2=>{ L2.splice(L2.findIndex(s=>s.id===b.dataset.sndel),1); }); draw(); });
-      body.querySelector('[data-snadd]').onclick=()=>{ put(L2=>L2.push({id:'s'+Date.now().toString(36),name:'New saved reply',body:'Hi {{recipient.first}},\n\n'})); draw(); }; }
+    function drawSnips(body){ const R=window.MSREPLIES;
+      if(!R){ body.innerHTML='<p class="em-lede">Saved replies are loading…</p>'; return; }
+      const canT=R.canEditTeam(), T=R.team(), M=R.mine();
+      const card=(sc,x,ro)=>`<div class="em-panel em-snip" data-snrow="${sc}:${esc(x.id)}"><div class="em-snh"><input class="em-sn" data-snn value="${esc(x.name)}"${ro?' readonly':''} aria-label="Name">${x.cat==='leads'?'<span class="em-sntag">Leads</span>':''}</div>
+          <textarea data-snb rows="6"${ro?' readonly':''} aria-label="Text">${esc(x.body)}</textarea>
+          <div class="em-row" style="margin-top:6px;gap:10px;align-items:center">${ro?`<button class="pp-link" data-sncopy>Copy to my replies</button>`:`<label class="em-sncat">Show in <select data-sncat><option value="">Any email</option><option value="leads"${x.cat==='leads'?' selected':''}>Leads first</option></select></label><span style="flex:1"></span><button class="pp-link danger" data-sndel>Delete</button>`}</div></div>`;
+      body.innerHTML=`<p class="em-lede">Reusable text you can drop into any email, and into lead replies. Different from Templates, which are the emails the platform sends automatically.</p>
+        <div class="em-snsec"><div class="em-snhd"><h3>Team replies</h3><span>Shared with everyone at ${esc((window.MSORG&&MSORG.name&&MSORG.name('distributor'))||'Mojo Promotions')}. ${canT?'You’re an Admin, so you can edit them.':'Only Admins can change these; copy one to make your own version.'}</span></div>
+          <div class="em-snips">${T.map(x=>card('team',x,!canT)).join('')}${canT?'<button class="em-snadd" data-snadd="team">+ Add team reply</button>':''}</div></div>
+        <div class="em-snsec"><div class="em-snhd"><h3>My saved replies</h3><span>Only you see these.</span></div>
+          <div class="em-snips">${M.map(x=>card('mine',x,false)).join('')}<button class="em-snadd" data-snadd="mine">+ Add my reply</button></div></div>
+        <div class="em-fields" style="margin-top:12px;flex-wrap:wrap"><span>Fill-ins</span>${R.FIELDS.map(([k,t])=>`<button type="button" disabled title="${esc(t)}">${esc(k)}</button>`).join('')}<span style="text-transform:none;letter-spacing:0;font-weight:600">Type them as {{like.this}}. Company, need, project and needed-by fill in from a lead; anything that can’t be filled shows in [brackets] so you spot it before sending.</span></div>`;
+      const listOf=sc=>(sc==='team'?R.team():R.mine()).map(x=>Object.assign({},x)), put=(sc,L)=>sc==='team'?R.saveTeam(L):R.saveMine(L);
+      body.querySelectorAll('[data-snrow]').forEach(row=>{ const [sc,id]=row.dataset.snrow.split(/:(.+)/); const ed=fn=>{ const L=listOf(sc), x=L.find(y=>y.id===id); if(!x) return; fn(x,L); put(sc,L); toast('Saved'); };
+        const n=row.querySelector('[data-snn]'), b=row.querySelector('[data-snb]'), c=row.querySelector('[data-sncat]'), d=row.querySelector('[data-sndel]'), cp=row.querySelector('[data-sncopy]');
+        if(!n.readOnly) n.onchange=()=>ed(x=>{ x.name=n.value.trim()||'Saved reply'; }); if(!b.readOnly) b.onchange=()=>ed(x=>{ x.body=b.value; });
+        if(c) c.onchange=()=>ed(x=>{ x.cat=c.value; });
+        if(d) d.onclick=()=>{ if(!confirm('Delete this saved reply?')) return; const L=listOf(sc).filter(y=>y.id!==id); put(sc,L); draw(); };
+        if(cp) cp.onclick=()=>{ const src=R.team().find(y=>y.id===id); const L=R.mine().concat(Object.assign({},src,{id:'m'+Date.now().toString(36),name:src.name+' (my copy)'})); R.saveMine(L); toast('Copied to your replies'); draw(); }; });
+      body.querySelectorAll('[data-snadd]').forEach(a=>a.onclick=()=>{ const sc=a.dataset.snadd, L=listOf(sc); L.push({id:(sc==='team'?'t':'m')+Date.now().toString(36),name:sc==='team'?'New team reply':'New reply',body:'Hi {{recipient.first}},\n\n'}); put(sc,L); draw(); }); }
 
     /* ----- templates ----- */
     function drawTemplates(body){ if(S.tpl) return drawTpl(body,S.tpl);
@@ -457,6 +488,8 @@ window.MSEMAIL=window.MSEMAIL||(function(){
   .em-sw{width:46px;height:27px;border-radius:999px;background:var(--line);border:0;cursor:pointer;position:relative;flex:none;} .em-sw::after{content:"";position:absolute;top:3px;left:3px;width:21px;height:21px;border-radius:50%;background:#fff;transition:transform .18s;box-shadow:0 1px 3px rgba(0,0,0,.25);} .em-sw.on{background:var(--periwinkle-deep);} .em-sw.on::after{transform:translateX(19px);}
   .em-top{display:flex;justify-content:flex-end;margin:-6px 0 12px;}
   .em-tab i{font-style:normal;font-size:10.5px;background:var(--paper-2);color:var(--ink-3);border-radius:999px;padding:1px 7px;}
+  .em-snsec{margin-bottom:22px;} .em-snhd{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin:0 0 10px;} .em-snhd h3{font-family:var(--serif);font-weight:500;font-size:20px;margin:0;} .em-snhd span{font-size:12.5px;color:var(--muted);}
+  .em-snh{display:flex;align-items:center;gap:8px;} .em-snh .em-sn{flex:1;min-width:0;} .em-sntag{font-size:10px;font-weight:800;letter-spacing:.03em;text-transform:uppercase;background:#efe9fb;color:#5b3fa8;border-radius:999px;padding:2px 8px;} .em-sncat{font-size:12px;color:var(--muted);display:inline-flex;gap:6px;align-items:center;} .em-sncat select{font:inherit;font-size:12px;border:1px solid var(--line-soft);border-radius:8px;padding:3px 6px;} .em-snip textarea[readonly],.em-sn[readonly]{background:var(--paper);}
   .em-snips{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px;} .em-snip{display:flex;flex-direction:column;gap:8px;padding:14px 16px;}
   .em-sn{font:inherit;font-size:15px;font-weight:800;border:0;border-bottom:1.5px solid transparent;padding:2px 0;} .em-sn:focus{outline:0;border-bottom-color:var(--periwinkle);}
   .em-snip textarea,.em-sig{font:inherit;font-size:13.5px;line-height:1.5;border:1.5px solid var(--line-soft);border-radius:10px;padding:9px 11px;resize:vertical;width:100%;}
@@ -469,6 +502,7 @@ window.MSEMAIL=window.MSEMAIL||(function(){
   .em-tb{display:flex;align-items:center;gap:4px;flex-wrap:wrap;padding:8px 0;} .em-tb button{font:inherit;font-size:12.5px;border:1px solid var(--line-soft);background:#fff;border-radius:8px;padding:5px 10px;cursor:pointer;color:var(--ink-2);} .em-tb select{font:inherit;font-size:12.5px;border:1px solid var(--line-soft);border-radius:8px;padding:5px 8px;background:#fff;} .em-tbs{flex:1;}
   .em-ed{min-height:220px;border:1.5px solid var(--line-soft);border-radius:12px;padding:14px 16px;font-size:14px;line-height:1.6;outline:0;} .em-ed:focus{border-color:var(--periwinkle);} .em-ed:empty::before{content:"Write your message…";color:var(--muted);}
   .em-ed p,.em-body p{margin:0 0 10px;} .em-ed ul,.em-body ul{margin:0 0 10px;padding-left:20px;}
+  .em-sigl{font-size:12.5px;font-weight:700;color:var(--ink-2);} .em-sigbox select,.em-cf select[data-cfrom]{font:inherit;font-size:13px;border:1.5px solid var(--line-soft);border-radius:8px;padding:5px 8px;background:#fff;color:var(--ink);} .em-cf select[data-cfrom]{flex:1;min-width:0;}
   .em-sigbox{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:10px 0 0;} .em-sigp{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;}
   .em-attrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px;} .em-attrow select{font:inherit;font-size:12.5px;border:1.5px solid var(--line-soft);border-radius:9px;padding:6px 8px;background:#fff;} .em-atts{display:flex;flex-wrap:wrap;gap:5px;}
   .em-opts{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:14px;} .em-opts input{font:inherit;font-size:13px;border:1.5px solid var(--line-soft);border-radius:9px;padding:6px 8px;}

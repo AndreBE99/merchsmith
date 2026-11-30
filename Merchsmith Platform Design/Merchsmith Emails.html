@@ -32,18 +32,20 @@ a{color:var(--periwinkle-deep);} a:hover{color:var(--periwinkle-ink);}
 </div>
 <script src="logos.js"></script>
 <script src="avatars.js"></script>
-<script src="identity.js"></script>
+<script src="identity.js?v=2"></script>
 <script>(function(){var o={distributor:'Mojo Promotions',customer:'Citrix',supplier:'BagWorks UK',admin:'Merchsmith'};var id=(window.MSID&&MSID.current&&MSID.current())||'distributor';document.querySelectorAll('.crumb-org').forEach(function(e){e.textContent=o[id]||o.distributor;});})();</script>
 <script src="names.js?v=2"></script>
 <script src="address.js?v=1"></script>
-<script src="people.js?v=19"></script>
+<script src="people.js?v=21"></script>
+<script src="erasure.js?v=1"></script>
 <script src="store-domain.js?v=3"></script>
-<script src="sidebar.js?v=28"></script>
-<script src="chrome.js?v=6"></script>
-<script src="org-profile.js?v=14"></script>
+<script src="sidebar.js?v=37"></script>
+<script src="chrome.js?v=7"></script>
+<script src="org-profile.js?v=15"></script>
 <script src="ghost-access.js?v=1"></script>
 <script src="mailbox.js?v=4"></script>
-<script src="emails.js?v=11"></script>
+<script src="saved-replies.js?v=1"></script>
+<script src="emails.js?v=13"></script>
 <script>
 (function(){ let n=0; const iv=setInterval(()=>{ if(window.MSEMAIL&&window.MSChat||n++>30){ clearInterval(iv); if(window.MSEMAIL){ MSEMAIL.mount(document.getElementById('emRoot')); if(['admin','distributor'].includes(window.MSID&&MSID.current?MSID.current():'distributor')) document.getElementById('emNew').hidden=false; } } },80); })();
 </script>

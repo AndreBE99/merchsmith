@@ -4,8 +4,10 @@ window.ADMIN = {
     { id:'acme', name:'Mojo Promotions', initials:'MP', domain:'shop.mojopromotions.com', plan:'Scale', status:'active', since:'Mar 2023',
       mrr:'£1,200', customers:8, suppliers:5, users:12, seats:12, cur:'£', activeProjects:23, gmv:'£612,400', lastActive:'Online now',
       owner:'Jess Doyle', ownerEmail:'jess@mojopromotions.com', region:'UK', flag:null,
-      legalName:'Mojo Promotions Ltd', vat:'GB 947 1203 55', address:'12 Pritchard Street\nBristol\nBS2 8RH\nUnited Kingdom', website:'mojopromotions.co.uk', phone:'0117 330 6120',
-      contactName:'Jess Doyle', contactEmail:'hello@mojopromotions.co.uk', about:'Sustainable promotional merchandise, branded in-house and delivered on time.' },
+      legalName:'Mojo Promotions Ltd', companyNo:'07190296', vat:'GB986749539', address:'LCB Depot\nRutland Street\nLeicester\nLE1 1RE\nUnited Kingdom', website:'mojopromotions.co.uk', phone:'0116 410 5544',
+      addresses:[{id:'a1',title:'Registered office',isDefault:true,addr1:'LCB Depot',addr2:'Rutland Street',city:'Leicester',county:'',postcode:'LE1 1RE',country:'United Kingdom'},
+        {id:'a2',title:'Postal address',isDefault:false,addr1:'LCB',addr2:'31 Rutland St',city:'Leicester',county:'',postcode:'LE1 1RE',country:'United Kingdom'}],
+      contactName:'Jess Doyle', contactEmail:'sales@mojopromotions.co.uk', about:'Sustainable promotional merchandise, branded in-house and delivered on time.' },
     { id:'brightside', name:'Brightside Promo', initials:'BP', domain:'store.brightsidepromo.com', plan:'Growth', status:'active', since:'Jul 2023',
       mrr:'£750', customers:14, suppliers:7, users:9, seats:9, cur:'£', activeProjects:31, gmv:'£884,100', lastActive:'12m ago',
       owner:'Marcus Webb', ownerEmail:'marcus@brightsidepromo.com', region:'UK', flag:null },
@@ -49,11 +51,13 @@ window.ADMIN = {
 
      A SEAT is a billable distributor user — Admin/Owner, Account Manager,
      Studio/Designer, Production Manager, Finance. Customer users and supplier
-     users are never billed and never count towards seats, on any tier. */
+     users are never billed and never count towards seats, on any tier.
+     Rates (Nov 2026): each plan is the cheapest at the team size it's made for — Starter up to 7 people,
+     Growth 8 to 12, Scale 13 and up. 8 people: Starter £875, Growth £750. 13 people: Growth £1,250, Scale £1,200. */
   plans: [
-    { id:'starter', name:'Starter', base:250,  seats:3,  overage:95, price:'£250',   period:'/mo',
+    { id:'starter', name:'Starter', base:250,  seats:3,  overage:125, price:'£250',   period:'/mo',
       tagline:'Small teams', count:2, color:'var(--blossom)' },
-    { id:'growth',  name:'Growth',  base:750,  seats:8,  overage:80, price:'£750',   period:'/mo',
+    { id:'growth',  name:'Growth',  base:750,  seats:8,  overage:100, price:'£750',   period:'/mo',
       tagline:'Growing teams', count:4, color:'var(--sky)', popular:true },
     { id:'scale',   name:'Scale',   base:1200, seats:15, overage:65, price:'£1,200', period:'/mo',
       tagline:'Large teams', count:3, color:'var(--spearmint)' }

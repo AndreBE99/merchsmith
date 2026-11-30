@@ -1509,7 +1509,8 @@ html.ovmodal main>*:not(#pmodal):not(script):not(style){visibility:hidden;}
 <script src="store-feed.js?v=2"></script>
 <script src="sus-data.js?v=3"></script>
 <script src="sus-score.js?v=11"></script>
-<script src="dist-projects-data.js?v=5"></script>
+<script src="dist-projects-data.js?v=7"></script>
+<script src="proj-state.js?v=3"></script>
 <script src="project-ref.js?v=1"></script>
 <script>addEventListener('DOMContentLoaded',()=>{ const el=document.getElementById('projRef'); if(el&&window.MSPREF){ const pid=new URLSearchParams(location.search).get('pid')||'autumn'; el.textContent=MSPREF.of(pid); } });</script>
 <script src="two-supplier.js?v=10"></script>
@@ -1525,7 +1526,7 @@ let ROLE = ['cust','dist'].includes(localStorage.getItem('ms-role')) ? localStor
 // ---- embed mode: this page doubles as the shared project-table engine for the distributor master list ----
 const QS=new URLSearchParams(location.search);
 const EMBED=QS.get('embed')==='1';
-const EMBED_PID=QS.get('pid')||'';
+const EMBED_PID=QS.get('pid')||decodeURIComponent((location.hash.match(/[#&]pid=([^&]+)/)||[])[1]||'');   // #pid= too: the viewer drops ?query links
 const OVERLAY=QS.get('overlay')||''; // 'modal:<i>[:tab]' | 'comments:<i|project>' — full-window overlay launched by the master table
 const STATE_KEY='ms-dash-state-v4'+((EMBED_PID&&EMBED_PID!=='autumn')?'::'+EMBED_PID:'');
 if(EMBED){ ROLE='dist'; }
@@ -3304,14 +3305,30 @@ window.__currentModalProduct = () => (typeof pmIndex!=='undefined' ? ordered[pmI
 })();
 </script>
 <script src="logos.js"></script>
-<script src="identity.js"></script>
-<script src="sidebar.js?v=28"></script>
-<script src="chrome.js?v=6"></script>
+<script src="identity.js?v=2"></script>
+<script src="sidebar.js?v=37"></script>
+<script src="chrome.js?v=7"></script>
 <script src="avatars.js"></script>
 <script src="comments.js"></script>
 <script src="project-brief.js?v=5"></script>
 <script src="ghost-access.js?v=1"></script>
-<script src="activity.js?v=1"></script>
+<script src="activity.js?v=2"></script>
+<script src="cust-lead.js?v=13"></script>
+<script src="saved-replies.js?v=1"></script>
+<script src="erasure.js?v=1"></script>
+<script src="leads.js?v=39"></script>
+<script src="org-data.js?v=13"></script>
+<script src="cust-brand.js?v=1"></script>
+<script>/* the customer's own brand (Organisations › Brand, read through cust-brand.js): their logo by the name in the
+   breadcrumb and a customer tag under the title, coloured with their primary colour */
+(function(){ if(!window.MSCBRAND) return; const pid=EMBED_PID||'autumn', P=window.DPROJ&&(DPROJ.raw||DPROJ.all)().find(x=>x.id===pid), cn=P?P.customer:'Citrix';
+  const b=MSCBRAND.of(cn), e=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const co=document.querySelector('.crumb-org'); if(co){ co.innerHTML=MSCBRAND.mark(cn,20)+'<span>'+e(cn)+'</span>'; co.style.cssText='display:inline-flex;align-items:center;gap:7px'; }
+  const tw=document.querySelector('.ptwrap'); if(tw&&!EMBED){ const t=document.createElement('span'); t.className='cb-cust'; t.innerHTML=MSCBRAND.mark(cn,22)+'<span>'+e(cn)+'</span>';
+    t.style.cssText='display:inline-flex;align-items:center;gap:7px;font-size:12.5px;font-weight:700;color:var(--ink-2);'+(b.colours.primary?'border-left:3px solid '+b.colours.primary+';padding-left:8px;':''); tw.appendChild(t); } })();</script>
+<script>/* Draft → Live (proj-state.js): status chip, the draft bar (Share your draft / Add collaborators / Make live), locked areas */
+(function(){ if(!window.MSPSTATE) return; MSPSTATE.mountProject({pid:EMBED_PID||'autumn',side:ROLE==='cust'?'cust':'dist',embed:EMBED}); 
+  window.addEventListener('hashchange',()=>{ const n=decodeURIComponent((location.hash.match(/[#&]pid=([^&]+)/)||[])[1]||''); if(n&&n!==EMBED_PID) location.reload(); }); })();</script>
 <script>(function(){ const th=document.querySelector('.thead'); if(!th) return; const s=document.createElement('div'); s.style.cssText='height:1px;margin-bottom:-1px'; th.before(s); new IntersectionObserver(([e])=>th.classList.toggle('stuck',!e.isIntersecting&&e.boundingClientRect.top<innerHeight/2),{rootMargin:'-'+((parseInt(getComputedStyle(document.documentElement).getPropertyValue('--ms-headh'))||0)+1)+'px 0px 0px 0px'}).observe(s); })();</script>
 <script>/* status pill titles */document.querySelectorAll('#rows .status .statchip,#rows .status .orderbtn').forEach(e=>{ if(!e.title) e.title=e.textContent.trim(); });</script>
 <script>/* uipSortOpen */(function(){ document.addEventListener('click',()=>setTimeout(()=>{ const d=document.getElementById('ttMoreDrop'), m=d&&d.closest('.moremenu'); if(m) m.classList.toggle('open',!!(d.offsetParent&&getComputedStyle(d).display!=='none'&&getComputedStyle(d).visibility!=='hidden')); },0)); const s=document.getElementById('sortCtl'); 
