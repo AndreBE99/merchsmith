@@ -10,7 +10,7 @@
 <link rel="stylesheet" href="components.css">
 <script>if(/[?&]store=merchsmith\b/.test(location.search)) window.MS_SCOPE='platform';</script>
 <script>if(/[?&]embed=1\b/.test(location.search))document.documentElement.classList.add('embed');</script>
-<script src="theme.js?v=13"></script>
+<script src="theme.js?v=15"></script>
 <script src="store-appearance.js?v=4"></script>
 <script>if(!/[?&]store=merchsmith\b/.test(location.search)&&window.MSAPPEAR) MSAPPEAR.apply();</script>
 <style>
@@ -32,7 +32,7 @@ a{color:inherit;}
 .headtools .badge{position:absolute;top:-7px;right:-9px;background:var(--flare);color:#fff;font-size:10px;font-weight:700;border-radius:999px;min-width:16px;height:16px;display:grid;place-items:center;padding:0 3px;}
 .account .av{width:30px;height:30px;border-radius:50%;background:var(--periwinkle);color:#fff;display:grid;place-items:center;font-weight:800;font-size:12px;}
 /* store sub-nav band */
-.storeband{background:var(--slate,#51768c);color:#fff;padding:13px var(--page-gutter);display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap;}
+.storeband{position:sticky;top:var(--hdr-h,0px);z-index:24;background:var(--slate,#51768c);color:#fff;padding:13px var(--page-gutter);display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap;}
 .crumb{font-size:13.5px;font-weight:600;display:flex;gap:8px;align-items:center;opacity:.92;}
 .crumb a{text-decoration:none;cursor:pointer;}
 .crumb a:hover{text-decoration:underline;}
@@ -116,10 +116,10 @@ h1.page{font-family:var(--serif);font-weight:500;font-size:38px;margin:0 0 12px;
 .fcal-nav button:hover{color:var(--ink);}
 .fcal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px 0;text-align:center;}
 .fcal-grid .dow{font-size:10.5px;font-weight:700;color:var(--muted);padding:4px 0;}
-.fcal-grid .day{border:0;background:none;font-family:var(--sans);font-size:12.5px;font-weight:600;color:var(--ink);padding:6px 0;cursor:pointer;border-radius:7px;transition:background .15s;}
-.fcal-grid .day:hover{background:var(--paper-2);}
-.fcal-grid .day.off{color:var(--line);cursor:default;background:none;}
-.fcal-grid .day.sel{background:var(--ink);color:#fff;}
+.fcal-grid .day{border:0;background:none;font-family:var(--sans);font-size:12.5px;font-weight:600;color:var(--ink);padding:6px 0;cursor:pointer;border-radius:8px;transition:background .12s,color .12s;}
+.fcal-grid .day:hover{background:var(--periwinkle);color:#fff;}
+.fcal-grid .day.off{opacity:.32;color:var(--ink);cursor:default;background:none;pointer-events:none;}
+.fcal-grid .day.sel{background:var(--periwinkle-deep);color:#fff;} /* matches the platform calendar (ms-datepicker.js) */
 .fcal-clear{margin-top:8px;border:0;background:none;font-family:var(--sans);font-size:11.5px;font-weight:700;color:var(--periwinkle-deep);cursor:pointer;padding:0;text-decoration:underline;}
 .filters .fgroup h4::after{content:'';position:absolute;right:4px;top:50%;width:7px;height:7px;border-right:1.6px solid var(--muted);border-bottom:1.6px solid var(--muted);transform:translateY(-70%) rotate(45deg);transition:transform .18s ease;}
 .filters .fgroup.closed h4::after{transform:translateY(-35%) rotate(-135deg);}
@@ -648,22 +648,30 @@ html.embed body{background:#fff!important;} html.embed .main{max-width:none!impo
 <script src="ms-data.js"></script>
 <script src="catalogue-data.js?v=7"></script>
 <script src="sus-data.js?v=3"></script>
-<script src="sus-score.js?v=11"></script>
+<script src="sus-score.js?v=21"></script>
 <script src="field-registry.js?v=1"></script>
 <script src="store-structure.js?v=5"></script>
 <script src="store-home.js?v=7"></script>
 <script src="dist-overrides.js?v=2"></script>
+<script src="lead-times.js?v=5"></script>
+<script src="work-calendar.js?v=4"></script>
 <script src="ms-brands.js?v=2"></script>
 <script src="logos.js"></script>
 <script src="identity.js?v=2"></script>
-<script src="sidebar.js?v=37"></script>
+<script src="sidebar.js?v=38"></script>
 <script src="chrome.js?v=7"></script>
 <script src="colour-map.js?v=1"></script>
 <script src="product-notes.js?v=4"></script>
 <script src="po-lines.js?v=1"></script>
-<script src="two-supplier.js?v=10"></script>
+<script src="two-supplier.js?v=17"></script>
 <script src="product-warnings.js?v=4"></script>
-<script src="store-trade.js?v=4"></script>
-<script src="store-page.js?v=83"></script>
+<script src="store-trade.js?v=5"></script>
+<script src="org-data.js?v=13"></script>
+<script src="dist-prices.js?v=3"></script>
+<script src="branding-methods.js?v=2"></script>
+<script src="price-table.js?v=1"></script>
+<script src="decorator-prices.js?v=4"></script>
+<script src="decor-pair.js?v=2"></script>
+<script src="store-page.js?v=122"></script>
 </body>
 </html>

@@ -188,7 +188,9 @@ window.MSSUS=window.MSSUS||(function(){
     const chip=x=>x.na?'<span class="sp-sc na">Data NA</span>':`<span class="sp-sc ${lvl(x.score)}" title="${x.score} out of 5 · ${fmtPts(x.points)} of ${x.weight} points">${x.score}/5<small> · ${fmtPts(x.points)} of ${x.weight} pts</small></span>`;
     const ic=(k,i)=>`<span class="sp-ic" style="--c:var(--sp-b${i})" aria-hidden="true"><svg viewBox="0 0 24 24">${ICON[k]||''}</svg></span>`;
     const rows=s.pillars.map((x,i)=>{ const w=why(x); return `<div class="sp-a${x.na?' na':''}">${ic(x.k,i)}<div class="sp-ab"><div class="sp-at"><b>${esc(x.t)}</b>${evTag(x)}${chip(x)}</div><p>${esc(x.na?x.reason+' Scored 0.':x.fact)}${!x.na&&w?` <span class="sp-why">${esc(w)}</span>`:''}</p></div></div>`; }).join('');
-    const bars=s.pillars.map((x,i)=>`<div class="sp-bl">${esc(x.t.replace(' (EPI)',' EPI'))}${ic(x.k,i)}</div><div class="sp-bt">${x.na?'<span class="sp-bna">Data NA</span>':`<i style="width:${x.score/5*100}%;background:var(--sp-b${i})"></i>`}</div>`).join('');
+    const bars=s.pillars.map((x,i)=>`<div class="sp-bl${i===0?' on':''}" data-sp-p="${i}" tabindex="0">${esc(x.t.replace(' (EPI)',' EPI'))}${ic(x.k,i)}</div><div class="sp-bt${i===0?' on':''}" data-sp-p="${i}">${x.na?'<span class="sp-bna">Data NA</span>':`<i style="width:${x.score/5*100}%;background:var(--sp-b${i})"></i>`}</div>`).join('');
+    // roll over a pillar in the chart: its detail (fact, evidence, score) shows under the chart
+    const dets=s.pillars.map((x,i)=>{ const w=why(x); return `<div class="sp-det sp-a${x.na?' na':''}" data-sp-d="${i}"${i===0?'':' hidden'}>${ic(x.k,i)}<div class="sp-ab"><div class="sp-at"><b>${esc(x.t)}</b></div><p>${esc(x.na?x.reason+' Scored 0.':x.fact)}${!x.na&&w?` <span class="sp-why">${esc(w)}</span>`:''}</p><div class="sp-dchips">${evTag(x)}${chip(x)}</div></div></div>`; }).join('');
     const light=isLight(T.bg);
     const certChip=c=>{ const m=matchCert(c.name), lg=m&&certLogo(m.id);
       return lg&&lg.img?`<span class="sp-clogo" title="${esc(c.name)} · ${esc(SCOPE[c.scope]||'')}"><img src="${lg.img}" alt="${esc(c.name)}" style="${toneCss(lg.tone||'white',light)}"></span>`
@@ -197,24 +199,26 @@ window.MSSUS=window.MSSUS||(function(){
     const hideSup=(window.MSID&&MSID.current&&MSID.current())==='customer'||!!(window.MSTRADE&&MSTRADE.customerView());
     const sup=p.supplier||'', mc=window.MSSUSDATA&&MSSUSDATA.supplierCerts?MSSUSDATA.supplierCerts(sup):[];
     const certs=!s.certs.length&&!mc.length?'<p class="sp-none">No certifications recorded for this product or its manufacturer.</p>'
-      :`<div class="sp-cgrp"><span class="sp-cg">Product certifications${s.certs.length?'':' <em>· none supplied</em>'}</span>${s.certs.length?`<div class="sp-certs">${s.certs.map(certChip).join('')}</div>`:''}</div>
-      <div class="sp-cgrp"><span class="sp-cg">Manufacturer certifications${sup&&!hideSup?' · '+esc(sup):''}${mc.length?'':' <em>· none recorded</em>'}</span>${mc.length?`<div class="sp-certs">${mc.map(certChip).join('')}</div>`:''}</div>`;
+      :`<div class="sp-cgrp"><span class="sp-cg">Product</span>${s.certs.length?`<div class="sp-certs">${s.certs.map(certChip).join('')}</div>`:'<p class="sp-cnone">None supplied</p>'}</div>
+      <div class="sp-cgrp"><span class="sp-cg">Manufacturer</span>${mc.length?`<div class="sp-certs">${mc.map(certChip).join('')}</div>`:'<p class="sp-cnone">None recorded</p>'}</div>`;
     const open=!!opts.open;
     return `<section class="sus-panel${opts.compact?' compact':''}${open?' open':''}" style="${v}" aria-label="Sustainability score">
       <div class="sp-top" data-sp-toggle><h2>Sustainability Score: ${esc(s.label)} (${s.shown}<small>/100</small>)</h2>${D.showLogo!==false?`<span class="sp-logo">${LOGO}</span>`:''}<button type="button" class="sp-exp" aria-expanded="${open}" aria-label="${open?'Hide':'Show'} the assessment"><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button></div>
       <div class="sp-body"><div class="sp-cols"><div class="sp-left">
-        <div class="sp-h"><span>Assessment</span><button type="button" class="sp-i" aria-label="How this score works" data-sp-info>i</button></div>
+        <div class="sp-h"><span>Assessment</span><span class="sp-hr"><button type="button" class="sp-i" aria-label="How this score works" data-sp-info>i</button></span></div>
         <div class="sp-info" hidden><p>Five pillars, each scored 0–5 against <a class="sp-rl" href="Merchsmith Page.html?p=evermerch-scoring">Evermerch’s published rules</a> and weighted to a score out of 100: Origin ${s.pillars[0].weight}, Raw Materials ${s.pillars[1].weight}, Longevity ${s.pillars[2].weight}, Packaging ${s.pillars[3].weight}, End of Life ${s.pillars[4].weight}. Missing data shows as “Data NA” and scores 0 — it is never assumed to be good. Certifications are listed but don’t add points. <a class="sp-rl" href="Merchsmith Page.html?p=evermerch-scoring">Read how products are scored →</a></p></div>
-        ${rows}
-        ${s.extra?`<div class="sp-a"><b>Extra information</b><p>${esc(s.extra)}</p></div>`:''}
-        ${s.initiatives.length?`<div class="sp-a"><b>Manufacturer initiatives (not scored)</b><p>${s.initiatives.map(i=>esc(i.t)+(i.verified?' (verified)':' (self-reported)')).join('; ')}</p></div>`:''}
-        <div class="sp-h sp-sh"><span>Summary</span></div>
-        <p class="sp-sum">${esc(s.summary)}</p>
-        <p class="sp-meta">Evidence: ${esc(s.completeness)} · Rules v${esc(s.rubric)} · ${esc(s.epiEdition)}${s.generated?' · sample data':''}</p>
+        <div class="sp-chart" data-sp-chart><div class="sp-axis"><span></span><span class="sp-ax">${[0,1,2,3,4,5].map(n=>`<b style="left:${n*20}%">${n}</b>`).join('')}</span></div>${bars}</div>
+        <div class="sp-dets">${dets}</div>
       </div><div class="sp-right">
-        <div class="sp-chart"><div class="sp-axis"><span></span><span class="sp-ax">${[0,1,2,3,4,5].map(n=>`<b style="left:${n*20}%">${n}</b>`).join('')}</span></div>${bars}</div>
-        <div class="sp-h sp-ch"><span>Certifications</span><small>Listed, not scored</small></div>${certs}
+        <div class="sp-h sp-sh0"><span>Summary</span></div>
+        <p class="sp-sum">${esc(s.summary)}</p>
+        ${s.extra?`<div class="sp-a" style="margin-top:12px"><b>Extra information</b><p>${esc(s.extra)}</p></div>`:''}
+        ${s.initiatives.length?`<div class="sp-a" style="margin-top:12px"><b>Manufacturer initiatives (not scored)</b><p>${s.initiatives.map(i=>esc(i.t)+(i.verified?' (verified)':' (self-reported)')).join('; ')}</p></div>`:''}
+        <div class="sp-h sp-ch"><span>Certifications</span></div>${certs}
       </div></div></div></section>`; }
+  // chart roll-over / focus / tap → that pillar's detail under the chart
+  const spShow=el=>{ const P=el.closest('.sus-panel'); if(!P) return; const k=el.dataset.spP; P.querySelectorAll('[data-sp-p]').forEach(x=>x.classList.toggle('on',x.dataset.spP===k)); P.querySelectorAll('[data-sp-d]').forEach(d=>d.hidden=d.dataset.spD!==k); };
+  ['mouseover','focusin','click'].forEach(ev=>document.addEventListener(ev,e=>{ const el=e.target.closest&&e.target.closest('.sus-panel [data-sp-p]'); if(el) spShow(el); }));
   document.addEventListener('click',e=>{ const b=e.target.closest('[data-sp-info]'); if(b){ const i=b.closest('.sus-panel').querySelector('.sp-info'); if(i) i.hidden=!i.hidden; return; }
     const t=e.target.closest('[data-sp-toggle]'); if(t){ const P=t.closest('.sus-panel'), on=P.classList.toggle('open'), x=P.querySelector('.sp-exp'); if(x){ x.setAttribute('aria-expanded',on); x.setAttribute('aria-label',(on?'Hide':'Show')+' the assessment'); } } });
   // the store's thumbnail label (same style as "Featured" / "New")
@@ -231,7 +235,7 @@ window.MSSUS=window.MSSUS||(function(){
   .sus-panel h2{font-family:var(--serif);font-weight:500;font-size:32px;line-height:1.15;margin:0;color:var(--sp-tx);} .sus-panel h2 small{font-size:.6em;opacity:.8;}
   .sp-logo{display:flex;align-items:center;color:var(--sp-mu);flex:none;margin-left:auto;}
   .sp-cols{display:grid;grid-template-columns:1.15fr 1fr;gap:44px;margin-top:26px;}
-  .sp-h{display:flex;justify-content:space-between;align-items:center;font-family:var(--serif);font-size:17px;padding-bottom:10px;border-bottom:1px solid var(--sp-rule);margin-bottom:18px;}
+  .sp-h{display:flex;justify-content:space-between;align-items:center;font-family:var(--serif);font-size:18px;font-weight:500;padding-bottom:10px;border-bottom:1px solid var(--sp-rule);margin-bottom:18px;}
   .sp-i{width:20px;height:20px;border-radius:50%;border:1.5px solid var(--sp-tx);background:none;color:var(--sp-tx);font:italic 700 12px/1 var(--serif);cursor:pointer;padding:0;}
   .sp-info{font-size:13px;line-height:1.5;color:var(--sp-mu);margin:-6px 0 16px;} .sp-info p{margin:0;} .sp-rl{color:var(--sp-tx);font-weight:700;text-decoration:underline;}
   .sp-a{margin-bottom:16px;} .sp-a b{display:block;font-size:14px;font-weight:700;} .sp-a p{margin:3px 0 0;font-size:14px;line-height:1.5;color:var(--sp-mu);} .sp-why{opacity:.85;font-style:italic;}
@@ -245,7 +249,15 @@ window.MSSUS=window.MSSUS||(function(){
   .sp-ev{font-size:10.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--sp-mu);border:1px solid var(--sp-rule);border-radius:5px;padding:1px 6px;cursor:help;}
   .sp-a.na .sp-ic,.sp-a.na b,.sp-a.na p{opacity:.6;} .sp-a.na .sp-ic{background:none;border-style:dashed;}
   .sp-na{display:inline-block;font-size:11px;font-weight:800;letter-spacing:.03em;border:1px solid var(--sp-tx);border-radius:999px;padding:1px 8px;margin-left:4px;vertical-align:1px;}
-  .sp-chart{display:grid;grid-template-columns:auto 1fr;gap:0 16px;align-items:center;margin:8px 0 34px;position:relative;}
+  .sp-chart{display:grid;grid-template-columns:auto 1fr;gap:0 16px;align-items:center;margin:8px 0 18px;position:relative;}
+  .sp-bl,.sp-bt{cursor:pointer;transition:opacity .15s} .sp-chart:hover .sp-bl:not(.on),.sp-chart:hover .sp-bt:not(.on){opacity:.55} .sp-bl.on{font-weight:700} .sp-bl:focus-visible{outline:2px solid currentColor;outline-offset:2px;border-radius:4px}
+  .sp-dets{min-height:96px;padding-top:14px;border-top:1px solid var(--sp-rule)} .sp-dets .sp-det{display:flex;gap:12px;align-items:flex-start;margin:0} .sp-dets .sp-det[hidden]{display:none} .sp-right .sp-ch{margin-top:24px} .sp-hr{display:inline-flex;align-items:center;gap:10px}
+  .sus-panel .sp-h small{opacity:.75;font-weight:400}
+  .sus-panel .sp-sum,.sus-panel .sp-det p,.sus-panel .sp-right .sp-a p{font-size:13.5px;line-height:1.6;font-weight:400;color:var(--sp-tx)}
+  .sp-dchips{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px}
+  .sus-panel .sp-cgrp{display:grid;grid-template-columns:110px 1fr;gap:6px 16px;align-items:start;margin:0;padding:14px 0;border-top:1px solid var(--sp-rule)} .sus-panel .sp-ch+.sp-cgrp{border-top:0;padding-top:4px}
+  .sus-panel .sp-cg{font-size:13px;font-weight:600;letter-spacing:0;text-transform:none;color:var(--sp-tx);margin:0;padding-top:2px}
+  .sus-panel .sp-cnone{margin:0;font-size:13.5px;color:var(--sp-mu);padding-top:2px} .sus-panel .sp-certs{gap:10px} .sp-sh0{margin-top:0}
   .sp-axis{display:contents;} .sp-ax{grid-column:2;position:relative;height:26px;} .sp-ax b{position:absolute;top:0;transform:translateX(-50%);font-size:13px;font-weight:700;} .sp-ax b:first-child{transform:none;} .sp-ax b:last-child{transform:translateX(-100%);}
   
   .sp-bl{font-family:var(--serif);font-size:16px;white-space:nowrap;line-height:34px;display:flex;align-items:center;justify-content:flex-end;gap:10px;} .sp-bl .sp-ic{width:24px;height:24px;} .sp-bl .sp-ic svg{width:13px;height:13px;}

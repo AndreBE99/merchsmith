@@ -344,6 +344,15 @@
     const promoOn = window.MSCAT && MSCAT.distConfig && MSCAT.distConfig().mode!=='bespoke';
     list.forEach(p=>{ const c=(promoOn&&MSCAT.get)?MSCAT.get(p.id):null; p._tier=(c&&c.promoted&&c.curation)?c.curation.tier:''; });
     if(window.MSOV) list.forEach(p=>MSOV.apply(p)); // distributor per-field overrides (feed untouched)
+    // lead time customers see = supplier lead time + the distributor's days in lieu (MSLead; the decorator's on two-supplier products).
+    // Supplier lead: the feed's, or the distributor's 'Lead time' override, or on two-supplier products blank + transit + decorator.
+    list.forEach(p=>{
+      if(!window.MSOV){ if(p._leadFeed==null) p._leadFeed=p.lead; p.lead=p._leadFeed; } // MSOV.apply already resets to the feed
+      const t=window.MSTWO?MSTWO.get(p.name,'__store__'):null, ovd=window.MSOV&&MSOV.val(p.id,'lead')!==undefined;
+      if(t&&!ovd) p.lead=(t.blankLead!=null?t.blankLead:1)+(+t.transit||0)+(+t.brandLead||0);
+      p.supLead=+p.lead||10; p.lieu=window.MSLead?MSLead.lieuFor(t?t.brand:p.supplier):0;
+      p.lead=p.supLead+p.lieu;
+    });
     if(window.MSHOME && MSHOME.getPref && MSHOME.getPref('imgOnly')) list=list.filter(hasImg);
     return list;
   }
@@ -640,14 +649,27 @@
     if(p.story2&&stories[1]) stories[1].q='“'+String(p.story2).replace(/^[“"]|[”"]$/g,'')+'”';
     return stories;
   }
+  // stories the distributor has removed from a product (customers never see them; the distributor gets a small strip to bring them back)
+  const stHid=id=>{ try{ return (JSON.parse(localStorage.getItem('ms-story-hide')||'{}')[id])||[]; }catch(e){ return []; } };
+  const stSet=(id,arr)=>{ try{ const o=JSON.parse(localStorage.getItem('ms-story-hide')||'{}'); if(arr.length) o[id]=arr; else delete o[id]; localStorage.setItem('ms-story-hide',JSON.stringify(o)); }catch(e){} };
   function storySection(p){
-    const slug=String(p.id).replace(/[^a-z0-9]/gi,'-').toLowerCase();
-    return `<div class="pp-stories">${uspStories(p).map((s,i)=>`
+    const slug=String(p.id).replace(/[^a-z0-9]/gi,'-').toLowerCase(), hid=stHid(p.id), dist=isDist()&&!(window.MSTRADE&&MSTRADE.customerView&&MSTRADE.customerView());
+    const all=uspStories(p), shown=all.filter(s=>!hid.includes(s.slot));
+    const strip=false&&dist&&hid.length?`<div class="pp-sthid"><span>${hid.length} marketing stor${hid.length===1?'y':'ies'} removed from this product. Customers don’t see ${hid.length===1?'it':'them'}.</span><button type="button" class="pp-stbtn" data-stshow>Show again</button></div>`:'';
+    if(!shown.length) return strip?`<div class="pp-stories">${strip}</div>`:'';
+    return `<div class="pp-stories">${shown.map((s,i)=>`
       <div class="pp-story ${i%2?'flip':''}">
         <div class="pp-storyimg"><image-slot id="pps-${slug}-${s.slot}" shape="rounded" radius="18" fit="cover" src="${esc(s.img)}" placeholder="Drop a lifestyle image"></image-slot></div>
-        <div class="pp-storycopy"><p class="pp-q">${esc(s.q)}</p><span class="pp-qby">${esc(s.by)}</span></div>
-      </div>`).join('')}</div>`;
+        <div class="pp-storycopy"><p class="pp-q">${esc(s.q)}</p><span class="pp-qby">${esc(s.by)}</span>${dist?`<button type="button" class="pp-stbtn pp-strm" data-sthide="${esc(s.slot)}" title="Remove this image and quote from this product">Remove from this product</button>`:''}</div>
+      </div>`).join('')}${strip}</div>`;
   }
+  function wireStories(p){
+    // the restore line in Your product data
+    const restore=()=>{ const acc=document.querySelector('.dv-acc [data-acc="override"]'), b=acc&&acc.parentElement.querySelector('.dv-b'); if(!b) return; const old=b.querySelector('[data-strestore]'); if(old) old.remove(); b.insertAdjacentHTML('afterbegin',storyRestoreHTML(p)); const sb=b.querySelector('[data-stshow2]'); if(sb) sb.onclick=()=>{ stSet(p.id,[]); const n=document.querySelector('.pp-stories'), h=storySection(p); if(n){ if(h) n.outerHTML=h; else n.remove(); } else if(h){ const sp=document.querySelector('.sus-panel'); (sp||document.querySelector('.pp')).insertAdjacentHTML('afterend',h); } wireStories(p); }; };
+    setTimeout(restore,0);
+    const box=document.querySelector('.pp-stories'); if(!box) return; const redraw=()=>{ const n=document.querySelector('.pp-stories'), h=storySection(p); if(n){ if(h) n.outerHTML=h; else n.remove(); } else if(h){ const sp=document.querySelector('.sus-panel'); (sp||document.querySelector('.pp')).insertAdjacentHTML('afterend',h); } wireStories(p); };
+    box.querySelectorAll('[data-sthide]').forEach(b=>b.onclick=()=>{ stSet(p.id,stHid(p.id).concat([b.dataset.sthide])); redraw(); restore(); });
+    const sh=box.querySelector('[data-stshow]'); if(sh) sh.onclick=()=>{ stSet(p.id,[]); redraw(); }; }
   /* ---- product reviews: written by customers, visible only inside their organisation ---- */
   function curOrg(){ try{ const r=window.MSID?MSID.current():'customer'; if(r==='distributor')return 'Mojo Promotions'; if(r==='admin')return 'Merchsmith'; return 'Citrix'; }catch(e){ return 'Citrix'; } }
   function rvLoad(){ try{ return JSON.parse(localStorage.getItem('ms-product-reviews')||'{}')||{}; }catch(e){ return {}; } }
@@ -668,7 +690,7 @@
       </button>
       <div class="pp-revbody">
       ${revs.length?`<div class="pp-revlist">${revs.map(r=>`<div class="pp-rev"><div class="pp-revtop"><b class="pp-revstars">${stars(r.rating)}</b><span class="pp-revwho">${esc(r.name)}${r.role?` · ${esc(r.role)}`:''}</span><span class="pp-revdate">${esc(r.date)}</span></div><p>${esc(r.text)}</p></div>`).join('')}</div>`
-        :`<p class="pp-revempty">No reviews from ${esc(org)} yet — ordered this before? Be the first to tell your team how it landed.</p>`}
+        :''}
       <div class="pp-revform" id="rvForm">
         <h4>Add a review <span>seen only by colleagues at ${esc(org)}</span></h4>
         <div class="pp-revstarsin" id="rvStars">${[1,2,3,4,5].map(i=>`<button type="button" data-star="${i}">☆</button>`).join('')}</div>
@@ -682,8 +704,10 @@
     const box=document.getElementById('ppReviews'); if(!box) return;
     const tog=box.querySelector('#rvToggle'); if(tog)tog.onclick=()=>{ box.classList.toggle('open'); window.__rvOpen=box.classList.contains('open')?p.id:null; };
     let rating=0;
-    const paint=()=>box.querySelectorAll('#rvStars [data-star]').forEach(b=>{ b.textContent=+b.dataset.star<=rating?'★':'☆'; b.classList.toggle('on',+b.dataset.star<=rating); });
-    box.querySelectorAll('#rvStars [data-star]').forEach(b=>b.onclick=()=>{ rating=+b.dataset.star; paint(); });
+    const paint=n=>{ n=n==null?rating:n; box.querySelectorAll('#rvStars [data-star]').forEach(b=>{ const on=+b.dataset.star<=n; b.textContent=on?'★':'☆'; b.classList.toggle('on',on); }); };
+    // rollover previews the rating (stars up to the cursor turn gold); only a click keeps it
+    { const row=box.querySelector('#rvStars'); if(row){ row.onmouseleave=()=>paint(); row.addEventListener('focusout',e=>{ if(!row.contains(e.relatedTarget)) paint(); }); } }
+    box.querySelectorAll('#rvStars [data-star]').forEach(b=>{ b.onclick=()=>{ rating=+b.dataset.star; paint(); }; b.onmouseenter=b.onfocus=()=>paint(+b.dataset.star); });
     const sub=box.querySelector('#rvSubmit'); if(sub)sub.onclick=()=>{
       const text=box.querySelector('#rvText').value.trim(); const name=box.querySelector('#rvName').value.trim()||'Anonymous';
       if(!rating){ toast('Pick a star rating first'); return; }
@@ -760,7 +784,7 @@
           ${(p.printMethods.length||posOf(p).length||(p.branding&&p.branding.size))?`<div class="spec" style="margin-top:18px">
             <h4>Branding</h4>
             <div class="kv">
-              ${p.printMethods.length?`<span class="k">Recommended Method</span><span class="v">${METHOD_NAMES[(p.branding&&p.branding.method)||p.printMethods[0]]||(p.branding&&p.branding.name)||p.printMethods[0]}</span>
+              ${p.printMethods.length?`<span class="k">Recommended</span><span class="v">${METHOD_NAMES[(p.branding&&p.branding.method)||p.printMethods[0]]||(p.branding&&p.branding.name)||p.printMethods[0]}</span>
               <span class="k">Available Methods</span><span class="v">${p.printMethods.map(m=>METHOD_NAMES[m]||m).join(', ')}</span>`:''}
               ${posOf(p).length?`<span class="k">Positions</span><span class="v">${posOf(p).map(x=>esc(x)).join(' · ')}</span>`:''}
               ${p.branding&&p.branding.size?`<span class="k">Branding Area</span><span class="v">${esc(p.branding.size)}${/mm/i.test(String(p.branding.size))?'':' mm'}</span>`:''}
@@ -778,27 +802,40 @@
         </div>
       </div>
       ${susPanel(p)}
-      <!-- earned selling points: only what this product actually merits -->
-      ${earnedBadges(p)}
       ${storySection(p)}
-      ${reviewsSection(p)}
+      ${isDist()?'':reviewsSection(p)}
       ${alsoLikeSection(p)}`;
     document.getElementById('ppback').onclick=()=>{ location.hash='dept='+p.dept; };
     wireBrief();
     wireReviews(p);
+    wireRangeCtl(p);
+    wireStories(p);
     view.querySelectorAll('.pp-also .pcard').forEach(c=>c.onclick=()=>{ if(c.dataset.id){ location.hash='product='+c.dataset.id; window.scrollTo(0,0); } });
     { const fb=document.getElementById('fulfilBrief'); if(fb) fb.onclick=()=>{ const ctx=briefCtx(); if(!ctx)return; const isAdded=briefAddedIds().includes(String(p.id)); if(isAdded){ removeFromBrief(p); toast(`Removed “${p.name}” from the ${ctx.it.type} line`); } else { addToBrief(p); toast(`Added “${p.name}” to the ${ctx.it.type} line — add more or click Done`); } productView(p.id); }; }
     if(isDist()||previewMode){ view.insertAdjacentHTML('beforeend', distributorPanel(p)); wireAccordions(p);
       // two-supplier default for this product (store level; projects can override)
       if(window.MSTWO&&!previewMode){ const box=document.createElement('div'); box.className='pp-twosup'; const paint=()=>{ const t=MSTWO.get(p.name,'__store__');
-          box.innerHTML='<div><span>Suppliers</span><b>'+(t?esc(t.blank)+' (blank product) → '+esc(t.brand)+' (branding)':esc(p.supplier||'One supplier')+' supplies and brands this product')+'</b><small>'+(t?'Blank lead '+t.blankLead+' days · overs '+t.overs+'% · '+t.transit+' days transit · decorator lead '+t.brandLead+' days. Projects can use a different decorator.':'Make this a two-supplier product if another supplier does the branding.')+'</small></div><button type="button" class="btn ghost sm">'+(t?'Change':'Set up two suppliers')+'</button>';
-          box.querySelector('button').onclick=()=>MSTWO.editor(p.name,null,paint); };
-        paint(); const dp=view.querySelector('.dv-panel,.dvp,[data-dvpanel]')||view.lastElementChild; dp.parentNode.insertBefore(box,dp);
-        if(window.MSWARN){ const wc=document.createElement('div'); const wp=()=>{ wc.innerHTML=MSWARN.storeCardHTML(p.name); wc.querySelector('[data-wnmgr2]').onclick=()=>MSWARN.manager(p.name,wp); }; wp(); box.after(wc); } } }
+          box.innerHTML='<div><span>Suppliers</span><b>'+(t?esc(t.blank)+' (blank product) → '+esc(t.brand)+' (branding)':esc(p.supplier||'One supplier')+' supplies and brands this product')+'</b><small>'+(t?((lz,ov)=>'Lead time '+(ov?p.lead:(t.blankLead!=null?t.blankLead:1)+(+t.transit||0)+(+t.brandLead||0)+lz)+' working days'+(ov?' (your override + '+lz+' in lieu)':' = blank '+t.blankLead+' + '+t.transit+' transit + decorator '+t.brandLead+(lz?' + '+lz+' in lieu':''))+' · overs '+t.overs+'%.')(window.MSLead?MSLead.lieuFor(t.brand):0, !!(window.MSOV&&MSOV.val(p.id,'lead')!==undefined))+' Projects can use a different decorator.':'Make this a two-supplier product if another supplier does the branding.')+'</small></div><button type="button" class="btn ghost sm">'+(t?'Change':'Set up two suppliers')+'</button>';
+          box.querySelector('button').onclick=()=>MSTWO.editor(p.name,null,paint);
+          // branding prices from the decorator's list (decor-pair.js), paired with this product
+          if(t&&window.MSPAIR){ const sm=MSPAIR.summary(p.name,t.brand), bp=document.createElement('div'); bp.className='pp-pair pp-pair-'+sm.state;
+            bp.innerHTML='<div><span>Branding prices</span><b>'+esc(sm.text)+'</b></div>'+(sm.state==='nolist'?'':'<button type="button" class="btn '+(sm.state==='set'?'ghost ':'')+'sm">'+(sm.state==='set'?'Edit branding prices':'Set up branding prices')+'</button>');
+            const b2=bp.querySelector('button'); if(b2) b2.onclick=()=>MSPAIR.open(p,t.brand,paint); box.appendChild(bp); } };
+        paint();
+        // bottom of the page: product warnings, then the suppliers bar
+        const dvs=view.querySelector('.dv-sect')||view;   // inside the Distributor view section, under its sections
+        if(window.MSWARN){ const wc=document.createElement('div'); wc.className='pp-warnwrap'; const wp=()=>{ wc.innerHTML=MSWARN.storeCardHTML(p.name); wc.querySelector('[data-wnmgr2]').onclick=()=>MSWARN.manager(p.name,wp); }; wp(); const ovb=view.querySelector('.dv-acc [data-acc="override"]'); (ovb?ovb.parentElement.querySelector('.dv-b'):dvs).appendChild(wc); }   // proof warnings live in Your product data
+        { const list=view.querySelector('.dv-acclist');   // a "Suppliers" section at the top of the Distributor view, open by default
+          if(list){ list.insertAdjacentHTML('afterbegin',acc('suppliers','Suppliers','Who supplies and brands it · lead time · branding prices','',true)); const h=list.querySelector('[data-acc="suppliers"]'); h.onclick=()=>h.parentElement.classList.toggle('open'); const sb=h.parentElement.querySelector('.dv-b'); sb.appendChild(box); const wn=view.querySelector('.pp-warnwrap'); if(wn) sb.appendChild(wn); }   // proof warnings sit under the suppliers, inside Suppliers
+          else dvs.appendChild(box); } } }
     const ap=document.getElementById('addproj');
+    // button colour: Settings › Branding › Add to project button (ms-addproj-colour), else the header bar's colour
+    { const b=ap&&ap.querySelector('.btn'); if(b){ let own=''; try{ own=localStorage.getItem('ms-addproj-colour')||''; }catch(e){} const band=document.querySelector('.storeband'); const col=own||(band?getComputedStyle(band).backgroundColor:'');
+      if(col){ const m=col[0]==='#'?col.replace('#','').match(/.{2}/g).map(h=>parseInt(h,16)):(col.match(/\d+/g)||[]).slice(0,3).map(Number); const l=m.length===3?(0.299*m[0]+0.587*m[1]+0.114*m[2])/255:0; b.style.background=col; b.style.borderColor=col; b.style.color=l>0.6?'var(--ink)':'#fff'; } } }
     ap.querySelector('.btn').onclick=e=>{ e.stopPropagation(); ap.classList.toggle('open'); };
     document.addEventListener('click',()=>ap.classList.remove('open'));
-    ap.querySelectorAll('[data-proj]').forEach(b=>b.onclick=()=>{ const v=b.dataset.proj; if(v==='__new'){ window.location.href='Merchsmith Create Project.html'; return; } toast(`Added “${p.name}” to ${v}`); ap.classList.remove('open'); });
+    ap.querySelectorAll('.menu [data-proj]').forEach((b,i)=>{ b.style.setProperty('--i',i); b.onclick=()=>{ const v=b.dataset.proj; if(v==='__new'){ window.location.href='Merchsmith Create Project.html'; return; } toast(`Added “${p.name}” to ${v}`); ap.classList.remove('open'); if(window.__ppAdded) __ppAdded(v); }; });
+    if(window.__ppEnhance) __ppEnhance(p);
     // thumb colour switch — swaps the stage photo when the feed carries a matching variant image
     const gal=(p.images||[]).filter(u=>/^(https?:|data:image\/)/.test(u));
     const setStage=u=>{ const im=document.querySelector('#ppStage img'); if(im&&u){ im.src=u; } view.querySelectorAll('.pp-galth').forEach(g=>{ const on=g.dataset.gal===u; g.classList.toggle('on',on); if(on){ const row=g.parentElement; if(row) row.scrollLeft=g.offsetLeft-row.offsetLeft-(row.clientWidth-g.offsetWidth)/2; } }); };
@@ -828,6 +865,9 @@
   const markup=tc=>{ let m=MARK[0][1]; for(const b of MARK){ if(tc>=b[0]) m=b[1]; } return m; };
   function sellUnit(unit,q){ const tc=unit*q; let ts=tc*markup(tc); if(ts-tc<60)ts=tc+60; return ts/q; }
   function decoRun(q){ const t=[[50,0.67],[100,0.43],[250,0.31],[500,0.21],[1000,0.17],[2500,0.15]]; let v=0.13; for(const[qq,u]of t){ if(q>=qq)v=u; } return v; }
+  // tab badge: rows using your prices, or a flag when the import has moved under them
+  function dpBadge(p){ const D=window.MSDPRICE, c=window.__dpCtx&&window.__dpCtx[p.id]; if(!D) return ''; const n=D.count(p.name), ch=c?D.changes(p.name,c.rows).length:0;
+    return ch?'<span class="dp-flag">Import changed</span>':n?`<span class="dp-yours">${n}</span>`:''; }
   function priceMatrix(p){
     /* Full-depth matrix per the Price Matrix Concept: quantity ladder to 20,000, unbranded row,
        every decoration method with per-colour rows + setup lines, delivery and profit rows,
@@ -842,46 +882,70 @@
     const feedDeco=(c.decoration||[]).filter(d=>d.breaks&&d.breaks.length);
     const col=k=>q=>decoRun(q)*k;
     const METHODS=feedDeco.length?feedDeco.slice(0,6).map(d=>({
-      name:esc(d.impMethod||d.method||d.code||'Decoration'), code:esc(d.code||''), setup:d.setup!=null?+d.setup:25, setupLbl:d.setup!=null?gbp(+d.setup)+' setup':'£25.00 setup (std)',
-      rows:[{label:d.dependence==='Size'?'Per unit (size-dep.)':'Per unit', cost:q=>{ let v=+d.breaks[0].price; for(const b of d.breaks){ if(q>=(+b.qty||+b.q||0)) v=+b.price; } return v; }}]
+      name:esc(d.impMethod||d.method||d.code||'Decoration'), mk:d.method||d.impMethod||d.code, code:esc(d.code||''), setup:d.setup!=null?+d.setup:25, setupUnit:d.setup!=null?+d.setup:25, setupLbl:d.setup!=null?gbp(+d.setup)+' setup':'£25.00 setup (std)',
+      rows:[{c:1,label:d.dependence==='Size'?'Per unit (size-dep.)':'Per unit', cost:q=>{ let v=+d.breaks[0].price; for(const b of d.breaks){ if(q>=(+b.qty||+b.q||0)) v=+b.price; } return v; }}]
     })):[
-      {name:'Screenprint',code:'GPE06',setup:50,setupLbl:'£25.00 / colour setup',rows:[{label:'1 colour',cost:col(1)},{label:'2 colours',cost:col(1.7)},{label:'3 colours',cost:col(2.4)},{label:'4 colours',cost:col(3.1)}]},
-      {name:'Pad print',code:'PAD02',setup:44,setupLbl:'£22.00 / colour setup',rows:[{label:'1 colour',cost:col(0.93)},{label:'2 colours',cost:col(1.58)}]},
-      {name:'Laser engrave',code:'LAS03',setup:30,setupLbl:'£30.00 setup',rows:[{label:'Single tone',cost:col(1.25)}]},
-      {name:'Embroidery',code:'EMB08',setup:34.78,setupLbl:'£34.78 digitising',rows:[{label:'Up to 5,000 st.',cost:q=>decoRun(q)*4.4+0.4}]}
+      {name:'Screenprint',code:'GPE06',setup:50,setupUnit:25,perColour:true,setupLbl:'£25.00 / colour setup',rows:[{c:1,label:'1 colour',cost:col(1)},{c:2,label:'2 colours',cost:col(1.7)},{c:3,label:'3 colours',cost:col(2.4)},{c:4,label:'4 colours',cost:col(3.1)}]},
+      {name:'Pad print',code:'PAD02',setup:44,setupUnit:22,perColour:true,setupLbl:'£22.00 / colour setup',rows:[{c:1,label:'1 colour',cost:col(0.93)},{c:2,label:'2 colours',cost:col(1.58)}]},
+      {name:'Laser engrave',code:'LAS03',setup:30,setupUnit:30,setupLbl:'£30.00 setup',rows:[{c:1,label:'Single tone',cost:col(1.25)}]},
+      {name:'Embroidery',code:'EMB08',setup:34.78,setupUnit:34.78,setupLbl:'£34.78 digitising',rows:[{c:1,label:'Up to 5,000 st.',cost:q=>decoRun(q)*4.4+0.4}]}
     ];
     const delivC=q=>20*(1+0.35*Math.floor(q/500));
     const roundUp5=n=>Math.ceil(n/5)*5;
-    const sUnb=q=>{ const u=unb(q); if(u==null)return null; const tc=u*q; let ts=tc*markup(tc); if(ts-tc<60)ts=tc+60; return ts/q; };
-    const sDeco=(m,fn,q)=>{ const u=unb(q)||0; const tc=(u+fn(q))*q+m.setup; let ts=tc*markup(tc); if(ts-tc<60)ts=tc+60; return ts/q - (sUnb(q)||0); };
+    /* the distributor's own prices (dist-prices.js) replace imported rows set to Mine */
+    const DP=window.MSDPRICE, nm=p.name, own=(k,q)=>DP?DP.val(nm,k,q):null;
+    METHODS.forEach(m=>{ m.key=DP?DP.mkey(m.mk||m.name):''; });
+    // what the distributor added in Your prices: more colours on a method, extra methods, extra delivery countries
+    { const E=DP&&DP.entry?DP.entry(nm):null;
+      if(E){ METHODS.forEach(m=>{ const want=+(E.meta&&E.meta[m.key]&&E.meta[m.key].maxCol)||0, mx=Math.max(...m.rows.map(r=>r.c||1)), r1=m.rows.find(r=>(r.c||1)===1);
+          for(let c=mx+1;c<=want&&r1;c++) m.rows.push({c,label:c+' colours',cost:q=>r1.cost(q)*c}); });
+        (E.extra||[]).forEach(x=>{ if(METHODS.some(m=>m.key===x.key)) return; const n=x.type==='colour'?Math.max(1,+(E.meta&&E.meta[x.key]&&E.meta[x.key].maxCol)||1):1;
+          METHODS.push({extra:true,name:esc(x.name),mk:x.key,key:x.key,code:'',setup:0,setupUnit:0,perColour:x.type==='colour',setupLbl:'Your setup',rows:Array.from({length:n},(_,i)=>({c:i+1,label:x.type==='colour'?(i+1)+' colour'+(i?'s':''):'Per unit',cost:()=>0}))}); }); } }
+    const dk=(m,r)=>'deco|'+m.key+'|'+(r.c||1), sk=m=>'setup|'+m.key;
+    const unbI=unb; const unbE=q=>{ const v=own('item',q); return v!=null?v:unbI(q); };
+    const decoE=(m,r,q)=>{ const v=own(dk(m,r),q); return v!=null?v:r.cost(q); };
+    const setupE=(m,r,q)=>{ const v=own(sk(m),q); return v!=null?v*((DP&&DP.setupPC?DP.setupPC(nm,m.key,m.perColour):m.perColour)?(r&&r.c||1):1):m.setup; };
+    const delivE=q=>{ const v=own('del|United Kingdom',q); return v!=null?v:delivC(q); };
+    const yours=k=>DP&&DP.uses(nm,k)?'<span class="dp-yours">Yours</span>':'';
+    const sUnb=q=>{ const u=unbE(q); if(u==null)return null; const tc=u*q; let ts=tc*markup(tc); if(ts-tc<60)ts=tc+60; return ts/q; };
+    const sDeco=(m,r,q)=>{ const u=unbE(q)||0; const tc=(u+decoE(m,r,q))*q+setupE(m,r,q); let ts=tc*markup(tc); if(ts-tc<60)ts=tc+60; return ts/q - (sUnb(q)||0); };
+    // rows for the Your prices editor, with the imported figure for each
+    const CO=[['United Kingdom',1],['Ireland (ROI)',1.8],['France',2.3]].concat(((DP&&DP.entry&&DP.entry(nm)||{}).countries||[]).filter(c=>!['United Kingdom','Ireland (ROI)','France'].includes(c)).map(c=>[c,null]));
+    const dpRows=[{key:'item',label:'Unbranded item',group:'Item',imp:unbI}].concat(...METHODS.map(m=>m.rows.map(r=>({key:dk(m,r),label:r.label,group:m.name.replace(/&amp;/g,'&'),imp:m.extra?null:q=>r.cost(q),added:!!m.extra})).concat([{key:sk(m),label:'Setup',note:(DP&&DP.setupPC?DP.setupPC(nm,m.key,m.perColour):m.perColour)?'One-off, per colour':'One-off, per order',group:m.name.replace(/&amp;/g,'&'),imp:m.extra?null:()=>m.perColour?m.setupUnit:m.setup,added:!!m.extra}])),
+      CO.map(([co,mu])=>({key:'del|'+co,label:co,note:'Delivery, per order',group:'Delivery',imp:mu==null?null:q=>delivC(q)*mu,added:mu==null,country:mu==null})));
+    const OD=window.ORG_DATA||{}, SUPS=(OD.suppliers||[]);
+    window.__dpCtx=window.__dpCtx||{};
+    window.__dpCtx[p.id]={rows:dpRows,manual:poa,supplier:p.supplier||'',breaks:bks.length?bks.map(b=>b.q):[50,100,250,500,1000,2500],
+      suppliers:SUPS.map(s=>s.name),contacts:n=>((SUPS.find(s=>s.name===n)||{}).contacts||[]).map(c=>c.n)};
     const dash='<span style="color:var(--muted)">—</span>', poaTxt='<span style="color:var(--muted)">POA</span>';
     window.__mxTable=window.__mxTable||{};
     window.__mxTable[p.id]=function(mode){
       const sell=mode==='sell';
       const cells=fn=>BR.map(q=>`<td>${fn(q)}</td>`).join('');
       let h=`<thead><tr><th>${sell?'Sell / unit':'Cost / unit'}</th>${BR.map(q=>`<th>${q.toLocaleString()}+</th>`).join('')}</tr></thead><tbody>`;
-      h+=`<tr class="mx-unb"><td>Unbranded item</td>${cells(q=>{ const u=sell?sUnb(q):unb(q); return u==null?poaTxt:gbp(u); })}</tr>`;
+      h+=`<tr class="mx-unb"><td>Unbranded item${yours('item')}</td>${cells(q=>{ const u=sell?sUnb(q):unbE(q); return u==null?poaTxt:gbp(u); })}</tr>`;
       METHODS.forEach(m=>{
         h+=`<tr class="mx-method"><td colspan="${BR.length+1}"><b>${m.name}</b>${m.code?` <span class="mx-code">(${m.code})</span>`:''}</td></tr>`;
-        m.rows.forEach(r=>{ h+=`<tr><td>${r.label}</td>${cells(q=>gbp(sell?sDeco(m,r.cost,q):r.cost(q)))}</tr>`; });
-        h+=`<tr class="mx-setup"><td colspan="${BR.length+1}">${sell?`Setup absorbed into sell price (${m.setupLbl})`:`Setup charge ${m.setupLbl}`}</td></tr>`;
+        m.rows.forEach(r=>{ h+=`<tr><td>${r.label}${yours(dk(m,r))}</td>${cells(q=>gbp(sell?sDeco(m,r,q):decoE(m,r,q)))}</tr>`; });
+        { const ov=DP&&DP.uses(nm,sk(m)), sl=ov?gbp(own(sk(m),BR[0]))+((DP&&DP.setupPC?DP.setupPC(nm,m.key,m.perColour):m.perColour)?' / colour':'')+' setup':m.setupLbl;
+          h+=`<tr class="mx-setup"><td colspan="${BR.length+1}">${sell?`Setup absorbed into sell price (${sl})`:`Setup charge ${sl}`}${yours(sk(m))}</td></tr>`; }
       });
-      h+=`<tr class="mx-deliv"><td>Delivery · UK ${sell?'· sell':'· cost'}</td>${cells(q=>sell?('£'+Math.round(delivC(q)*1.25).toLocaleString()):gbp(delivC(q)))}</tr>`;
-      h+=`<tr class="mx-profit"><td>Profit / unit ${sell?'':'(sell only)'}</td>${cells(q=>{ if(!sell)return dash; const u=unb(q),s=sUnb(q); return (u==null||s==null)?dash:gbp(s-u); })}</tr>`;
-      h+=`<tr class="mx-profit mx-ptotal"><td>Profit total</td>${cells(q=>{ if(!sell)return dash; const u=unb(q),s=sUnb(q); return (u==null||s==null)?dash:'£'+Math.round((s-u)*q).toLocaleString(); })}</tr>`;
+      h+=`<tr class="mx-deliv"><td>Delivery · UK ${sell?'· sell':'· cost'}${yours('del|United Kingdom')}</td>${cells(q=>sell?('£'+Math.round(delivE(q)*1.25).toLocaleString()):gbp(delivE(q)))}</tr>`;
+      h+=`<tr class="mx-profit"><td>Profit / unit ${sell?'':'(sell only)'}</td>${cells(q=>{ if(!sell)return dash; const u=unbE(q),s=sUnb(q); return (u==null||s==null)?dash:gbp(s-u); })}</tr>`;
+      h+=`<tr class="mx-profit mx-ptotal"><td>Profit total</td>${cells(q=>{ if(!sell)return dash; const u=unbE(q),s=sUnb(q); return (u==null||s==null)?dash:'£'+Math.round((s-u)*q).toLocaleString(); })}</tr>`;
       h+='</tbody>';
       return h;
     };
     // worked example at the first ladder qty ≥ MOQ (default 1,000)
     const exQ=BR.find(q=>q>=(p.moq||100)&&q>=250)||1000;
     const exM=METHODS[0], exFn=exM.rows[0].cost;
-    const exU=unb(exQ), exD=exFn(exQ);
+    const exU=unbE(exQ), exD=decoE(exM,exM.rows[0],exQ);
     const example=(exU==null)?`<p class="dv-note"><b>POA</b> — no cost feed is matched to this product, so a worked example can’t be built. Import the matching price feed to light this up.</p>`
-      :(function(){ const goods=(exU+exD)*exQ, tc=goods+exM.setup, mk=markup(tc); let ts=tc*mk; if(ts-tc<60)ts=tc+60; const unit=ts/exQ;
+      :(function(){ const exS=setupE(exM,exM.rows[0],exQ), goods=(exU+exD)*exQ, tc=goods+exS, mk=markup(tc); let ts=tc*mk; if(ts-tc<60)ts=tc+60; const unit=ts/exQ;
       return `<div class="mx-calc">
         <div class="line"><span class="k">Unbranded item · ${exQ.toLocaleString()} break</span><span class="v">${gbp(exU)} × ${exQ.toLocaleString()} = ${gbp(exU*exQ)}</span></div>
         <div class="line"><span class="k">${exM.name} · ${exM.rows[0].label}</span><span class="v">${gbp(exD)} × ${exQ.toLocaleString()} = ${gbp(exD*exQ)}</span></div>
-        <div class="line"><span class="k">Setup</span><span class="v">${gbp(exM.setup)}</span></div>
+        <div class="line"><span class="k">Setup</span><span class="v">${gbp(exS)}</span></div>
         <div class="line total"><span class="k">Total supplier cost</span><span class="v">${gbp(tc)}</span></div>
         <div class="line"><span class="k">Markup (band for this total)</span><span class="v">× ${mk.toFixed(2)}${ts-tc<=60.01?' · £60 min-profit floor':''}</span></div>
         <div class="line total"><span class="k">Total sell price</span><span class="v">${gbp(ts)}</span></div>
@@ -895,12 +959,13 @@
       <p class="dv-note"><b>Setup sell</b> — × 1.35, rounded up to the nearest £5 (e.g. £25 cost → £35 sell).</p>
       <p class="dv-note"><b>Between breaks</b> — quantities between breaks use the closest break below, for both unit price and delivery.</p>`;
     return `<div class="mx-wrap" data-mxpid="${esc(p.id)}">
-      <div class="mx-tabs"><button class="mx-tab on" data-mxtab="matrix">Full matrix</button><button class="mx-tab" data-mxtab="rules">Markup &amp; rules</button><button class="mx-tab" data-mxtab="example">Worked example</button></div>
+      <div class="mx-tabs"><button class="mx-tab on" data-mxtab="matrix">Full matrix</button><button class="mx-tab" data-mxtab="yours">Your prices<span data-dpbadge>${dpBadge(p)}</span></button><button class="mx-tab" data-mxtab="rules">Markup &amp; rules</button><button class="mx-tab" data-mxtab="example">Worked example</button></div>
       <div data-mxpane="matrix">
         <div class="mx-bar"><button class="mx-mode" data-mxmode="cost"><span class="mx-dot"></span><span data-mxmodelbl>Show sell prices</span></button><span class="mx-legend" data-mxlegend>Showing supplier <b>cost</b> per unit</span></div>
         <div style="overflow-x:auto"><table class="dv-matrix mx-deep" data-mxtable>${window.__mxTable[p.id]('cost')}</table></div>
         <p class="dv-note">${poa?'<b>POA</b> — no cost feed is matched to this product: unbranded, sell and profit rows light up once a matching price feed is imported. Decoration, setup and delivery are live. ':''}${feedDeco.length?'Decoration rows come from this product’s <b>print-price feed</b>.':'No print-price feed matched — decoration shows the standard cost book (illustrative).'} The customer never sees this table.</p>
       </div>
+      <div data-mxpane="yours" hidden>${DP?DP.html(nm,window.__dpCtx[p.id]):''}</div>
       <div data-mxpane="rules" hidden>${rules}</div>
       <div data-mxpane="example" hidden>${example}</div>
     </div>`;
@@ -912,7 +977,10 @@
   function kvRows(rows){ return `<div class="dv-kv">${rows.map(([k,v])=>`<span class="k">${k}</span><span class="v">${v}</span>`).join('')}</div>`; }
   /* ---------- distributor per-field overrides editor ---------- */
   function ovFmt(v){ if(v==null||v==='')return '—'; if(Array.isArray(v))return v.join(', '); return String(v); }
-  function ovBody(p){
+  function ovBody(p){ return storyRestoreHTML(p)+ovBody0(p); }
+  // removed marketing stories: brought back from Your product data (not shown on the page itself)
+  function storyRestoreHTML(p){ const n=stHid(p.id).length; return n?`<div class="pp-sthid" data-strestore><span>${n} marketing stor${n===1?'y':'ies'} (image and quote) removed from this product.</span><button type="button" class="pp-stbtn" data-stshow2>Show again</button></div>`:''; }
+  function ovBody0(p){
     if(!window.MSOV) return '';
     const n=MSOV.count(p.id);
     const groups=MSOV.FIELDS.map(g=>`<div class="ov-group"><h5>${esc(g.group)}</h5>${g.fields.map(f=>{
@@ -971,7 +1039,135 @@
     if(!rows.length) return '';
     return acc('extra','Additional attributes',rows.length+' custom field'+(rows.length===1?'':'s'),kvRows(rows));
   }
-  (function(){ if(!document.getElementById('dv-extra-style')){ const st=document.createElement('style'); st.id='dv-extra-style'; st.textContent='.dv-thumbs{display:flex;flex-wrap:wrap;gap:8px}.dv-thumb{width:74px;height:74px;border:1px solid var(--line-soft,#e5e3dd);border-radius:9px;overflow:hidden;background:var(--paper-2,#f6f6fb);display:block;flex:none}.dv-thumb img{width:100%;height:100%;object-fit:contain;display:block}.dv-thumb.bad img{opacity:0}.dv-thumb.bad{position:relative}.dv-thumb.bad::after{content:"no img";position:absolute;inset:0;display:grid;place-items:center;font-size:9px;color:var(--muted,#9a9a9f)}.dv-desc{font-size:13px;line-height:1.6;color:var(--ink-2,#444);margin:0 0 10px}.dv-deco-list{display:flex;flex-direction:column;gap:0}.dv-deco-row{display:flex;justify-content:space-between;gap:12px;font-size:12.5px;padding:8px 0;border-bottom:1px solid var(--line-soft,#eee)}.dv-deco-row:last-child{border-bottom:0}'; document.head.appendChild(st); } })();
+  (function(){ if(!document.getElementById('dv-extra-style')){ const st=document.createElement('style'); st.id='dv-extra-style'; st.textContent='.dv-sect{margin-top:40px}.dv-sh{align-items:baseline;gap:14px;flex-wrap:wrap}.dv-shsub{font-size:13px;color:var(--muted);font-weight:500;margin-right:auto}.dv-sect .dv-panel{margin-top:6px}.dv-sub{padding:2px 0 4px}.pp-warnwrap{margin-top:18px}.pp-story{position:relative}.pp-stbtn{font:700 12px var(--sans);border:1px solid var(--line-soft);background:#fff;color:var(--ink);border-radius:999px;padding:5px 12px;cursor:pointer}.pp-stbtn:hover{background:var(--paper-2)}.pp-strm{display:block;margin-top:16px;position:relative;z-index:20}.pp-sthid{display:flex;align-items:center;justify-content:space-between;gap:12px;border:1px dashed var(--line-soft);border-radius:12px;padding:10px 14px;margin:14px 0;font-size:13px;color:var(--muted)}.pp-warnwrap .wn-none,.pp-warnwrap .wn-card li span,.pp-warnwrap .wn-card ul{color:var(--ink,#1e2033);font-size:14px;font-weight:600}.pp-warnwrap .wn-card li b{font-weight:700}.dv-thumbs{display:flex;flex-wrap:wrap;gap:8px}.dv-thumb{width:74px;height:74px;border:1px solid var(--line-soft,#e5e3dd);border-radius:9px;overflow:hidden;background:var(--paper-2,#f6f6fb);display:block;flex:none}.dv-thumb img{width:100%;height:100%;object-fit:contain;display:block}.dv-thumb.bad img{opacity:0}.dv-thumb.bad{position:relative}.dv-thumb.bad::after{content:"no img";position:absolute;inset:0;display:grid;place-items:center;font-size:9px;color:var(--muted,#9a9a9f)}.dv-desc{font-size:13px;line-height:1.6;color:var(--ink-2,#444);margin:0 0 10px}.dv-deco-list{display:flex;flex-direction:column;gap:0}.dv-deco-row{display:flex;justify-content:space-between;gap:12px;font-size:12.5px;padding:8px 0;border-bottom:1px solid var(--line-soft,#eee)}.dv-deco-row:last-child{border-bottom:0}'; document.head.appendChild(st); } })();
+  // ---- product page polish: rollovers, Add to Project feedback, load-ins as you scroll, a compact bar, image placeholders ----
+  (function(){ if(document.getElementById('ppFxCss')) return; const st=document.createElement('style'); st.id='ppFxCss'; st.textContent=`
+  @media (prefers-reduced-motion:no-preference){
+    .addproj .btn{transition:transform .2s cubic-bezier(.2,.8,.2,1),box-shadow .2s,filter .2s}
+    .addproj .btn:hover{transform:translateY(-2px);filter:brightness(.94)}
+    .addproj .btn:active{transform:translateY(0) scale(.98)}
+    .addproj .btn>svg{transition:transform .3s cubic-bezier(.2,.8,.2,1)} .addproj .btn:hover>svg:first-child{transform:rotate(90deg)} .addproj .btn:hover>svg:last-child{transform:translateX(4px)}
+    .addproj.open .btn>svg:first-child{transform:rotate(45deg)!important} .addproj.open .btn>svg:last-child{transform:rotate(90deg)!important}
+    .addproj.open .menu{animation:ppDrop .22s cubic-bezier(.2,.8,.2,1) both} .addproj.open .menu button{animation:ppIn .28s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0)*45ms + 40ms)}
+    .addproj .btn.pp-done{animation:ppPop .45s cubic-bezier(.2,.8,.2,1)}
+    #ppStage{overflow:hidden} #ppStage img{transition:transform .6s cubic-bezier(.2,.8,.2,1),opacity .4s} #ppStage:hover img{transform:scale(1.035)}
+    .pp-nav{opacity:0;transition:opacity .25s} #ppStage:hover .pp-nav{opacity:1}
+    .pp-galth{transition:transform .2s,box-shadow .2s} .pp-galth:hover{transform:translateY(-2px)} .pp-galth.on{box-shadow:0 0 0 2px var(--accent,var(--periwinkle-deep,#4b4fb8))}
+    .pp-info .swrow .sw,.pp-info .swrow .sw2{transition:transform .2s cubic-bezier(.2,.8,.2,1)} .pp-info .swrow .sw:hover,.pp-info .swrow .sw2:hover{transform:scale(1.2)}
+    .sus-panel.open .sp-bt i{animation:ppGrow .8s cubic-bezier(.2,.8,.2,1) both;transform-origin:left center}
+    .sus-panel .sp-det:not([hidden]){animation:ppIn .3s cubic-bezier(.2,.8,.2,1) both}
+    .pp-also .pcard,.pp-rev{transition:transform .25s cubic-bezier(.2,.8,.2,1),box-shadow .25s}
+    .pp-also .pcard:hover,.pp-rev:hover{transform:translateY(-4px);box-shadow:0 14px 30px -14px rgba(20,22,45,.35)}
+    .pp-also .pcard .pimg{overflow:hidden} .pp-also .pcard .pimg img{transition:transform .6s cubic-bezier(.2,.8,.2,1)} .pp-also .pcard:hover .pimg img{transform:scale(1.06)}
+    .dv-chev{transition:transform .28s cubic-bezier(.2,.8,.2,1)}
+    .dv-acc.open>.dv-b{animation:ppSlide .32s cubic-bezier(.2,.8,.2,1) both}
+    .pp-rvl{opacity:0;transform:translateY(22px);transition:opacity .7s cubic-bezier(.2,.8,.2,1),transform .7s cubic-bezier(.2,.8,.2,1)} .pp-rvl.in{opacity:1;transform:none}
+    .pp-rvl .pcard{opacity:0;transform:translateY(14px);transition:opacity .5s,transform .5s cubic-bezier(.2,.8,.2,1)} .pp-rvl.in .pcard{opacity:1;transform:none;transition-delay:calc(var(--i,0)*70ms + 120ms)}
+    .pp-rvl.in .pcard:hover{transition-delay:0s}
+    .sb-mini{animation:ppDrop .3s cubic-bezier(.2,.8,.2,1) both}
+  }
+  /* sustainability bar (store product page): collapsed, it's the width of the product info column, under it; open, full width */
+  .sus-panel.sp-fit{transition:max-width .45s cubic-bezier(.2,.8,.2,1),margin-left .45s cubic-bezier(.2,.8,.2,1);max-width:var(--sp-full,100%)}
+  .sus-panel.sp-fit:not(.open){max-width:var(--sp-cw,100%);margin-left:var(--sp-cl,0px)}
+  .sus-panel.sp-fit:not(.open) h2{font-size:22px} .sus-panel.sp-fit.open h2{font-size:22px}
+  .sus-panel.sp-tucked:not(.open) h2{font-size:22px}
+  /* the sustainability bar uses the same expand arrow as Team reviews */
+  .sus-panel .sp-exp.sp-arr{width:auto;height:auto;border:0;border-radius:0;background:none;padding:4px;color:var(--sp-tx)}
+  .sus-panel .sp-exp.sp-arr svg{width:16px;height:16px;stroke:currentColor;fill:none;transform:rotate(90deg)!important;transition:transform .18s}
+  .sus-panel.open .sp-exp.sp-arr svg{transform:rotate(-90deg)!important}
+  .sus-panel.sp-fit.sp-hold-c{max-width:var(--sp-cw,100%);margin-left:var(--sp-cl,0px)} .sus-panel.sp-hold-c .sp-exp.sp-arr svg{transform:rotate(90deg)!important} .sus-panel.sp-hold-o .sp-exp.sp-arr svg{transform:rotate(-90deg)!important}   /* hold the old arrow angle for one frame after the bar is moved, so it turns like the Team reviews arrow */
+  /* Team reviews bar: light grey (the colourway's --paper) at rest, white on rollover */
+  .pp-reviews .pp-revhd{background:var(--paper);transition:background .18s} .pp-reviews .pp-revhd:hover{background:color-mix(in srgb,var(--paper) 50%,#fff)}
+  .pp-reviews .pp-revbody{background:color-mix(in srgb,var(--paper) 50%,transparent)}
+  .dv-b>.pp-twosup{border:0;border-radius:0;padding:0;margin:0;background:none} .dv-b>.pp-twosup+.pp-warnwrap{margin-top:16px}   /* suppliers bar sits inside its Distributor view section */
+  .pp-revstarsin button{transition:color .15s,transform .18s cubic-bezier(.2,.8,.2,1)} .pp-revstarsin button.on{transform:scale(1.12)} .pp-revstarsin button:hover{transform:scale(1.22)}   /* star rollover: gold up to the cursor, slight lift */
+  .pp-reviews .pp-revhd h2{font-size:22px}   /* same as the Sustainability heading: 22px, open or closed */
+  .sus-panel + .pp-reviews{margin-top:28px}   /* sustainability→Team reviews = info→sustainability (28px) */   /* body: 50% tint of the header colour, as the sustainability panel */
+  .sus-panel .sp-top{transition:background .18s} .sus-panel .sp-top:hover{background:color-mix(in srgb,var(--sp-bg) 65%,#fff)}   /* rollover: panel colour lightens slightly */
+  /* team reviews bar: same as the sustainability bar, collapsed it lines up with the product info column, open it goes full width */
+  .pp-reviews.rv-fit{transition:max-width .45s cubic-bezier(.2,.8,.2,1),margin-left .45s cubic-bezier(.2,.8,.2,1);max-width:var(--rv-full,100%)}
+  .pp-reviews.rv-fit:not(.open){max-width:var(--rv-cw,100%);margin-left:var(--rv-cl,0px)}
+  @media(max-width:860px){.pp-reviews.rv-fit:not(.open){max-width:100%;margin-left:0}} .sus-panel.sp-tucked:not(.open) .sp-top{padding-left:26px;padding-right:22px}
+  .sus-panel.sp-fit .sp-top{padding:22px 22px 22px 26px} .sus-panel.sp-fit .sp-logo svg,.sus-panel.sp-fit .sp-logo img{max-height:22px}   /* heading keeps its closed spacing and logo size when open, as Team reviews */
+  @media(max-width:860px){.sus-panel.sp-fit:not(.open){max-width:100%;margin-left:0}}
+  .addproj .btn,.addproj .btn:hover,.sb-mini .sbm-btn{box-shadow:none!important}
+  @keyframes ppDrop{from{opacity:0;transform:translateY(-6px)}} @keyframes ppIn{from{opacity:0;transform:translateY(6px)}} @keyframes ppSlide{from{opacity:0;transform:translateY(-8px)}}
+  @keyframes ppPop{0%{transform:scale(1)}40%{transform:scale(1.06)}100%{transform:scale(1)}} @keyframes ppGrow{from{transform:scaleX(0)}} @keyframes ppShim{to{background-position:-200% 0}}
+  .pp-ld{background:linear-gradient(90deg,var(--paper-2,#eeeef2) 25%,#f7f7fa 50%,var(--paper-2,#eeeef2) 75%)!important;background-size:200% 100%!important;animation:ppShim 1.3s linear infinite} .pp-ld img{opacity:0}
+  .sb-mini{flex:0 0 calc(100% + 2*var(--page-gutter,24px));box-sizing:border-box;display:none;align-items:center;gap:12px;margin:0 calc(-1*var(--page-gutter,24px)) -13px;padding:10px var(--page-gutter,24px);background:rgba(255,255,255,.5);color:var(--ink,#1e2033)} .sb-mini.on{display:flex}
+  .sb-mini img{width:34px;height:34px;border-radius:7px;object-fit:contain;background:#fff} .sb-mini b{font-size:14px;font-weight:700;margin-right:auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+  .sb-mini .sbm-add{position:relative} .sb-mini .sbm-btn{display:inline-flex;align-items:center;gap:7px;border:0;border-radius:10px;padding:8px 14px;font:inherit;font-weight:700;font-size:13px;cursor:pointer}
+  .sb-mini .sbm-menu{position:absolute;right:0;top:calc(100% + 6px);background:#fff;color:var(--ink);border:1px solid var(--line-soft);border-radius:12px;box-shadow:0 14px 34px rgba(20,22,45,.18);padding:6px;min-width:210px;display:none;z-index:50} .sb-mini .sbm-add.open .sbm-menu{display:block}
+  .sb-mini .sbm-menu button{display:block;width:100%;text-align:left;border:0;background:none;font:inherit;font-size:13.5px;padding:9px 12px;border-radius:8px;cursor:pointer} .sb-mini .sbm-menu button:hover{background:var(--paper-2)}
+  .sb-mini .sbm-top{border:1px solid rgba(30,32,51,.35);background:none;color:inherit;border-radius:10px;padding:7px 12px;font:inherit;font-weight:700;font-size:13px;cursor:pointer} .sb-mini .sbm-top:hover{background:rgba(255,255,255,.55)}
+  `; document.head.appendChild(st); })();
+  window.__ppEnhance=function(p){ const view=document.getElementById('view')||document.querySelector('main'); const ap=document.getElementById('addproj'); if(!ap) return; const btn=ap.querySelector('.btn');
+    const reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if(btn) btn.style.setProperty('--apc',btn.style.background||'rgba(20,22,45,.45)');
+    // after choosing a project: a short "Added" state on the button
+    window.__ppAdded=v=>{ [btn,document.querySelector('.sbm-btn')].forEach(b=>{ if(!b) return; if(!b.dataset.orig) b.dataset.orig=b.innerHTML; b.innerHTML='<svg class="icn" style="width:16px;height:16px"><use href="#s-check"/></svg>Added to '+esc(v); b.classList.remove('pp-done'); void b.offsetWidth; b.classList.add('pp-done'); clearTimeout(b._t); b._t=setTimeout(()=>{ b.innerHTML=b.dataset.orig; b.classList.remove('pp-done'); },2200); }); };
+    // sustainability bar: line up with the product info column while collapsed
+    { const sp=document.querySelector('.pp ~ .sus-panel, .sus-panel'), pi=document.querySelector('.pp-info');
+      if(sp&&pi){ sp.classList.add('sp-fit'); const fit=()=>{ const par=sp.parentElement, cs=getComputedStyle(par), pr=par.getBoundingClientRect(), L=pr.left+parseFloat(cs.paddingLeft||0), W=pr.width-parseFloat(cs.paddingLeft||0)-parseFloat(cs.paddingRight||0), ir=pi.getBoundingClientRect(); sp.style.setProperty('--sp-cw',Math.round(ir.width)+'px'); sp.style.setProperty('--sp-cl',Math.max(0,Math.round(ir.left-L))+'px'); sp.style.setProperty('--sp-full',Math.round(W)+'px'); };
+        fit(); window.addEventListener('resize',fit); setTimeout(fit,400);
+        // "tuck it in" (example: add &tuck=1 to the product link): when the product info is shorter than the image, the closed bar sits
+        // straight under the info, inside that column; opening it moves it below the image at full width, closing tucks it back
+        if(!/[#&]tuck=0\b/.test(location.hash)){   /* trial: on for every product page (&tuck=0 turns it off) */ const gal=document.querySelector('.pp-gallery'), mark=document.createComment('sus-panel'); sp.before(mark);
+          const place=()=>{ const open=sp.classList.contains('open');   /* sp-fit stays on unless the bar tucks, so its width animation is never cut short */
+            const short=gal&&(()=>{ if(sp.parentElement===pi) pi.removeChild(sp); const lastB=el=>{ let b=0; [...el.children].forEach(c=>{ const r=c.getBoundingClientRect(); if(r.height) b=Math.max(b,r.bottom); }); return b; }; return lastB(pi)<lastB(gal)-80; })();   // compare the content, not the (equal-height) columns
+            if(!open&&short){ sp.classList.remove('sp-fit'); pi.appendChild(sp); sp.style.margin='22px 0 0'; sp.classList.add('sp-tucked'); }
+            else { if(sp.previousSibling!==mark) mark.after(sp); sp.style.margin=''; sp.classList.remove('sp-tucked'); sp.classList.add('sp-fit'); fit(); if(open){ const t=sp.getBoundingClientRect().top; if(t<0||t>window.innerHeight-80) try{ sp.scrollIntoView({behavior:'smooth',block:'start'}); }catch(e){} } } };
+          const turn=(o,moved)=>{ if(!moved||reduce) return; const k=o?'sp-hold-c':'sp-hold-o', a=sp.querySelector('.sp-exp svg'); sp.classList.add(k); if(a) getComputedStyle(a).transform; requestAnimationFrame(()=>requestAnimationFrame(()=>sp.classList.remove(k))); };
+          const go=o=>{ const par0=sp.parentElement, prev0=sp.previousSibling, pre=o&&!reduce&&sp.classList.contains('sp-tucked');
+            if(pre) sp.classList.add('sp-hold-c');   /* leaving the tucked spot: start at the collapsed width (and arrow angle), then widen like Team reviews */
+            place(); if(pre){ getComputedStyle(sp).maxWidth; requestAnimationFrame(()=>requestAnimationFrame(()=>sp.classList.remove('sp-hold-c'))); } else turn(o,sp.parentElement!==par0||sp.previousSibling!==prev0); };
+          new MutationObserver(()=>{ const o=sp.classList.contains('open'); if(o!==sp._wasOpen){ sp._wasOpen=o; clearTimeout(sp._tk);
+            if(o) go(o); else sp._tk=setTimeout(()=>{ if(!sp.classList.contains('open')) go(false); },reduce?0:460); } })   /* closing: narrow smoothly first (.45s, as Team reviews), then tuck */.observe(sp,{attributes:true,attributeFilter:['class']});
+          sp._wasOpen=sp.classList.contains('open'); place(); window.addEventListener('resize',place); } } }
+    document.querySelectorAll('.sus-panel .sp-exp').forEach(x=>{ x.classList.add('sp-arr'); x.innerHTML='<svg class="icn"><use href="#s-arr"/></svg>'; });
+    // team reviews bar: same width as the sustainability bar while collapsed
+    { const rv=document.getElementById('ppReviews'), pi=document.querySelector('.pp-info');
+      if(rv&&pi){ rv.classList.add('rv-fit'); const fit=()=>{ const par=rv.parentElement, cs=getComputedStyle(par), pr=par.getBoundingClientRect(), L=pr.left+parseFloat(cs.paddingLeft||0), W=pr.width-parseFloat(cs.paddingLeft||0)-parseFloat(cs.paddingRight||0), ir=pi.getBoundingClientRect(); rv.style.setProperty('--rv-cw',Math.round(ir.width)+'px'); rv.style.setProperty('--rv-cl',Math.max(0,Math.round(ir.left-L))+'px'); rv.style.setProperty('--rv-full',Math.round(W)+'px'); };
+        fit(); window.addEventListener('resize',fit); setTimeout(fit,400); } }
+    // image placeholders: a soft shimmer until each picture has loaded
+    document.querySelectorAll('#ppStage img, .pp-galth img, .pp-also .pimg img, .pp-storyimg img').forEach(im=>{ if(im.complete&&im.naturalWidth) return; const box=im.parentElement; box.classList.add('pp-ld'); const done=()=>box.classList.remove('pp-ld'); im.addEventListener('load',done,{once:true}); im.addEventListener('error',done,{once:true}); });
+    // sections fade up as they come into view (once); cards in "You might also like" follow one after another
+    if(!reduce&&window.IntersectionObserver){ const all=[]; const reveal=el=>{ const k=all.indexOf(el); all.slice(0,k+1).forEach(x=>{ if(!x.classList.contains('in')){ x.classList.add('in'); io.unobserve(x); } }); };   // anything above it has been scrolled past: show that too
+      const io=new IntersectionObserver(es=>es.forEach(e=>{ if(e.isIntersecting) reveal(e.target); }),{threshold:.08});
+      const chk=()=>{ for(let k=all.length-1;k>=0;k--){ if(all[k].getBoundingClientRect().top<window.innerHeight*0.92){ reveal(all[k]); break; } } }; window.addEventListener('scroll',chk,{passive:true});
+      document.querySelectorAll('.sus-panel, .pp-stories, .pp-reviews, .pp-also, .dv-sect, .dv-notes').forEach(el=>{ all.push(el); el.classList.add('pp-rvl'); el.querySelectorAll('.pcard').forEach((c,i)=>c.style.setProperty('--i',i)); io.observe(el); });
+      window.addEventListener('beforeprint',()=>document.querySelectorAll('.pp-rvl').forEach(x=>x.classList.add('in'))); }
+    // compact bar in the store band once the main button has scrolled away: product, Add to Project, back to top
+    const band=document.querySelector('.storeband'); if(!band) return; let mini=band.querySelector('.sb-mini'); if(mini) mini.remove();
+    mini=document.createElement('div'); mini.className='sb-mini'; const img=(document.querySelector('#ppStage img')||{}).src||'';
+    mini.innerHTML=`${img?`<img src="${esc(img)}" alt="">`:''}<b>${esc(p.name)}</b><span class="sbm-add"><button type="button" class="sbm-btn"><svg class="icn" style="width:15px;height:15px"><use href="#s-plus"/></svg>Add to Project</button><div class="sbm-menu">${[...ap.querySelectorAll('.menu [data-proj]')].map(b=>`<button type="button" data-sbproj="${esc(b.dataset.proj)}">${esc(b.textContent)}</button>`).join('')}</div></span><button type="button" class="sbm-top">↑ Back to top</button>`;
+    band.appendChild(mini); const mb=mini.querySelector('.sbm-btn'); { let own=''; try{ own=localStorage.getItem('ms-addproj-colour')||''; }catch(e){} if(own&&btn){ mb.style.background=btn.style.background; mb.style.color=btn.style.color; } else { mb.style.background='#fff'; mb.style.color='var(--ink)'; } }   // on the band itself the button needs to stand out
+    const addW=mini.querySelector('.sbm-add'); mb.onclick=e=>{ e.stopPropagation(); addW.classList.toggle('open'); }; document.addEventListener('click',()=>addW.classList.remove('open'));
+    mini.querySelectorAll('[data-sbproj]').forEach(b=>b.onclick=()=>{ const t=ap.querySelector('.menu [data-proj="'+b.dataset.sbproj.replace(/"/g,'\\"')+'"]'); addW.classList.remove('open'); if(t) t.click(); });
+    mini.querySelector('.sbm-top').onclick=()=>{ const ownScroll=document.documentElement.scrollHeight>window.innerHeight*1.15+40; if(ownScroll){ window.scrollTo({top:0,behavior:reduce?'auto':'smooth'}); return; } const top=document.querySelector('.header')||document.body; try{ top.scrollIntoView({behavior:reduce?'auto':'smooth',block:'start'}); }catch(e){} };
+    if(window.IntersectionObserver){ const io2=new IntersectionObserver(es=>{ const e=es[0]; mini.classList.toggle('on',!e.isIntersecting&&(e.rootBounds?e.boundingClientRect.top<e.rootBounds.top:true)); },{threshold:0}); io2.observe(ap); }
+  };
+  // Sticky store band. CSS position:sticky does the work when the page scrolls itself. When the page is shown at its full
+  // height inside a frame (the frame's parent scrolls, not the page), sticky can't trigger, so follow the visible top instead:
+  // a column of thin invisible markers down the page; the first one the viewer can see says how far down they've scrolled.
+  (function(){ const STEP=4; let io=null, layer=null, band=null, t0=0; const vis=new Set();
+    const own=()=>document.documentElement.scrollHeight>window.innerHeight*1.15+40; // a page much taller than its window scrolls itself
+    function place(){ if(!band) return; let m=Infinity; vis.forEach(i=>{ if(i<m) m=i; }); const hidden=m===Infinity?0:m*STEP, off=Math.max(0,hidden-t0);
+      band.style.transform=off?'translateY('+off+'px)':''; band.style.boxShadow=off?'0 4px 14px rgba(20,22,45,.18)':''; }
+    function setup(){ band=document.querySelector('.storeband'); if(!band||!window.IntersectionObserver) return;
+      if(io){ io.disconnect(); io=null; } if(layer){ layer.remove(); layer=null; } vis.clear(); band.style.transform=''; band.style.boxShadow='';
+      if(own()) return;
+      t0=band.getBoundingClientRect().top+window.scrollY; band.style.position='relative'; band.style.zIndex='40';
+      const H=document.documentElement.scrollHeight, n=Math.ceil(H/STEP);
+      layer=document.createElement('div'); layer.setAttribute('aria-hidden','true'); layer.style.cssText='position:absolute;left:0;top:0;width:1px;height:'+H+'px;pointer-events:none;visibility:hidden;';
+      let h=''; for(let i=0;i<n;i++) h+='<i data-sk="'+i+'" style="position:absolute;left:0;top:'+(i*STEP)+'px;width:1px;height:'+STEP+'px;display:block"></i>'; layer.innerHTML=h; document.body.appendChild(layer);
+      io=new IntersectionObserver(es=>{ es.forEach(e=>{ const k=+e.target.dataset.sk; if(e.isIntersecting) vis.add(k); else vis.delete(k); }); place(); },{threshold:0});
+      layer.querySelectorAll('i').forEach(x=>io.observe(x)); }
+    // the site header is sticky too: the band sits just under it rather than behind it
+    const hdr=()=>{ const h=document.querySelector('header.header'); const pos=h?getComputedStyle(h).position:''; document.documentElement.style.setProperty('--hdr-h',(h&&(pos==='sticky'||pos==='fixed')?h.offsetHeight:0)+'px'); };
+    hdr(); window.addEventListener('resize',hdr);
+    let tm=null; const later=()=>{ clearTimeout(tm); tm=setTimeout(setup,300); };
+    window.addEventListener('load',later); window.addEventListener('resize',later); window.addEventListener('hashchange',later); later(); })();
   // In-store range toggle (distributor only). Mirrors the add/remove action in
   // Settings → Store range; both write through MSCAT.distToggle, so the two stay in step.
   function recommendBar(p){
@@ -1008,6 +1204,20 @@
         :`<button class="dv-rbtn ${inR?'on':''}" data-rangetog="${esc(p.id)}">${inR?'✓ In your range':'＋ Add to your range'}</button>`}
     </div>`;
   }
+  // small range controls in Trade info › Range (replaces the long range bar): add / remove for distributors, recommend / feature for Platform Admin
+  window.__rangeCtl=p=>{ if(!window.MSCAT) return ''; const B=(a,t,g)=>`<button type="button" class="ptr-rbtn${g?' ghost':''}" ${a}>${t}</button>`;
+    if(MSDEF&&MSCAT.curRates){ const c=MSCAT.get(p.id)||{}, m=c.curation;
+      return `<span class="ptr-rctl">${!m?B('data-recadd="standard"','＋ Recommend')+B('data-recadd="featured"','＋ Feature',1)
+        :`<select class="ptr-rsel" data-rectier aria-label="Placement"><option value="standard" ${m.tier!=='featured'?'selected':''}>Recommended</option><option value="featured" ${m.tier==='featured'?'selected':''}>Featured</option></select>`+B('data-recrm','Remove',1)}</span>`; }
+    if(!MSCAT.distInRange) return ''; const cfg=MSCAT.distConfig?MSCAT.distConfig():{mode:'curated'}, inR=MSCAT.distInRange(p.id);
+    if(cfg.mode==='curated') return `<span class="ptr-rctl"><a class="ptr-rlink" href="Merchsmith Distributor Settings.html#tab=storerange" title="Your store mirrors the Merchsmith Recommended range, so products can’t be added or removed one by one">Range settings</a></span>`;
+    return `<span class="ptr-rctl">${inR?B(`data-rangetog="${esc(p.id)}"`,'Remove from range',1):B(`data-rangetog="${esc(p.id)}"`,'＋ Add to range')}</span>`; };
+  function wireRangeCtl(p){ const box=document.querySelector('.ptr-box'); if(!box) return;
+    const redraw=()=>{ const b=document.querySelector('.ptr-box'); if(b&&window.MSTRADE){ b.outerHTML=MSTRADE.panelHTML(p); wireRangeCtl(p); } };
+    box.querySelectorAll('[data-recadd]').forEach(b=>b.onclick=()=>{ MSCAT.setCurated(p.id,{tier:b.dataset.recadd}); if(window.MSNOTES) MSNOTES.log(p.id,'range','proposed it as '+(b.dataset.recadd==='featured'?'Featured':'Recommended')); redraw(); });
+    const ts=box.querySelector('[data-rectier]'); if(ts) ts.onchange=()=>{ MSCAT.setCurated(p.id,{tier:ts.value}); if(window.MSNOTES) MSNOTES.log(p.id,'range','moved it to '+(ts.value==='featured'?'Featured':'Recommended')); redraw(); };
+    const rm=box.querySelector('[data-recrm]'); if(rm) rm.onclick=()=>{ MSCAT.removeCurated(p.id); redraw(); try{ toast('Removed “'+p.name+'” from the Recommended range'); }catch(e){} };
+    const rt=box.querySelector('[data-rangetog]'); if(rt) rt.onclick=()=>{ const was=MSCAT.distInRange(rt.dataset.rangetog); MSCAT.distToggle(rt.dataset.rangetog); redraw(); try{ toast(was?'Removed from your range':'Added to your range'); }catch(e){} }; }
   function distributorPanel(p){
     const M={screenprint:'Screenprint',transfer:'Transfer',dtf:'DTF transfer',embroidery:'Embroidery',pad:'Pad print',laser:'Laser engrave'};
     const c=p._cat||{};
@@ -1035,11 +1245,7 @@
     const wt=p.weightGr||c.weightGr;
     const _extras=(function(){ try{ return JSON.parse(localStorage.getItem('ms-dv-extra-fields')||'[]')||[]; }catch(e){ return []; } })();
     const extrasAcc=_extras.length?acc('queuefields','Build-queue fields','Added from Field Mapping',kvRows(_extras.map(x=>[esc(x.label)+(x.group?` <small style="color:var(--muted)">(${esc(x.group)})</small>`:''), _dvExtraVal(x.label,p,c)]))):'';
-    return `${rangeToggle(p)}
-    <div class="dv-panel collapsed">
-      <button class="dv-head" data-dvtoggle><svg class="icn"><use href="#s-store"/></svg><div><b>Distributor view</b><span>Full product data &amp; cost/sell pricing — not shown to customers.</span></div><svg class="icn dv-pchev"><use href="#s-arr"/></svg></button>
-      <div class="dv-acclist">
-      ${acc('override','Your product data',(p._ovCount?`${p._ovCount} field${p._ovCount===1?'':'s'} overridden`:'Override any feed field — feed stays untouched'),ovBody(p),window.__ovOpen===p.id)}
+    const otherBody=`<div class="dv-acclist dv-sub">
       ${acc('supplier','Supplier & feed','Source & sync',kvRows([
         ['Supplier',esc(p.supplier||'—')],['Source',esc(p.supplier||'—')+(c._src?' · '+esc(c._src):'')],['Feed','API · auto-sync'],
         ['Currency', c.currency?esc(c.currency):'GBP'],['Payment terms','30 days from invoice'],['Last synced','Today 09:00']
@@ -1064,10 +1270,7 @@
         ['Net weight', wt?(wt>=1000?(wt/1000).toFixed(2)+' kg':wt+' g'):muted()]
       ]))}
       ${acc('media','Media','Image gallery'+(imgs.length?' · '+imgs.length:''),mediaBody)}
-      ${acc('price','Price matrix','Cost → sell by quantity',matrix)}
-      ${acc('sample','Sample cost','Cost → markup → sell · pulls to project',sampleCostBody(p))}
       ${acc('deco','Decoration & branding',(deco.length||p.printMethods.length||0)+' method'+((deco.length||p.printMethods.length)===1?'':'s'),decoBody)}
-      ${acc('stock','Stock & availability','Live from supplier feed',stockBody)}
       ${acc('pack','Logistics & delivery','Carton & origin for delivery',kvRows([
         ['Carton quantity', (c.carton||p.carton)?(c.carton||p.carton)+' units':muted()],
         ['Net weight', wt?(wt>=1000?(wt/1000).toFixed(2)+' kg':wt+' g'):muted()],
@@ -1085,41 +1288,32 @@
       ]))}
       ${extrasAcc}
       ${customAttrAcc(p)}
-    </div></div>
+      </div>`.replace(/class="dv-acc open"/g,'class="dv-acc"');   // everything under Other starts closed
+    return `
+    <section class="dv-sect"><div class="hm-hd dv-sh"><h2>Distributor view</h2></div>
+    <div class="dv-panel">
+      <div class="dv-acclist">
+      ${acc('price','Price matrix','Cost → sell by quantity · your prices',matrix,true)}
+      ${acc('sample','Sample cost','Cost → markup → sell · pulls to project',sampleCostBody(p),false)}
+      ${acc('stock','Stock & availability','Live from supplier feed',stockBody,false)}
+      ${acc('override','Your product data',(p._ovCount?`${p._ovCount} field${p._ovCount===1?'':'s'} overridden`:'Override any feed field — feed stays untouched'),ovBody(p),window.__ovOpen===p.id)}
+      ${acc('other','Other','Supplier & feed, identity, description, categories, colours, material, media, decoration, logistics, sustainability',otherBody,false)}
+    </div></div></section>
     ${window.MSNOTES?`<div class="dv-notes"><div class="dv-nhd"><svg class="icn"><use href="#s-chat"/></svg><b>Notes, comments &amp; history</b></div><div id="dvNotes">${MSNOTES.panelHTML(p.id)}</div></div>`:''}`;
   }
   function wireAccordions(p){
     if(window.MSNOTES) MSNOTES.wire(document.getElementById('dvNotes'),p.id);
     const tog=document.querySelector('.dv-panel [data-dvtoggle]'); if(tog) tog.onclick=()=>tog.closest('.dv-panel').classList.toggle('collapsed');
-    if(MSDEF&&p){
-      const redraw=()=>{ const old=document.querySelector('.dv-range'); if(old) old.outerHTML=recommendBar(p); wireAccordions(p); };
-      document.querySelectorAll('[data-recadd]').forEach(b=>b.onclick=()=>{
-        MSCAT.setCurated(p.id,{tier:b.dataset.recadd});
-        if(window.MSNOTES) MSNOTES.log(p.id,'range','proposed it as '+(b.dataset.recadd==='featured'?'Featured':'Recommended'));
-        redraw(); });
-      const ts=document.querySelector('[data-rectier]');
-      if(ts) ts.onchange=()=>{ MSCAT.setCurated(p.id,{tier:ts.value});
-        if(window.MSNOTES) MSNOTES.log(p.id,'range','moved it to '+(ts.value==='featured'?'Featured':'Recommended'));
-        redraw(); };
-      const rm=document.querySelector('[data-recrm]');
-      if(rm) rm.onclick=()=>{ if(!confirm('Remove “'+p.name+'” from the Recommended range?\n\nDistributors on the Recommended range will lose it from their stores and be notified.')) return;
-        MSCAT.removeCurated(p.id); redraw(); };
-    }
-    const rt=document.querySelector('[data-rangetog]');
-    if(rt) rt.onclick=()=>{ const id=rt.dataset.rangetog, was=MSCAT.distInRange(id);
-      MSCAT.distToggle(id);
-      const box=rt.closest('.dv-range');
-      box.classList.toggle('in',!was);
-      rt.classList.toggle('on',!was);
-      rt.textContent=was?'＋ Add to your range':'✓ In your range';
-      box.querySelector('.dv-rtx b').textContent=was?'Not in your range':'In your range';
-      box.querySelector('.dv-rtx span').textContent=was?'This product is not in your store yet.':'This product is live in your store.';
-    };
+    // range controls now live in Trade info › Range (wireRangeCtl)
     document.querySelectorAll('.dv-acc .dv-h').forEach(h=>h.onclick=()=>h.parentElement.classList.toggle('open'));
     if(p) wireOverrides(p);
     // price-matrix tabs + cost/sell toggle
     document.querySelectorAll('.mx-wrap').forEach(w=>{
       w.querySelectorAll('[data-mxtab]').forEach(t=>t.onclick=()=>{ w.querySelectorAll('[data-mxtab]').forEach(x=>x.classList.toggle('on',x===t)); w.querySelectorAll('[data-mxpane]').forEach(pn=>pn.hidden=pn.dataset.mxpane!==t.dataset.mxtab); });
+      { const pane=w.querySelector('[data-mxpane="yours"]'), pid=w.dataset.mxpid;
+        if(pane&&window.MSDPRICE&&window.__dpCtx&&window.__dpCtx[pid]) MSDPRICE.wire(pane,p.name,window.__dpCtx[pid],()=>{
+          const md=w.querySelector('[data-mxmode]'), fn=window.__mxTable&&window.__mxTable[pid]; if(fn) w.querySelector('[data-mxtable]').innerHTML=fn(md&&md.dataset.mxmode==='sell'?'sell':'cost');
+          const bd=w.querySelector('[data-dpbadge]'); if(bd) bd.innerHTML=dpBadge(p); }); }
       const mode=w.querySelector('[data-mxmode]');
       if(mode) mode.onclick=()=>{ const next=mode.dataset.mxmode==='cost'?'sell':'cost'; mode.dataset.mxmode=next; mode.classList.toggle('on',next==='sell');
         w.querySelector('[data-mxmodelbl]').textContent=next==='sell'?'Show costs':'Show sell prices';

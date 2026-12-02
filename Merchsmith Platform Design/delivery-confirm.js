@@ -1,4 +1,4 @@
-/* Merchsmith — supplier confirmation flow for CRITICAL delivery dates.
+/* Merchsmith — supplier confirmation flow for EXPRESS delivery dates (sooner than the lead time).
    Two modals, both shared by Dashboard + Gallery:
      MSConfirm.openRequest(opts)  distributor asks the supplier to check a date
      MSConfirm.openReply(opts)    simulated supplier reply form (enquiries dashboard)
@@ -109,7 +109,7 @@
     reqRoot = panel(`
       <button class="cm-x" data-close="1" aria-label="Close"><svg class="icn"><use href="#ic-x"/></svg></button>
       <div id="rqMain">
-      <div class="cm-eyebrow crit">Critical delivery date</div>
+      <div class="cm-eyebrow crit">Express delivery date</div>
       <div class="cm-title">Ask the supplier to confirm</div>
       <div class="cm-sub" id="rqSub"></div>
       <div class="cm-grid">
@@ -217,7 +217,7 @@
     let g=WD.map(w=>`<span class="wd">${w[0]}</span>`).join('');
     for(let i=0;i<first;i++) g+='<span class="day empty"></span>';
     for(let d=1;d<=days;d++){ const c=new Date(supY,supM,d); let cls='day'; if(c<=today) cls+=' disabled'; else if(c<earlyD){ cls += supCritMode?' rush':' disabled'; } g+=`<button class="${cls}" data-d="${d}">${d}</button>`; }
-    const toggle=`<div class="dp-mode"><button class="dp-modeopt ${supCritMode?'':'on'}" data-m="std">Standard</button><button class="dp-modeopt ${supCritMode?'on':''}" data-m="crit">Critical</button></div><div class="dp-modehint">${supCritMode?'Any future date — earlier than the standard lead time is a rush.':'On or after the standard lead time.'}</div>`;
+    const toggle=`<div class="dp-mode"><button class="dp-modeopt ${supCritMode?'':'on'}" data-m="std">Standard</button><button class="dp-modeopt ${supCritMode?'on':''}" data-m="crit">No-fail</button></div><div class="dp-modehint">${supCritMode?'Any future date — earlier than the standard lead time is a rush.':'On or after the standard lead time.'}</div>`;
     const legend= supCritMode?`<div class="dp-legend"><span class="dot"></span>Earlier than standard lead time</div>`:'';
     supCal.innerHTML=`${toggle}<div class="dp-head"><button data-nav="-1"><svg class="icn"><use href="#ic-arrow-l"/></svg></button><span class="dp-title">${MON[supM]} ${supY}</span><button data-nav="1"><svg class="icn"><use href="#ic-arrow"/></svg></button></div><div class="dp-grid">${g}</div>${legend}`;
     supCal.querySelectorAll('.dp-modeopt').forEach(b=>b.onclick=e=>{ e.stopPropagation(); supCritMode=b.dataset.m==='crit'; renderSupCal(); });

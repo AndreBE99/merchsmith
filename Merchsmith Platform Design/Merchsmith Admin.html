@@ -725,6 +725,10 @@ tr.u-deact td{opacity:.55;}
     <div style="margin-top:12px;display:flex;gap:10px;max-width:640px"><button class="btn ghost sm" id="pmAdd">+ Add card</button><span style="flex:1"></span><button class="btn ghost sm" id="pmReset">Reset to defaults</button><button class="btn sm" id="pmSave">Save payment marks</button></div>
     <input type="file" id="pmFile" accept="image/*" hidden>
 
+    <h2 class="ptitle" style="font-size:22px;margin:34px 0 4px">Bank holidays</h2>
+    <p style="font-size:13px;color:var(--muted);margin:0 0 6px;max-width:640px">Public holidays by region. Every lead time on the platform counts working days, skipping weekends, these dates for the region of whoever is doing the work, and their own closures. Distributors and suppliers pick their region; supplier closures are on each supplier. Add next year’s dates here when they’re announced.</p>
+    <div id="bhMount"></div>
+
     <h2 class="ptitle" style="font-size:22px;margin:34px 0 4px">Product fields</h2>
     <div class="setcard"><div><b>Field registry</b><span id="fldCount">Manage the platform's product fields & add custom ones</span></div><button class="btn ghost" id="openFields">Manage fields</button></div>
 
@@ -995,7 +999,7 @@ tr.u-deact td{opacity:.55;}
 <script src="ms-data.js"></script>
 <script src="catalogue-data.js?v=12"></script>
 <script src="sus-data.js?v=3"></script>
-<script src="sus-score.js?v=11"></script>
+<script src="sus-score.js?v=21"></script>
 <script src="sus-editor.js?v=1"></script>
 <script src="sus-hist.js?v=2"></script>
 <script src="sus-dash.js?v=1"></script>
@@ -1004,12 +1008,17 @@ tr.u-deact td{opacity:.55;}
 <script src="names.js?v=2"></script>
 <script src="address.js?v=1"></script>
 <script src="admin-data.js?v=12"></script>
+<script>window.MSSUPOWN_NOHYDRATE=true;</script>
+<script src="supplier-owner.js?v=3"></script>
+<script src="admin-dist-suppliers.js?v=1"></script>
 <script src="store-domain.js?v=3"></script>
 <script src="subinv-doc.js?v=2"></script>
 <script src="billing.js?v=8"></script>
 <script src="admin-panels.js?v=3"></script>
 <script src="ghost-access.js?v=1"></script>
-<script src="admin-page.js?v=49"></script>
+<script src="work-calendar.js?v=4"></script>
+<script src="admin-page.js?v=52"></script>
+<script>document.addEventListener('DOMContentLoaded',()=>{ if(window.MSCAL) MSCAL.adminPanel(document.getElementById('bhMount')); });</script>
 <script src="dist-invite.js?v=12"></script>
 <script src="sup-invite.js?v=3"></script>
 <script src="org-map.js?v=3"></script>
@@ -1050,6 +1059,9 @@ tr.u-deact td{opacity:.55;}
 <script src="admin-orgs.js?v=28"></script>
 <script src="admin-users.js?v=8"></script>
 <script src="admin-supplier.js?v=6"></script>
+<script src="branding-methods.js?v=2"></script>
+<script src="price-table.js?v=3"></script>
+<script src="decorator-prices.js?v=6"></script>
 <script src="admin-product.js"></script>
 <script src="colour-map.js?v=1"></script>
 <script src="ms-brands.js?v=2"></script>
@@ -1063,7 +1075,7 @@ tr.u-deact td{opacity:.55;}
 <script src="admin-storelayout.js?v=4"></script>
 <script src="logos.js"></script>
 <script>window.MS_SCOPE='platform';</script>
-<script src="theme.js?v=13"></script>
+<script src="theme.js?v=15"></script>
 <script src="image-slot.js"></script>
 <script src="admin-logos.js?v=8"></script>
 <script src="identity.js?v=2"></script>

@@ -4,6 +4,8 @@
   if(!d.querySelector('script[src*="ui-polish-icons.js?v=2"]')){ const s=d.createElement('script'); s.src='ui-polish-icons.js?v=2'; (d.head||h).appendChild(s); }
   /* platform search (header search, results panel, list boxes) on every page */
   if(!d.querySelector('script[src*="search.js"]')){ const s=d.createElement('script'); s.src='search.js?v=11'; (d.head||h).appendChild(s); }
+  /* one calendar design for every date field (ms-datepicker.js) */
+  if(!d.querySelector('script[src*="ms-datepicker.js"]')){ const s=d.createElement('script'); s.src='ms-datepicker.js?v=2'; (d.head||h).appendChild(s); }
 })();
 /* ============================================================
    theme.js — shared colourway switcher

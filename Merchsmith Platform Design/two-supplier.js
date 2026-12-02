@@ -5,13 +5,13 @@
      todo → sent (blank PO sent, overs %) → ack (blank supplier's acknowledgement + dispatch date) → shipped (tracking to the decorator)
      → booked (decorator counts the stock in; short / damaged can hold production).  ready(orderId,i) gates the decorator's production.
    The customer never sees the blank lane. The blank supplier never sees the customer's name: it delivers to the decorator's goods-in.
-   window.MSTWO: get, setProd, setProj, editor, laneHTML, wire, ready, lane, blankPage, printPO */
+   window.MSTWO: get, decoLead, setProd, setProj, editor, laneHTML, wire, ready, lane, blankPage, printPO */
 window.MSTWO=window.MSTWO||(function(){
   const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
   const gbp=n=>'£'+(+n||0).toLocaleString('en-GB',{minimumFractionDigits:2,maximumFractionDigits:2});
   const J=(k,d)=>{ try{ return JSON.parse(localStorage.getItem(k)||'null')||d; }catch(e){ return d; } }, W=(k,v)=>{ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} };
-  const SEED={'Recycled Cotton Tote':{blank:'BagWorks UK',brand:'Veloce Print'}};
-  const DEF={overs:3,transit:2,brandLead:5,blankLead:6};
+  const SEED={'Recycled Cotton Tote':{blank:'BagWorks UK',brand:'Veloce Print'},'Organic Cotton T-Shirt':{blank:'Fjord Textiles',brand:'PrintHouse Studio'}};
+  const DEF={overs:0,transit:1,brandLead:5,blankLead:1};   // brandLead is only a fallback: the decorator's own lead time wins (decoLead)
   const GOODSIN={'Veloce Print':['Goods In · Veloce Print','Unit 7, Lancaster Road','Preston','PR1 4TB'],'PrintHouse Studio':['Goods In · PrintHouse Studio','Unit 12, Riverside Works','Sheffield','S3 8EN'],'Lumen Goods':['Goods In · Lumen Goods','2 Canal Street','Manchester','M1 3HE']};
   const COUR=['DPD','DHL','UPS','Royal Mail','Royal Mail (untracked)','Pallet (Palletways)','Hand delivered','Supplier’s own transport'];
   const UNTR=c=>/untracked|hand delivered|own transport/i.test(String(c||''));
@@ -22,15 +22,18 @@ window.MSTWO=window.MSTWO||(function(){
   function decorEditor(n,onDone){ const cf=decorCfg(n), gi=goodsIn(n);
     const w=modal('Decorating · '+n,`<label class="tw-chk"><input type="checkbox" data-dx${cf.accepts!==false?' checked':''}> Accepts blank stock from other suppliers to decorate</label>
       <label class="tw-f"><span>Goods-in address (one line each)</span><textarea rows="4" data-dgi>${esc(gi.join('\n'))}</textarea><small>Blank suppliers deliver here. The end customer’s name is never shown to them.</small></label>
-      <div class="tw-g2"><label class="tw-f"><span>Standard overs %</span><input type="number" min="0" max="25" step="0.5" data-dov value="${cf.overs??DEF.overs}"></label><label class="tw-f"><span>Decorating lead time (working days)</span><input type="number" min="1" max="30" data-dld value="${cf.brandLead??DEF.brandLead}"></label></div>
+      <div class="tw-g2"><label class="tw-f"><span>Standard overs %</span><input type="number" min="0" max="25" step="0.5" data-dov value="${cf.overs??DEF.overs}"></label><label class="tw-f"><span>Decorating lead time (working days)</span><input type="number" min="1" max="30" data-dld value="${decoLead(n)}"></label></div>
       <label class="tw-f"><span>Goods-in notes</span><input data-dnt value="${esc(cf.note||'')}" placeholder="e.g. Deliveries Mon–Fri 8:00–15:00, pallets by appointment"></label>`,
       w=>{ const A=J('ms-sup-decor',{}); A[n]={accepts:w.querySelector('[data-dx]').checked,goodsIn:w.querySelector('[data-dgi]').value.split('\n').map(x=>x.trim()).filter(Boolean),overs:+w.querySelector('[data-dov]').value||0,brandLead:+w.querySelector('[data-dld]').value||DEF.brandLead,note:w.querySelector('[data-dnt]').value.trim()}; W('ms-sup-decor',A); toast('Saved'); if(onDone) onDone(); },'Save'); }
   function get(name,proj){ const p=proj==='__store__'?null:(J('ms-two-proj',{})[proj||PROJ]||{})[name], d=J('ms-two-prod',{})[name], v=p||d||SEED[name];
-    if(!v||v.off||!v.blank||!v.brand) return null; const cf=decorCfg(v.brand); return Object.assign({},DEF,cf.overs!=null?{overs:cf.overs}:{},cf.brandLead!=null?{brandLead:cf.brandLead}:{},v); }
+    if(!v||v.off||!v.blank||!v.brand) return null; const cf=decorCfg(v.brand); return Object.assign({},DEF,cf.overs!=null?{overs:cf.overs}:{},v,{brandLead:decoLead(v.brand)}); }
+  // the decorator's lead time is set against the decorator (Decorating settings, else its price list's lead time), never per product
+  function decoLead(n){ const cf=decorCfg(n); if(cf.brandLead!=null&&cf.brandLead!=='') return +cf.brandLead;
+    try{ if(window.MSDECOR&&window.MSPAIR){ const L=MSDECOR.get(MSPAIR.decoId(n)), d=L?parseFloat(L.leadDays):NaN; if(Number.isFinite(d)&&d>=0) return d; } }catch(e){} return DEF.brandLead; }
   function setProd(name,v){ const A=J('ms-two-prod',{}); A[name]=v; W('ms-two-prod',A); }
   function setProj(proj,name,v){ const A=J('ms-two-proj',{}); (A[proj||PROJ]=A[proj||PROJ]||{})[name]=v; W('ms-two-proj',A); }
   function clearProj(proj,name){ const A=J('ms-two-proj',{}); if(A[proj||PROJ]) delete A[proj||PROJ][name]; W('ms-two-proj',A); }
-  const suppliers=()=>{ const D=window.ORG_DATA||{}; const n=(D.suppliers||[]).map(s=>s.name); ['BagWorks UK','Veloce Print','Lumen Goods','PrintHouse Studio'].forEach(x=>{ if(!n.includes(x)) n.push(x); }); return n; };
+  const suppliers=()=>{ const D=window.ORG_DATA||{}; const n=(D.suppliers||[]).map(s=>s.name); ['BagWorks UK','Veloce Print','Lumen Goods','PrintHouse Studio','Fjord Textiles'].forEach(x=>{ if(!n.includes(x)) n.push(x); }); return n; };
   const decorators=()=>{ const D=window.ORG_DATA||{}; const k=Object.fromEntries((D.suppliers||[]).map(s=>[s.name,s.kind])); return suppliers().filter(n=>k[n]!=='product'&&decorCfg(n).accepts!==false); };
   const decorCfg=n=>(J('ms-sup-decor',{})[n])||{};
   const goodsIn=n=>{ const cf=decorCfg(n); if(cf.goodsIn&&cf.goodsIn.length) return cf.goodsIn; const D=window.ORG_DATA||{}, s=(D.suppliers||[]).find(x=>x.name===n); if(s&&s.goodsIn) return s.goodsIn; if(GOODSIN[n]) return GOODSIN[n]; if(s&&s.address) return ['Goods In · '+n].concat(String(s.address).split(',').map(x=>x.trim()).filter(Boolean)); return ['Goods In · '+n,'Address to be confirmed']; };
@@ -53,7 +56,9 @@ window.MSTWO=window.MSTWO||(function(){
 
   // quantities to send = ordered + overs (rounded up per variant)
   const withOvers=(vs,ov)=>vs.map(v=>Object.assign({},v,{send:Math.ceil(v.qty*(1+(+ov||0)/100))}));
-  const needBy=c=>{ const d=parseDay(c.supDate); return d?addWD(d,-(c.two.brandLead||5)):null; };
+  // stock-by agreed with the branding supplier (project › Supplier delivery date window) wins over the worked-out date
+  const agreedStockBy=c=>{ try{ const st=JSON.parse(localStorage.getItem('ms-dash-state-v4')||'{}')[c.name]; const v=st&&st.supManual&&st.supManual.stockBy; return v?new Date(v+'T00:00'):null; }catch(e){ return null; } };
+  const needBy=c=>{ const a=agreedStockBy(c); if(a) return a; const d=parseDay(c.supDate); return d?addWD(d,-(c.two.brandLead||5)):null; };
   const blankPO=c=>(c.decoPO||c.ref.replace('MS-','PO-'))+'-B';
   function risk(c,L){ const nb=needBy(c); if(!nb||L.st==='booked') return null;
     if(L.st==='shipped'){ const eta=addWD(new Date(L.trk.at),c.two.transit); return eta>nb?`Stock is due at ${esc(c.two.brand)} ${fD(eta)}, after it’s needed (${fD(nb)}).`:null; }
@@ -66,7 +71,7 @@ window.MSTWO=window.MSTWO||(function(){
   const ST_LBL={todo:'Not sent',sent:'To acknowledge',ack:'To ship',shipped:'On its way',booked:'Booked in'};
   function stockListHTML(meS,orders){ const rows=[]; const spec=J('ms-pm-spec',{}), OPS=J('ms-order-ops',{});
     (orders||[]).forEach(o=>(o.lines||[]).forEach((l,i)=>{ if(l.kind==='sample') return; const t=get(l.name); if(!t) return; const L=lane(o.id,i); const role=t.blank===meS?'out':t.brand===meS?'in':null; if(!role||L.st==='todo') return;
-      const sp=(spec[l.name]||{}).supply||{}, d=parseDay(String(sp.supDisplay||'').replace(/\b(\d{1,2})(st|nd|rd|th)\b/,'$1')), nb=d?addWD(d,-(t.brandLead||5)):null, dp=(((OPS[o.id]||{}).lpo||{})[i])||((OPS[o.id]||{}).pos||{})[t.brand], po=(dp&&dp.no?dp.no:o.ref.replace('MS-','PO-'))+'-B';
+      const sp=(l.spec||spec[l.name]||{}).supply||{}, d=parseDay(String(sp.supDisplay||'').replace(/\b(\d{1,2})(st|nd|rd|th)\b/,'$1')), nb=d?addWD(d,-(t.brandLead||5)):null, dp=(((OPS[o.id]||{}).lpo||{})[i])||((OPS[o.id]||{}).pos||{})[t.brand], po=(dp&&dp.no?dp.no:o.ref.replace('MS-','PO-'))+'-B';
       rows.push({o,i,l,t,L,role,nb,po,qty:Math.ceil((l.qty||0)*(1+(L.overs??t.overs)/100))}); }));
     if(!rows.length) return '';
     const out=rows.filter(r=>r.role==='out'), inn=rows.filter(r=>r.role==='in');
@@ -116,7 +121,7 @@ window.MSTWO=window.MSTWO||(function(){
     const save=(v,msg,r2)=>{ putLane(oid,i,v); if(msg) activity(oid,{t:msg,who},r2||(role==='supplier'?'supplier':'dist')); redo(); if(c.onChange) c.onChange(); };
     if(a==='send'){ const ov=L.overs??t.overs; const w=modal('Send blank stock PO · '+c.name,`<p class="tw-lede">Unbranded stock from <b>${esc(t.blank)}</b>, delivered to <b>${esc(t.brand)}</b> for branding. ${esc(t.blank)} doesn’t see who the end customer is.</p>
         <div class="tw-g2"><div class="tw-box"><span>Send to</span><b>${esc(c.blankContact.n)}</b><small>${esc(t.blank)} · ${esc(c.blankContact.email||'')}</small></div><div class="tw-box"><span>Deliver to</span><b>${esc(goodsIn(t.brand)[0])}</b><small>${esc(goodsIn(t.brand).slice(1).join(', '))}</small></div></div>
-        <div class="tw-g2"><label class="tw-f"><span>Overs %</span><input type="number" min="0" max="25" step="0.5" value="${ov}" data-tov><small>Extra stock to cover spoilage during branding. Standard is 3%.</small></label><div class="tw-box"><span>Needed at ${esc(t.brand)} by</span><b>${fD(needBy(c))}</b><small>${t.brandLead} working days before the decorator’s delivery date${c.nofail?' · NO FAIL':''}</small></div></div>
+        <div class="tw-g2"><label class="tw-f"><span>Overs %</span><input type="number" min="0" max="25" step="0.5" value="${ov}" data-tov><small>Extra stock to cover spoilage during branding. Default is 0%.</small></label><div class="tw-box"><span>Needed at ${esc(t.brand)} by</span><b>${fD(needBy(c))}</b><small>${t.brandLead} working days before the decorator’s delivery date${c.nofail?' · NO-FAIL':''}</small></div></div>
         <table class="tw-t" data-tvs><thead><tr><th>Variant</th><th>SKU</th><th class="r">Ordered</th><th class="r">To send</th></tr></thead><tbody></tbody><tfoot></tfoot></table>
         <div class="tw-box"><span>Quotes</span><b>Decorator’s PO ${esc(c.decoPO||'—')}</b><small>So ${esc(t.brand)} can match the stock when it arrives.</small></div>
         <label class="tw-f"><span>Message to ${esc(t.blank)} (optional)</span><textarea rows="2" data-tmsg></textarea></label>
@@ -205,15 +210,18 @@ window.MSTWO=window.MSTWO||(function(){
   function editor(name,proj,onDone){ const cur=get(name,proj||'__store__'), hasProj=!!proj&&!!(J('ms-two-proj',{})[proj]||{})[name], S=suppliers(), Dc=decorators();
     const v=cur||Object.assign({},DEF,{blank:S[0],brand:Dc[0]});
     const w=modal('Suppliers · '+name,`<label class="tw-chk"><input type="checkbox" data-eon${cur?' checked':''}> Two suppliers: the blank product from one, the branding from another</label>
-      <div data-eb${cur?'':' hidden'}><div class="tw-g2"><label class="tw-f"><span>Blank product supplier</span><select data-ebl>${S.map(n=>`<option${n===v.blank?' selected':''}>${esc(n)}</option>`).join('')}</select></label><label class="tw-f"><span>Branded by (decorator)</span><select data-ebr>${Dc.map(n=>`<option${n===v.brand?' selected':''}>${esc(n)}</option>`).join('')}</select></label></div>
-        <div class="tw-g2"><label class="tw-f"><span>Blank supplier lead time (working days)</span><input type="number" min="0" max="60" data-ebll value="${v.blankLead}"></label><div></div></div><div class="tw-g3"><label class="tw-f"><span>Overs %</span><input type="number" min="0" max="25" step="0.5" data-eov value="${v.overs}"></label><label class="tw-f"><span>Transit (working days)</span><input type="number" min="0" max="15" data-etr value="${v.transit}"></label><label class="tw-f"><span>Decorator lead time (days)</span><input type="number" min="1" max="30" data-eld value="${v.brandLead}"></label></div>
-        <small class="tw-m">Order-by and delivery dates add the blank supplier’s lead time, the transit and the decorator’s lead time together.</small></div>
+      <div data-eb${cur?'':' hidden'}><div class="tw-g2"><label class="tw-f"><span>Blank product supplier</span><select data-ebl>${(function(){ const o=n=>`<option${n===v.blank?' selected':''}>${esc(n)}</option>`, OWN=window.MSSUPOWN; if(!OWN) return S.map(o).join('');
+          const a=S.filter(n=>!OWN.isOwn(n)), b=S.filter(n=>OWN.isOwn(n)); return `<optgroup label="Merchsmith suppliers">${a.map(o).join('')}</optgroup>`+(b.length?`<optgroup label="${esc(OWN.short())} suppliers">${b.map(o).join('')}</optgroup>`:''); })()}</select></label><label class="tw-f"><span>Branded by (decorator)</span><select data-ebr>${(function(){ const o=n=>`<option${n===v.brand?' selected':''}>${esc(n)}</option>`, OWN=window.MSSUPOWN; if(!OWN) return Dc.map(o).join('');
+          const a=Dc.filter(n=>!OWN.isOwn(n)), b=Dc.filter(n=>OWN.isOwn(n)); return `<optgroup label="Merchsmith suppliers">${a.map(o).join('')}</optgroup>`+(b.length?`<optgroup label="${esc(OWN.short())} suppliers">${b.map(o).join('')}</optgroup>`:''); })()}</select></label></div>
+        <div class="tw-g3"><label class="tw-f"><span>Blank supplier lead time (working days)</span><input type="number" min="0" max="60" data-ebll value="${v.blankLead}"></label><label class="tw-f"><span>Transit (working days)</span><input type="number" min="0" max="15" data-etr value="${v.transit}"></label><label class="tw-f"><span>Overs %</span><input type="number" min="0" max="25" step="0.5" data-eov value="${v.overs}"></label></div>
+        <small class="tw-m">Order-by and delivery dates add the blank supplier’s lead time, the transit and <span data-edl></span> together, each counted on its own working calendar, plus days in lieu. Projects can adjust each part per line.</small></div>
       ${proj?'':'<div hidden>'}<div class="tw-f"><span>Apply to</span><label class="tw-chk"><input type="radio" name="twsc" value="proj"${hasProj||proj?' checked':''}> This project only</label><label class="tw-chk"><input type="radio" name="twsc" value="prod"${!hasProj&&!proj?' checked':''}> Store default for this product</label>${hasProj?'<button type="button" class="tw-lk" data-ereset>Use the store default again</button>':''}</div>${proj?'':'</div><small class="tw-m">Saved as the store default. Projects can choose a different decorator.</small>'}`,
       w=>{ const on=w.querySelector('[data-eon]').checked, sc=(w.querySelector('input[name="twsc"]:checked')||{}).value;
-        const val=on?{blank:w.querySelector('[data-ebl]').value,brand:w.querySelector('[data-ebr]').value,overs:+w.querySelector('[data-eov]').value||0,transit:+w.querySelector('[data-etr]').value||0,brandLead:+w.querySelector('[data-eld]').value||5,blankLead:+w.querySelector('[data-ebll]').value||0}:{off:true};
+        const val=on?{blank:w.querySelector('[data-ebl]').value,brand:w.querySelector('[data-ebr]').value,overs:+w.querySelector('[data-eov]').value||0,transit:+w.querySelector('[data-etr]').value||0,blankLead:+w.querySelector('[data-ebll]').value||0}:{off:true};
         if(on&&val.blank===val.brand) return 'Choose two different suppliers.';
         if(sc==='prod'||!proj) setProd(name,val); else setProj(proj,name,val); toast(on?'Suppliers saved':'Single supplier'); if(onDone) onDone(get(name,proj)); },'Save');
     w.querySelector('[data-eon]').onchange=e=>{ w.querySelector('[data-eb]').hidden=!e.target.checked; };
+    { const br=w.querySelector('[data-ebr]'), o=w.querySelector('[data-edl]'), dl=()=>{ if(o) o.textContent=br.value+'’s lead time ('+decoLead(br.value)+' working days, set on the decorator)'; }; if(br){ br.addEventListener('change',dl); dl(); } }
     const rs=w.querySelector('[data-ereset]'); if(rs) rs.onclick=()=>{ clearProj(proj,name); w.remove(); document.body.style.overflow=''; toast('Using the store default'); if(onDone) onDone(get(name,proj)); }; }
 
   const css=`.tw-lane{margin-top:14px;border:1px solid #e3e8ef;border-radius:14px;padding:14px 16px;background:#f5f7fa;display:flex;flex-direction:column;gap:12px;} .tw-lane.hold{border-color:#fda29b;}
@@ -242,7 +250,7 @@ window.MSTWO=window.MSTWO||(function(){
   const css2=`@media(max-width:640px){ .tw-h{flex-wrap:wrap;row-gap:6px;} .tw-steps li span{font-size:10.5px;white-space:normal!important;line-height:1.25;} .tw-next{align-items:stretch;} .tw-acts{width:100%;} .tw-acts>*{flex:1;}
     .tw-t{display:block;overflow-x:auto;-webkit-overflow-scrolling:touch;} .tw-t th,.tw-t td{white-space:nowrap;} .tw-facts{grid-template-columns:1fr!important;} .tw-modal{width:calc(100vw - 16px)!important;max-height:calc(100vh - 16px)!important;} }`;
   const st=document.createElement('style'); st.textContent=css+css2; document.head.appendChild(st);
-  return {stockListHTML,blankCost,decorEditor,decorCfg,amended,get,setProd,setProj,editor,laneHTML,wire,ready,lane,blankPage,printPO,needBy,blankPO,goodsIn};
+  return {stockListHTML,blankCost,decorEditor,decorCfg,amended,get,decoLead,setProd,setProj,editor,laneHTML,wire,ready,lane,blankPage,printPO,needBy,blankPO,goodsIn};
 })();
 
 (function(){ const st=document.createElement('style'); st.textContent='.pp-twosup{display:flex;align-items:center;gap:14px;flex-wrap:wrap;border:1px solid var(--g200,#e4e7ec);border-radius:14px;padding:12px 16px;margin:18px 0;background:#fff;} .pp-twosup>div{flex:1;min-width:240px;display:flex;flex-direction:column;gap:2px;} .pp-twosup span{font-size:10.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--g500,#667085);} .pp-twosup b{font-size:14px;font-weight:600;} .pp-twosup small{font-size:12px;color:var(--g500,#667085);}'; document.head.appendChild(st); })();

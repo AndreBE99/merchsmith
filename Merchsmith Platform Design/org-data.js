@@ -190,7 +190,10 @@ window.ORG_DATA = {
     { name:'Leadership', users:[
       {n:'Jess Doyle', firstName:'Jess', lastName:'Doyle', role:'Admin', owner:true, title:'Managing Director', email:'jess@mojopromotions.co.uk', tel:'+44 7700 800100', last:'Online', status:'active',
         joined:'2019', site:'Leeds HQ', twofa:true, sso:true, notify:{email:true,sms:true,weekly:true}, costCentre:'—', defaultAddress:'Mojo House, Wellington Street, Leeds LS1 4DL',
-        stats:{accounts:0,projects:48,quotes:120,won:'£1.2M'}}
+        stats:{accounts:0,projects:48,quotes:120,won:'£1.2M'}},
+      {n:'Tom Ashworth', firstName:'Tom', lastName:'Ashworth', role:'Admin', title:'Operations Director', email:'tom@mojopromotions.co.uk', tel:'+44 7700 800105', last:'30m ago', status:'active',
+        joined:'2019', site:'Leeds HQ', twofa:true, sso:true, notify:{email:true,sms:true,weekly:true}, costCentre:'—', defaultAddress:'Mojo House, Wellington Street, Leeds LS1 4DL',
+        stats:{accounts:0,projects:36,quotes:42,won:'£310k'}}
     ]},
     { name:'Finance', users:[
       {n:'Mara Whitfield', firstName:'Mara', lastName:'Whitfield', role:'Admin', roles:['Admin','Finance'], title:'Finance Manager', email:'mara@mojopromotions.co.uk', tel:'+44 7700 800120', last:'3h ago', status:'active',
@@ -206,7 +209,13 @@ window.ORG_DATA = {
         stats:{accounts:11,projects:22,quotes:54,won:'£318k'}},
       {n:'Will About', firstName:'Will', lastName:'About', role:'Account Manager', title:'New Business', email:'will@mojopromotions.co.uk', tel:'', last:'Invited', status:'invited',
         joined:'—', site:'Leeds HQ', twofa:false, sso:false, notify:{email:true,sms:false,weekly:false}, costCentre:'—', defaultAddress:'—',
-        stats:{accounts:0,projects:0,quotes:0,won:'£0'}}
+        stats:{accounts:0,projects:0,quotes:0,won:'£0'}},
+      {n:'Hollie Grant', firstName:'Hollie', lastName:'Grant', role:'Sales Manager', title:'Sales Manager', email:'hollie@mojopromotions.co.uk', tel:'+44 7700 800145', last:'20m ago', status:'active',
+        joined:'2020', site:'Leeds HQ', twofa:true, sso:true, notify:{email:true,sms:true,weekly:true}, costCentre:'—', defaultAddress:'—',
+        stats:{accounts:9,projects:27,quotes:66,won:'£385k'}},
+      {n:'Sam Kirby', firstName:'Sam', lastName:'Kirby', role:'Account Manager', title:'Account Manager', email:'sam@mojopromotions.co.uk', tel:'+44 7700 800165', last:'Yesterday', status:'active',
+        joined:'2023', site:'Leeds HQ', twofa:true, sso:true, notify:{email:true,sms:false,weekly:true}, costCentre:'—', defaultAddress:'—',
+        stats:{accounts:8,projects:17,quotes:41,won:'£196k'}}
     ]},
     { name:'Studio', users:[
       {n:'Alex Stone', firstName:'Alex', lastName:'Stone', role:'Studio', title:'Artworker', email:'alex@mojopromotions.co.uk', tel:'+44 7700 800175', last:'Today', status:'active',
@@ -217,12 +226,24 @@ window.ORG_DATA = {
         stats:{accounts:0,projects:64,quotes:0,won:'—'}},
       {n:'Nia Patel', firstName:'Nia', lastName:'Patel', role:'Studio', title:'Junior Designer', email:'nia@mojopromotions.co.uk', tel:'', last:'2d ago', status:'active',
         joined:'2024', site:'Leeds HQ', twofa:false, sso:true, notify:{email:true,sms:false,weekly:false}, costCentre:'—', defaultAddress:'—',
-        stats:{accounts:0,projects:28,quotes:0,won:'—'}}
+        stats:{accounts:0,projects:28,quotes:0,won:'—'}},
+      {n:'Lucy Barnes', firstName:'Lucy', lastName:'Barnes', role:'Studio', title:'Graphic Designer', email:'lucy@mojopromotions.co.uk', tel:'+44 7700 800178', last:'1h ago', status:'active',
+        joined:'2022', site:'Leeds HQ', twofa:true, sso:true, notify:{email:true,sms:false,weekly:true}, costCentre:'—', defaultAddress:'—',
+        stats:{accounts:0,projects:41,quotes:0,won:'—'}},
+      {n:'Kieran Moss', firstName:'Kieran', lastName:'Moss', role:'Studio', title:'Artworker', email:'kieran@mojopromotions.co.uk', tel:'', last:'Today', status:'active',
+        joined:'2025', site:'Remote', twofa:false, sso:true, notify:{email:true,sms:false,weekly:false}, costCentre:'—', defaultAddress:'—',
+        stats:{accounts:0,projects:15,quotes:0,won:'—'}}
     ]},
     // Nov 2026: Production takes orders from Check & Send to delivery (Merchsmith User Roles.html)
     { name:'Production', users:[
       {n:'Dan Hughes', firstName:'Dan', lastName:'Hughes', role:'Production Manager', roles:['Production Manager'], title:'Production Manager', email:'dan@mojopromotions.co.uk', tel:'+44 7700 800190', last:'Today', status:'active',
         joined:'2024', site:'Leeds HQ', twofa:true, sso:true, notify:{email:true,sms:true,weekly:true}, costCentre:'—', defaultAddress:'—',
+        stats:{accounts:0,projects:0,quotes:0,won:'—'}},
+      {n:'Gemma Carter', firstName:'Gemma', lastName:'Carter', role:'Production Manager', roles:['Production Manager'], title:'Production Coordinator', email:'gemma@mojopromotions.co.uk', tel:'+44 7700 800192', last:'2h ago', status:'active',
+        joined:'2023', site:'Leeds HQ', twofa:true, sso:true, notify:{email:true,sms:false,weekly:true}, costCentre:'—', defaultAddress:'—',
+        stats:{accounts:0,projects:0,quotes:0,won:'—'}},
+      {n:'Ryan Fletcher', firstName:'Ryan', lastName:'Fletcher', role:'Production Manager', roles:['Production Manager'], title:'Production Assistant', email:'ryan@mojopromotions.co.uk', tel:'+44 7700 800194', last:'Today', status:'active',
+        joined:'2025', site:'Leeds HQ', twofa:true, sso:false, notify:{email:true,sms:false,weekly:false}, costCentre:'—', defaultAddress:'—',
         stats:{accounts:0,projects:0,quotes:0,won:'—'}}
     ]}
   ]

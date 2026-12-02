@@ -26,10 +26,10 @@ Marca `[x]` al resolver. Orden: primero lo que necesita algo de Andre, al final 
 - [ ] **14. Login de usuarios migrados**: verificar que John y un usuario de Mojo pueden autenticarse (sin tocar sus cuentas).
 - [ ] **15. QA end to end en PRD** con personas QA temporales (proyecto → presupuesto → cesta → checkout → distribuidor → proveedor → entrega), borrándolas al terminar.
 - [ ] **16. Preparar el go-live**: checklist DNS (`merchsmith.com`, `api.merchsmith.com` → 136.68.210.52), dominios autorizados en Identity Platform, `FRONTEND_APP_URL`, URLs de Stripe.
-- [ ] **17. Corregir en dev** la decoración del A5 Mole Notebook (Mojo) que sigue en el entorno de Test Distributor.
-- [ ] **18. `supplier_category_mappings` a nivel plataforma** (código + migración).
-- [ ] **19. Frontend de marcas**: ocultar crear/editar/borrar marcas a distribuidores (hoy reciben 403).
-- [ ] **20. Atributos custom perdidos**: revisar si alguna de las 16 definiciones de Test Distributor debería ser built-in.
+- [x] **17. Corregir en dev** (2026-12-01) la decoración del A5 Mole Notebook (Mojo) que sigue en el entorno de Test Distributor.
+- [x] **18. `supplier_category_mappings` a nivel plataforma** (2026-12-01: migración aplicada en dev; código sin commitear) (código + migración).
+- [x] **19. Frontend de marcas** (2026-12-01: acciones solo para admins de plataforma; sin commitear): ocultar crear/editar/borrar marcas a distribuidores (hoy reciben 403).
+- [x] **20. Atributos custom perdidos** (2026-12-01: 13 restaurados como definiciones de plataforma en PRD y movidos en dev): revisar si alguna de las 16 definiciones de Test Distributor debería ser built-in.
 - [ ] **21. Tras el go-live**: reducir stg/dev al mínimo y limpiar la base temporal `merchsmith_staging_copy` y la base `postgres` de PRD.
 - [ ] **22. Commitear la documentación** del repo raíz (`PLAN-PRODUCCION.md`, `FASE5-…`, `CATALOGO-…`, este archivo) cuando tú lo hagas.
 

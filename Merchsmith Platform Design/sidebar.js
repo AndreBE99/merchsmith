@@ -140,7 +140,7 @@
   // links / group links are [label, href, count?, note?] — or a function returning them, run when the panel opens.
   // A section with a single destination (one link = its own page) opens a compact one-line panel.
   function model(){
-    const onStoreSettings = (P(/Distributor Settings/i) && /storerange|storehome|searchins|tab=markup|tab=discounts|tab=appearance|tab=footer|tab=pages|tab=branding|tab=bar\b/i.test(location.hash)) || (P(/Notifications\.html/i)&&/tab=bar/.test(location.hash));
+    const onStoreSettings = (P(/Distributor Settings/i) && /storerange|brandmethods|storehome|searchins|tab=markup|tab=discounts|tab=appearance|tab=footer|tab=pages|tab=branding|tab=bar\b/i.test(location.hash)) || (P(/Notifications\.html/i)&&/tab=bar/.test(location.hash));
     const onBilling = P(/Merchsmith Finance/i) || (P(/Distributor Settings/i) && /tab=billing/i.test(location.hash));
     // Platform Admin pages that live outside Merchsmith Admin.html (Calendar, Chats) keep the full admin rail
     if(ROLE==='admin'&&(/[?&]scope=platform\b/.test(location.search)||P(/Calendar\.html|Calls\.html|Emails\.html|Notifications\.html|Sustainability\.html/i))){ const A='Merchsmith Admin.html#nav=';
@@ -233,7 +233,7 @@
        acts:[['New lead',LP+'#new']],all:['All leads',LP]},
       {k:'store',ic:I.store,t:'Store',go:'Merchsmith Store.html',on:P(/Store\.html/i)||P(/Merchsmith Page/i)||onStoreSettings,
        links:[],
-       groups:[{h:'Manage',links:[['Product range',DS+'#tab=storerange'],['Markup & pricing',DS+'#tab=markup'],['Discounts',DS+'#tab=discounts'],['Search insights',DS+'#tab=searchins']]},
+       groups:[{h:'Manage',links:[['Product range',DS+'#tab=storerange'],['Branding methods',DS+'#tab=brandmethods'],['Markup & pricing',DS+'#tab=markup'],['Discounts',DS+'#tab=discounts'],['Search insights',DS+'#tab=searchins']]},
                {h:'Storefront',links:[['Appearance',DS+'#tab=appearance'],['Homepage',DS+'#tab=storehome'],['Pages',DS+'#tab=pages'],['Footer',DS+'#tab=footer'],['Branding',DS+'#tab=branding'],['Announcement bar',DS+'#tab=bar']]}],
        acts:[['Add products',DS+'#tab=storerange']],all:['Go to Store','Merchsmith Store.html']},
       {k:'proj',ic:I.merch,t:'Projects',go:'Merchsmith Distributor Projects.html',on:P(/Projects\.html|Project - |Gallery/i),
@@ -273,7 +273,12 @@
     display:flex;flex-direction:column;padding:14px 0 12px;z-index:40;overflow-y:auto;}
   .ms-content{flex:1;min-width:0;display:flex;flex-direction:column;}
   .ms-content > .ms-footer{margin-top:auto;}
-  .ms-nav{display:flex;flex-direction:column;gap:4px;padding:0 12px;}
+  .ms-nav{display:flex;flex-direction:column;gap:4px;padding:0 12px;flex:1;}
+  /* communication icons (Chats, Calendar, Calls, Emails): grouped at the bottom of the menu on the platform colourway's Tint */
+  .ms-comms{margin-top:auto;display:flex;flex-direction:column;gap:4px;padding:6px 0;margin-left:-4px;margin-right:-4px;align-items:center;
+    background:var(--tint-peri,#ECEEF9);border-radius:14px;}
+  .ms-comms .ms-rbtn:hover,.ms-comms .ms-rbtn.hot{background:#fff;}
+  .ms-comms .ms-rbtn.active{background:#fff;}
   .ms-rbtn{position:relative;width:44px;height:44px;border:0;background:none;border-radius:12px;cursor:pointer;
     display:grid;place-items:center;color:var(--ink-3,#6b6b76);text-decoration:none;transition:background .14s,color .14s;}
   .ms-rbtn .sbi{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;}
@@ -325,13 +330,16 @@
 
   const side=document.createElement('aside'); side.className='ms-side';
   const nav=document.createElement('nav'); nav.className='ms-nav';
+  const COMMS=['chat','cal','calls','email'];
+  let comms=null; if(NAV.some(s=>COMMS.includes(s.k))){ comms=document.createElement('div'); comms.className='ms-comms'; comms.setAttribute('role','group'); comms.setAttribute('aria-label','Communication'); }
   NAV.forEach(s=>{
     const a=document.createElement('a');
     a.className='ms-rbtn'+(s.on?' active':''); a.href=s.go; a.dataset.k=s.k;
     a.setAttribute('aria-label',s.t); a.title=s.t;
     a.innerHTML=`<svg class="sbi" viewBox="0 0 24 24">${s.ic}</svg>`;
-    nav.appendChild(a);
+    (comms&&COMMS.includes(s.k)?comms:nav).appendChild(a);
   });
+  if(comms) nav.appendChild(comms);
   side.appendChild(nav);
   const fly=document.createElement('div'); fly.className='ms-fly'; fly.setAttribute('role','menu');
   side.appendChild(fly);   // inside .ms-side so embed/print rules that hide the rail hide this too

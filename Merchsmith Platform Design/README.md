@@ -103,6 +103,7 @@ Anything left out is listed below.
 - `admin-access.js`
 - `admin-curated.js`
 - `admin-data.js`
+- `admin-dist-suppliers.js`
 - `admin-home.js`
 - `admin-import.js`
 - `admin-logos.js`
@@ -185,6 +186,7 @@ Anything left out is listed below.
 - `billing.js`
 - `brand-assets.css`
 - `brand-assets.js`
+- `branding-methods.js`
 - `calendar.js`
 - `calls-int.js`
 - `calls.js`
@@ -206,14 +208,18 @@ Anything left out is listed below.
 - `customer-defaults.js`
 - `dash-fx.js`
 - `dashboards.js`
+- `decor-pair.js`
+- `decorator-prices.js`
 - `delivery-confirm.js`
 - `demo-orders.js`
 - `design-split-plan.md`
 - `discounts.js`
 - `dist-dash.js`
 - `dist-invite.js`
+- `dist-manual-product.js`
 - `dist-onboarding.js`
 - `dist-overrides.js`
+- `dist-prices.js`
 - `dist-projects-data.js`
 - `dist-storehome.js`
 - `dist-storerange.js`
@@ -251,6 +257,7 @@ Anything left out is listed below.
 - `ms-brands.js`
 - `ms-comments.js`
 - `ms-data.js`
+- `ms-datepicker.js`
 - `ms-dist-tags.js`
 - `ms-mode.js`
 - `ms-tags.js`
@@ -278,6 +285,7 @@ Anything left out is listed below.
 - `po-lines.js`
 - `po-terms.js`
 - `price-engine-plan.md`
+- `price-table.js`
 - `probe-helper.txt`
 - `product-modal.css`
 - `product-modal.js`
@@ -1032,6 +1040,7 @@ Anything left out is listed below.
 - `subinv-doc.js`
 - `sup-invite.js`
 - `sup-onboarding.js`
+- `supplier-owner.js`
 - `supplier-portal.js`
 - `support.js`
 - `sus-dash.js`
@@ -1238,6 +1247,7 @@ Anything left out is listed below.
 - `uploads/screenshots/statusref-flow.png`
 - `uploads/stockfeed_9dcba4da_ea55_2788_c114_085cd8f5a4cb_v3.json`
 - `via-us.js`
+- `work-calendar.js`
 
 ## Viewing
 

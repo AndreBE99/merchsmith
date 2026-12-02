@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600&family=Fredoka:wght@500;600&family=Mulish:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="tokens.css">
-<script src="theme.js?v=13"></script><style>
+<script src="theme.js?v=15"></script><style>
 *{box-sizing:border-box;}
 html,body{margin:0;height:100%;}
 body{font-family:var(--sans);color:var(--ink);background:var(--paper);-webkit-font-smoothing:antialiased;overflow:hidden;}
@@ -446,12 +446,12 @@ html .cp-panel.in{animation:cpInR .5s cubic-bezier(.22,.61,.36,1) both;} html .c
           <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center">
             <input class="in in-date" id="fDate" type="date" value="" style="max-width:220px">
             <div class="seg" id="fMode">
-              <button data-v="nofail">Critical date</button>
+              <button data-v="nofail">No-fail date</button>
               <button data-v="approx">Approximate</button>
               <button data-v="asap">ASAP</button>
             </div>
           </div>
-          <p class="fld-hint">Can’t move, like an event? Choose Critical date and we’ll plan production around it. No date, just as soon as possible? Choose ASAP.</p>
+          <p class="fld-hint">Can’t move, like an event? Choose No-fail date and we’ll plan production around it. No date, just as soon as possible? Choose ASAP.</p>
         </div>
         <div class="fld rise">
           <label class="lbl"><svg class="lbl-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 7h12v9H2zM14 10h4l3 3v3h-7"/><circle cx="6" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/></svg>Ships to</label>
@@ -595,17 +595,17 @@ html .cp-panel.in{animation:cpInR .5s cubic-bezier(.22,.61,.36,1) both;} html .c
 
 <script src="logos.js"></script>
 <script src="identity.js?v=2"></script>
-<script src="sidebar.js?v=37"></script>
+<script src="sidebar.js?v=38"></script>
 <script src="store-feed.js?v=2"></script>
 <script src="sus-data.js?v=3"></script>
-<script src="sus-score.js?v=11"></script>
+<script src="sus-score.js?v=21"></script>
 <script src="org-data.js?v=13"></script>
 <script src="acct-manager.js?v=3"></script>
 <script src="cust-account.js?v=6"></script>
 <script src="project-ref.js?v=1"></script>
 <script src="dist-projects-data.js?v=7"></script>
 <script src="proj-state.js?v=3"></script>
-<script src="create-project.js?v=16"></script>
+<script src="create-project.js?v=17"></script>
 <script>/* Budget step: the customer's payment terms + credit (same rules as the Basket) */
 (function(){ const CUST='citrix', gbp=n=>'£'+Math.round(+n||0).toLocaleString('en-GB'), esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
   function draw(){ const el=document.getElementById('cpTerms'); if(!el||!window.MSCUSTACCT) return; const a=MSCUSTACCT.get(CUST), up=MSCUSTACCT.upfront?MSCUSTACCT.upfront(a.terms):false, lim=+a.creditLimit||0, used=+a.creditUsed||0, avail=Math.max(0,lim-used);

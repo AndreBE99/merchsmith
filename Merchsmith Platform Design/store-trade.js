@@ -109,7 +109,7 @@ window.MSTRADE=window.MSTRADE||(function(){
         <span class="k">Supplier</span><span class="v">${esc(t.supplier)}</span>
         <span class="k">Stock</span><span class="v" data-ptrstock>${allLine(t)}</span>
         <span class="k">Added via</span><span class="v">${t.kind} <span class="ptr-muted">· updated ${fmtDate(t.updated)}</span></span>
-        ${t.range?`<span class="k">Range</span><span class="v">${esc(t.range)}${t.rangeSub?` <span class="ptr-muted">· ${esc(t.rangeSub)}</span>`:''}</span>`:''}
+        ${t.range?`<span class="k">Range</span><span class="v ptr-range">${esc(t.range)}${t.rangeSub?` <span class="ptr-muted">· ${esc(t.rangeSub)}</span>`:''}${window.__rangeCtl?window.__rangeCtl(p):''}</span>`:''}
       </div></div>`; }
   // product-page colour swatches → that colour's stock (store-page.js sets .swname on click first)
   document.addEventListener('click',e=>{ const el=document.querySelector('[data-ptrstock]'); if(!el||!LAST) return;
@@ -140,6 +140,7 @@ window.MSTRADE=window.MSTRADE||(function(){
   .ptr-dot.ok{background:#3a9d6b;} .ptr-dot.low{background:#d9a441;} .ptr-dot.out{background:#d2453a;}
   .hm-pc .ptr{margin-top:6px;}
   .ptr-box{margin-top:18px;}
+  .ptr-rctl{display:inline-flex;align-items:center;gap:6px;margin-left:8px;vertical-align:1px;flex-wrap:wrap} .ptr-rbtn{font:700 11.5px var(--sans);border:1.5px solid var(--accent,var(--periwinkle-deep,#4b4fb8));background:var(--accent,var(--periwinkle-deep,#4b4fb8));color:#fff;border-radius:999px;padding:3px 10px;cursor:pointer;line-height:1.3} .ptr-rbtn.ghost{background:#fff;color:var(--accent,var(--periwinkle-deep,#4b4fb8))} .ptr-rbtn:hover{filter:brightness(.95)} .ptr-rsel{font:600 11.5px var(--sans);border:1px solid var(--line-soft,#e4e6ef);border-radius:8px;padding:2px 6px} .ptr-rlink{font-size:11.5px;font-weight:700;color:var(--accent,var(--periwinkle-deep));text-decoration:underline}
   .ptr-muted{color:var(--muted);font-weight:500;} .ptr-all{color:var(--muted);font-weight:500;text-decoration:underline;cursor:pointer;margin-left:2px;}`;
   const st=document.createElement('style'); st.textContent=css; (document.head||document.documentElement).appendChild(st);
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',mount); else mount();

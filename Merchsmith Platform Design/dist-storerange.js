@@ -40,10 +40,10 @@
             <div class="sr-seg" role="group" aria-label="How your store is stocked">${MODES.map(([v,t,d])=>
               `<button class="${cfg.mode===v?'on':''}" data-mode="${v}" title="${esc(d)}" aria-pressed="${cfg.mode===v}">${MODELBL[v]}</button>`).join('')}</div>
             <span class="sr-hdsum">${rangeSummary(cfg,st)}</span>
-          </div>
-          <div class="sr-hdacts"><button class="btn ghost sm" id="srManageTags">Manage tags</button>${cfg.mode!=='curated'?(isRangeAdmin()
+          <div class="sr-hdacts"><button class="btn sm" id="srAddManual" title="Add a product only your store sells">＋ Add product manually</button><button class="btn ghost sm" id="srManageTags">Manage tags</button>${cfg.mode!=='curated'?(isRangeAdmin()
             ?`<button class="btn ghost sm" id="srReset">Reset</button>`
             :`<button class="btn ghost sm" id="srReset" disabled title="Only a distributor Admin or Owner can reset the range">Reset</button>`):''}</div>
+          </div>
         </div>
         ${tableHTML(cfg)}
       </div>
@@ -174,7 +174,9 @@
       ${supplierStrip()}
       <div class="toolbar sr-tools2">
         <div class="search"><svg class="icn"><use href="#i-search"/></svg><input id="srQ" placeholder="Search by name, SKU code, supplier…" value="${esc(filt.q)}"></div>
-        <select class="prod-sel" id="srSup"><option value="">All your suppliers</option>${sups.map(n=>`<option value="${esc(n)}" ${filt.supplier===n?'selected':''}>${esc(n)} (${ok.filter(p=>p.supplier===n).length})</option>`).join('')}</select>
+        <select class="prod-sel" id="srSup"><option value="">All your suppliers</option>${(function(){ const o=n=>`<option value="${esc(n)}" ${filt.supplier===n?'selected':''}>${esc(n)} (${ok.filter(p=>p.supplier===n).length})</option>`, OWN=window.MSSUPOWN;
+          if(!OWN) return sups.map(o).join(''); const a=sups.filter(n=>!OWN.isOwn(n)), b=sups.filter(n=>OWN.isOwn(n));
+          return `<optgroup label="Merchsmith suppliers">${a.map(o).join('')}</optgroup>`+(b.length?`<optgroup label="${esc(OWN.short())} suppliers">${b.map(o).join('')}</optgroup>`:''); })()}</select>
         <select class="prod-sel" id="srTag"><option value="">All tags</option>${(function(){
           let out='';
           if(window.MSDTAGS){ const c=MSDTAGS.counts(); const l=MSDTAGS.list();
@@ -227,9 +229,12 @@
     const ok=MSCAT.distSuppliers();
     const others=MSCAT.suppliers().filter(x=>ok.indexOf(x.name)<0);
     return `<div class="sr-supstrip">
-      <div class="sr-supline"><span class="sr-suplbl">Your suppliers</span>
-        ${ok.map(n=>{ const hit=MSCAT.suppliers().find(x=>x.name===n);
-          return `<button class="sr-sup ok ${filt.supplier===n?'on':''}" data-srsup="${esc(n)}" title="${filt.supplier===n?'Showing only this supplier — click to clear':'Show only '+esc(n)}" aria-pressed="${filt.supplier===n}">${esc(n)}<i>${hit?hit.count.toLocaleString():0}</i></button>`; }).join('')}
+      ${(function(){ // Merchsmith suppliers and the distributor's own (supplier-owner.js) on their own lines
+        const OWN=window.MSSUPOWN, cnt={}; pool().forEach(p=>{ cnt[p.supplier]=(cnt[p.supplier]||0)+1; });
+        const chip=n=>`<button class="sr-sup ok ${filt.supplier===n?'on':''}" data-srsup="${esc(n)}" title="${filt.supplier===n?'Showing only this supplier — click to clear':'Show only '+esc(n)}" aria-pressed="${filt.supplier===n}">${esc(n)}<i>${(cnt[n]||0).toLocaleString()}</i></button>`;
+        const ms=OWN?ok.filter(n=>!OWN.isOwn(n)):ok, own=OWN?ok.filter(n=>OWN.isOwn(n)):[];
+        return `<div class="sr-supline"><span class="sr-suplbl">${OWN?'Merchsmith suppliers':'Your suppliers'}</span>${ms.map(chip).join('')}`
+          +(own.length?`</div><div class="sr-supline"><span class="sr-suplbl">${esc(OWN.short())} suppliers</span>${own.map(chip).join('')}`:''); })()}
         <a class="sr-supadd" href="Merchsmith Organisations.html#tab=suppliers&amp;connect=1" title="Connect a supplier you already work with"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Connect a supplier</a></div>
       ${others.length?`<div class="sr-supline"><span class="sr-suplbl">Not connected</span>
         ${others.map(x=>`<span class="sr-sup no" title="No approved relationship — ask Merchsmith to connect this supplier">${esc(x.name)}<i>${x.count.toLocaleString()}</i></span>`).join('')}</div>`:''}
@@ -241,11 +246,11 @@
     return `<tr data-srp="${p.id}" class="${inR?'inrange':''}">
       <td class="chkcol"><input type="checkbox" class="srchk" data-srchk="${p.id}" ${sel.has(p.id)?'checked':''}></td>
       <td><span class="orgcell"><a class="srthumb" href="${storeHref(p)}" title="Open in the store">${img}</a><span><a class="sr-pname" href="${storeHref(p)}" title="Open “${esc(p.name)}” in the store">${esc(p.name)}</a>${p.code?`<span class="sr-pref">${esc(p.code)}</span>`:''}</span></span></td>
-      <td>${esc(p.supplier)}</td>
+      <td>${esc(p.supplier)}${window.MSSUPOWN&&MSSUPOWN.isOwn(p.supplier)?MSSUPOWN.badge(p.supplier,'sm'):''}</td>
       <td>${(function(){ const n=subNames(p);
         if(!n.length) return `<span class="subnone" title="Not filed under a sub-category yet — filing is set by Merchsmith">—</span>`;
         return `<span class="subcell" title="Sub-categories are set by Merchsmith and cannot be changed here">${n.slice(0,2).map(x=>`<span class="depttag">${esc(x)}</span>`).join('')}${n.length>2?`<span class="depttag more">+${n.length-2}</span>`:''}</span>`; })()}</td>
-      <td>${(function(){ const b=window.MSBRANDS?MSBRANDS.brandOf(p.id):'';
+      <td>${(function(){ const b=(window.MSBRANDS?MSBRANDS.brandOf(p.id):'')||p.brand||'';
         return b?`<span class="depttag">${esc(b)}</span>`:'<span class="subnone">—</span>'; })()}</td>
       <td>${tagChips(p)}</td>
       <td class="scell">${p.priceFrom?gbp(p.priceFrom):'<span class="sr-poa">POA</span>'}</td>
@@ -253,7 +258,7 @@
       <td class="sr-date">${(function(){ const u=updatedOf(p);
         return u?`<span title="${ov?'Your last edit to this product':'Last feed update'}">${fmtDate(u)}</span>`:'<span class="subnone">—</span>'; })()}</td>
       ${MSCAT.distConfig().mode==='curated'?'':`<td class="sr-date">${inR?fmtDate(MSCAT.distAddedOn(p.id)):'<span class="subnone">—</span>'}</td>`}
-      <td>${p.curated?`<span class="sr-src cur">Recommended${p.promoted?' · featured':''}</span>`:(inR?'<span class="sr-src own">Added by you</span>':'<span class="sr-src none">—</span>')}${ov?`<span class="sr-src ov" title="You’ve overridden ${ov} field${ov===1?'':'s'}">Edited · ${ov}</span>`:''}</td>
+      <td>${p.own?`<span class="sr-src own" title="Added manually — only your store sees it">Your product</span>${p.status==='draft'?'<span class="sr-src draft" title="Drafts aren’t visible in your store">Draft</span>':''}`:p.curated?`<span class="sr-src cur">Recommended${p.promoted?' · featured':''}</span>`:(inR?'<span class="sr-src own">Added by you</span>':'<span class="sr-src none">—</span>')}${ov?`<span class="sr-src ov" title="You’ve overridden ${ov} field${ov===1?'':'s'}">Edited · ${ov}</span>`:''}</td>
       <td class="sr-actcol">${locked?'':`<button class="srb-add ${inR?'in':''}" data-srtog="${p.id}">${inR?'✓ In your range':'＋ Add'}</button>`}<button class="sr-eye" data-srview="${p.id}" title="Preview product"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.8-6.5 10-6.5S22 12 22 12s-3.8 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.6"/></svg></button></td>
     </tr>`;
   }
@@ -463,7 +468,7 @@
     if(!pk){ pk=document.createElement('div'); pk.id='srPrev'; pk.className='sr-scrim'; document.body.appendChild(pk); }
     const inR=MSCAT.distInRange(p.id), ov=(window.MSOV&&MSOV.count(p.id))||0;
     const cur=p.curation||{}, subs=subNames(p);
-    const brand=window.MSBRANDS?MSBRANDS.brandOf(p.id):'';
+    const brand=(window.MSBRANDS?MSBRANDS.brandOf(p.id):'')||p.brand||'';
     const cols=(p.colours||[]).map(c=>typeof c==='string'?c:(c&&(c.name||c.base))||'').filter(Boolean);
     const i=lastIds.indexOf(id);
     const locked=MSCAT.distConfig().mode==='curated';
@@ -482,6 +487,11 @@
           <div class="stat"><b>♻ ${p.sustainability||'—'}/10</b><span>Eco</span></div>
         </div>
 
+        ${p.own?`<div class="sr-drsec">
+          <h4>Your own product</h4>
+          <p class="sr-drnote">Added manually. Only your store sees it, and it isn’t shared with other distributors.${p.status==='draft'?' It’s a <b>Draft</b>, so it stays out of your store until you make it Active.':''}</p>
+          <button class="srb-add wide" data-srownedit>Edit product</button>
+        </div>`:''}
         <div class="sr-drsec ${inR?'on':''}">
           <h4>Your range</h4>
           <p class="sr-drnote">${inR
@@ -539,6 +549,7 @@
     pk.querySelector('[data-srx]').onclick=close;
     const pv=pk.querySelector('[data-srprev]'); if(pv) pv.onclick=()=>step(-1);
     const nx=pk.querySelector('[data-srnext]'); if(nx) nx.onclick=()=>step(1);
+    const oe=pk.querySelector('[data-srownedit]'); if(oe) oe.onclick=()=>{ close(); if(window.MSManualProduct) MSManualProduct.open(p.id); };
     const tg=pk.querySelector('[data-srtog]');
     if(tg) tg.onclick=()=>{ const was=MSCAT.distInRange(p.id); MSCAT.distToggle(p.id);
       if(window.MSNOTES) MSNOTES.log(p.id,'dist',was?'removed it from your range':'added it to your range');
@@ -561,6 +572,7 @@
     const rs=root.querySelector('#srReset');
     if(rs&&!rs.disabled) rs.onclick=()=>confirmReset(()=>{ MSCAT.setDistMode('curated'); render(); toast('Range reset to the Merchsmith recommended range'); });
     const mt=root.querySelector('#srManageTags'); if(mt) mt.onclick=openTagManager;
+    const am=root.querySelector('#srAddManual'); if(am) am.onclick=()=>{ if(window.MSManualProduct) MSManualProduct.open(); };
     root.querySelectorAll('[data-srsup]').forEach(b=>b.onclick=()=>{ const n=b.dataset.srsup;
       filt.supplier = filt.supplier===n ? '' : n; page=1; refresh(); });
   }
@@ -634,7 +646,7 @@
     .sr-seg button{font:inherit;font-size:12.5px;font-weight:700;color:var(--ink-3);background:none;border:0;border-radius:999px;padding:7px 14px;cursor:pointer;white-space:nowrap;transition:background .15s,color .15s,box-shadow .15s;}
     .sr-seg button:not(.on):hover{color:var(--ink);}
     .sr-seg button.on{background:#fff;color:var(--periwinkle-deep);box-shadow:0 1px 4px rgba(20,22,45,.14);}
-    .sr-hdacts{display:flex;gap:8px;}
+    .sr-hdacts{display:flex;gap:8px;flex-wrap:wrap;align-items:center;}
     @media(max-width:760px){.sr-seg{width:100%;}.sr-seg button{flex:1;}}
     .sr-modes{display:flex;flex-direction:column;gap:10px;}
     .sr-mode{display:flex;gap:13px;align-items:flex-start;text-align:left;border:1.5px solid var(--line-soft);background:#fff;border-radius:13px;padding:15px 17px;cursor:pointer;transition:border-color .15s,background .15s;}
@@ -774,6 +786,7 @@
     .sr-chips .fbtn i{font-style:normal;font-size:10.5px;font-weight:800;opacity:.65;margin-left:3px;}
     .sr-src.none{background:none;color:var(--ink-3);}
     .sr-poa{color:var(--ink-3);font-weight:700;}
+    .sr-src.draft{background:#fbeccd;color:#8a5a00;margin-left:4px;}
     .sr-actcol{text-align:right;white-space:nowrap;}
     .sr-eye{width:30px;height:30px;vertical-align:middle;margin-left:6px;border:1.5px solid var(--line-soft);background:#fff;border-radius:8px;cursor:pointer;color:var(--ink-3);display:inline-grid;place-items:center;}
     .sr-eye svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;}

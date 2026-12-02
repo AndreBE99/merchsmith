@@ -22,6 +22,7 @@ window.MSVIA=window.MSVIA||(function(){
   const asAddr=h=>h?{label:h.name,name:h.name,lines:(h.lines||[]).slice()}:null;
   function route(o,i,l,L){ L=L||{}; l=l||{}; const c=cfg();
     if(L.route) return {via:!!L.route.via,hub:hub(L.route.hub)||defHub(),set:true,addr:asAddr(hub(L.route.hub)||defHub())};
+    if(l.via!=null) return {via:!!l.via,hub:defHub(),set:true,addr:asAddr(defHub())}; // chosen in the basket (samples ordered on the customer's behalf)
     const via=l.kind==='sample'?!!c.samples:!!c.bulk; return {via,hub:defHub(),set:false,addr:asAddr(defHub())}; }
   // sub-stage while the item is with us (L.st stays 'prod')
   function sub(L,via){ if(!via||!L||L.st!=='prod') return null; const V=L.via||{}; return V.gin?'atus':V.inTrk?'tous':null; }

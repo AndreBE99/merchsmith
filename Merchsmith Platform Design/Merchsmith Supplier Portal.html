@@ -8,7 +8,7 @@
 <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:wght@400;500&family=Mulish:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="tokens.css">
 <link rel="stylesheet" href="components.css">
-<script src="theme.js?v=13"></script>
+<script src="theme.js?v=15"></script>
 <style>
 *{box-sizing:border-box;}
 body{margin:0;background:var(--paper,#F4F5F8);font-family:var(--sans);color:var(--ink);line-height:1.55;-webkit-font-smoothing:antialiased;}
@@ -176,16 +176,16 @@ body{margin:0;background:var(--paper,#F4F5F8);font-family:var(--sans);color:var(
 (function(){ const go=()=>document.querySelectorAll('.ms-footer').forEach(f=>f.remove());
   go(); new MutationObserver(go).observe(document.documentElement,{childList:true,subtree:true}); })();
 </script>
-<script src="sidebar.js?v=37"></script>
+<script src="sidebar.js?v=38"></script>
 <script src="chrome.js?v=7"></script>
 <script src="ms-mode.js?v=1"></script>
 <script src="store-feed.js?v=2"></script>
 <script src="catalogue-data.js?v=12"></script>
 <script src="sus-data.js?v=3"></script>
-<script src="sus-score.js?v=11"></script>
-<script src="split-delivery.js?v=11"></script>
+<script src="sus-score.js?v=21"></script>
+<script src="split-delivery.js?v=12"></script>
 <script src="po-lines.js?v=1"></script>
-<script src="two-supplier.js?v=10"></script>
+<script src="two-supplier.js?v=17"></script>
 <script src="supplier-portal.js?v=5"></script>
 <script src="platform-terms.js?v=1"></script>
 <script>(function(){ if(!window.MSPTERMS) return; const org=(window.MSID&&MSID.current&&MSID.current()==="supplier")?"BagWorks UK":null; const el=document.getElementById("ptSup"); if(org&&MSPTERMS.needs("supplier",org)) MSPTERMS.status(el,"supplier",org,()=>{ setTimeout(()=>{ el.innerHTML=""; },2500); }); })();</script>

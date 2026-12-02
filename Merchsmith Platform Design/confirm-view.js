@@ -50,7 +50,7 @@
     const am=window.MSAM&&MSAM.get?MSAM.get(O.CUST||'citrix'):null;
     const steps=appr?[['Sent for approval','Now',true],['Approved by Mojo Promotions','Usually within 1 working day'],['Checked by our Production Team','After approval'],['In production',''],['Delivered','']]
       :[['Order placed','Today, '+new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}),true],['Checked by our Production Team','Any problems, we’ll let you know · expected '+fD(p.ack)],['In production','Expected from '+fD(p.prod)],['Dispatched','Expected '+fD(p.disp)],['Delivered',(p.est?'Estimated ':'By ')+fD(p.last)]];
-    const payBlock=appr?`<p class="cf-p">No payment is taken until Mojo Promotions approves the order.</p>`
+    const payBlock=o.noCharge?`<div class="cf-kv"><span>Payment</span><b>No charge</b></div><p class="cf-p">Paid for by ${esc((o.onBehalf&&o.onBehalf.org)||'Mojo Promotions')}: ${esc(o.customerName||'the customer')} isn’t invoiced.</p>`:appr?`<p class="cf-p">No payment is taken until Mojo Promotions approves the order.</p>`
       :meth==='account'?`<div class="cf-kv"><span>Payment</span><b>On account</b></div><div class="cf-kv"><span>Terms</span><b>${esc(o.terms||o.payment.replace(/^On account ·\s*/,''))}</b></div>${dueDate(o,p)?`<div class="cf-kv"><span>Payment due</span><b>${fL(dueDate(o,p))}</b></div>`:''}<p class="cf-p">You’ll be invoiced ${/deliver/i.test(o.terms||o.payment)?'on delivery':'when the order is dispatched'}.</p>`
       :meth==='bacs'?`<div class="cf-warn"><b>Awaiting your bank transfer</b><span>Pay ${gbp(o.gross)} within 24 hours to keep your delivery dates.</span></div><div class="cf-bank">${[['Account name',BANK.name],['Sort code',BANK.sort],['Account no.',BANK.acc],['IBAN',BANK.iban],['Reference',o.ref]].map(([k,v])=>`<div class="cf-kv"><span>${k}</span><b>${esc(v)}</b></div>`).join('')}</div>`
       :`<div class="cf-kv"><span>Paid by card</span><b>${gbp(o.gross)}</b></div>${fee?`<div class="cf-kv"><span>Includes card fee</span><b>${gbp(fee)}</b></div>`:''}<div class="cf-kv"><span>Paid on</span><b>${fL(today())}</b></div><p class="cf-p">A card receipt has been emailed to you.</p>`;
@@ -58,7 +58,7 @@
     root.innerHTML=`<div class="wrap cf">
       <div class="bk-top"><span class="bk-sp"></span>${stepsBar(2)}</div>
       <section class="cf-hero${appr?' appr':''}"><div class="cf-tick">${I(appr?'clock':'check')}</div>
-        <div class="cf-ht"><h1>${appr?'Sent for approval':'Order placed'}</h1><p>${appr?'Your order is over your available credit, so Mojo Promotions will review it. We’ll email you as soon as it’s approved.':'Thank you. Your order has been sent to the supplier and we’ll keep you updated at every step.'}</p></div>
+        <div class="cf-ht"><h1>${appr?'Sent for approval':'Order placed'}</h1><p>${appr?'Your order is over your available credit, so Mojo Promotions will review it. We’ll email you as soon as it’s approved.':'Thank you. Your order has been sent to the supplier and we’ll keep you updated at every step.'}</p>${o.split&&o.split.length>1?`<p style="margin-top:8px"><b>${o.split.length} orders placed, one for each customer:</b> ${o.split.map(x=>`<a href="Merchsmith Orders.html#order=${esc(x.id)}">${esc(x.ref)}</a> ${esc(x.customerName)} (${x.noCharge?'no charge':gbp(x.gross)})`).join(' · ')}</p>`:''}</div>
         <div class="cf-refs"><div><span>Order</span><b>${esc(o.ref)}</b></div>${o.po?`<div><span>PO number</span><b>${esc(o.po)}</b></div>`:''}${o.reference?`<div><span>Your reference</span><b>${esc(o.reference)}</b></div>`:''}<div><span>Placed</span><b>${esc(o.placed)}</b></div></div></section>
 
       <div class="bk-layout"><div class="fn-main">
@@ -69,7 +69,7 @@
         <section class="fn-card"><div class="fn-hd"><h2>Delivery &amp; items</h2><span class="bk-sp"></span><span class="fn-tag">${(o.lines||[]).length} line${(o.lines||[]).length>1?'s':''} · ${groups.length} address${groups.length>1?'es':''}</span></div>
           ${splitN.length?`<p class="cf-splitn">${splitN.map(l=>`<b>${esc(l.name)}</b> is split across ${l.drops.length} addresses`).join(' · ')}. It’s one design and one production run; each address gets its own delivery and tracking.</p>`:''}
           ${groups.map((g,gi)=>{ const ds=g.pts.map(pt=>parseDay(pt.date)).filter(Boolean), dd=ds.length?new Date(Math.max(...ds)):null, crit=g.pts.some(pt=>pt.nofail);
-            return `<div class="fn-dg"><div class="fn-dgh"><span class="cf-dn">${gi+1}</span><div><b>${esc(labelOf(g.addr))}</b><span>${esc(addrLines(g.addr).join(', '))}</span></div><span class="cf-dd">${dd?'By '+fD(dd):'ASAP'}${crit?' <em class="cf-crit">Critical</em>':''}</span></div>
+            return `<div class="fn-dg"><div class="fn-dgh"><span class="cf-dn">${gi+1}</span><div><b>${esc(labelOf(g.addr))}</b><span>${esc(addrLines(g.addr).join(', '))}</span></div><span class="cf-dd">${dd?'By '+fD(dd):'ASAP'}${crit?' <em class="cf-crit">No-fail</em>':''}</span></div>
               <div class="cf-items">${g.pts.map(itemRow).join('')}</div></div>`; }).join('')}</section>
 
 
@@ -82,8 +82,9 @@
         ${fee?`<div class="bk-sr"><span>Card fee</span><span>${gbp(fee)}</span></div>`:''}
         <div class="bk-sr bk-tot"><span>Total</span><span>${gbp(o.gross)}</span></div>
         <div class="cf-blk"><h4>Payment</h4>${payBlock}</div>
-        <div class="cf-blk"><h4>Emails sent to</h4><div class="cf-mail">${I('mail')}<div><b>${esc(buyer.name)}</b><span>${esc(buyer.email)} · order confirmation</span></div></div>
-          ${inv&&inv.email&&inv.email!==buyer.email?`<div class="cf-mail">${I('mail')}<div><b>${esc(inv.name||'Invoice contact')}</b><span>${esc(inv.email)} · ${appr?'copied on approval':'invoice'}</span></div></div>`:''}</div>
+        <div class="cf-blk"><h4>Emails sent to</h4>${o.onBehalf?`<div class="cf-mail">${I('mail')}<div><b>${esc(o.onBehalf.by||'You')}</b><span>${esc(o.onBehalf.org||'Mojo Promotions')} · your copy</span></div></div>`:`<div class="cf-mail">${I('mail')}<div><b>${esc(buyer.name)}</b><span>${esc(buyer.email)} · order confirmation</span></div></div>`}
+          ${o.onBehalf?`<div class="cf-mail">${I('mail')}<div><b>${esc(o.customerName||'Customer')}${O.ADDR&&O.ADDR.name?' · '+esc(O.ADDR.name):''}</b><span>${o.notifyCustomer?(o.noCharge?'order confirmation (no prices shown)':'order confirmation'):'not sent: they’ll see it in their orders and on the project'}</span></div></div>`:''}
+          ${inv&&inv.email&&inv.email!==buyer.email&&!o.noCharge?`<div class="cf-mail">${I('mail')}<div><b>${esc(inv.name||'Invoice contact')}</b><span>${esc(inv.email)} · ${appr?'copied on approval':'invoice'}</span></div></div>`:''}</div>
         ${am?`<div class="cf-blk cf-am"><h4>Questions about this order?</h4><div class="cf-amr"><span class="cf-av">${window.MSPEOPLE&&MSPEOPLE.avHTML?MSPEOPLE.avHTML(am,38):(am.photo?`<img src="${esc(am.photo)}" alt="">`:esc((am.n||'').split(' ').map(w=>w[0]).join('').slice(0,2)))}</span><div><b>${esc(am.n)}</b><span>${esc(am.title||'Account Manager')} · Mojo Promotions</span></div></div>
           <div class="cf-amb"><button class="fn-ghost sm" data-cfmsg>${I('chat')}Message</button><button class="fn-ghost sm" data-cfmeet>${I('cal')}Book a call</button></div></div>`:''}
         <div class="cf-acts"><a class="bk-cta2" href="Merchsmith Orders.html#order=${esc(o.id)}">${appr?'View order':'Track this order'}</a>
@@ -98,7 +99,7 @@
   };
 
   function pdf(o,p,groups,labelOf,buyer,inv,meth,payBlock){ const w=window.open('','_blank'); if(!w) return;
-    const rows=portions(o).map(pt=>{ const l=pt.l; return `<tr><td><b>${esc(l.name)}</b>${pt.n>1?` <span class="m">· delivery ${pt.k+1} of ${pt.n}</span>`:''}<div class="m">${esc([l.kind==='sample'?'Sample':l.branding,pt.cols.map(c=>c.c+' '+c.qty).join(', ')].filter(Boolean).join(' · '))}</div></td><td>${esc(labelOf(pt.addr))}<div class="m">${esc(pt.date||'ASAP')}${pt.nofail?' · Critical':''}</div></td><td>${pt.qty.toLocaleString('en-GB')}</td><td>${gbp(l.unit||0)}</td><td>${gbp((l.unit||0)*pt.qty)}</td></tr>`; }).join('');
+    const rows=portions(o).map(pt=>{ const l=pt.l; return `<tr><td><b>${esc(l.name)}</b>${pt.n>1?` <span class="m">· delivery ${pt.k+1} of ${pt.n}</span>`:''}<div class="m">${esc([l.kind==='sample'?'Sample':l.branding,pt.cols.map(c=>c.c+' '+c.qty).join(', ')].filter(Boolean).join(' · '))}</div></td><td>${esc(labelOf(pt.addr))}<div class="m">${esc(pt.date||'ASAP')}${pt.nofail?' · No-fail':''}</div></td><td>${pt.qty.toLocaleString('en-GB')}</td><td>${gbp(l.unit||0)}</td><td>${gbp((l.unit||0)*pt.qty)}</td></tr>`; }).join('');
     const plain=payBlock.replace(/<div class="cf-kv"><span>([^<]*)<\/span><b>([^<]*)<\/b><\/div>/g,'<div class="kv"><span>$1</span><b>$2</b></div>').replace(/class="cf-(p|warn|bank)"/g,'class="$1"');
     w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Order confirmation ${esc(o.ref)}</title><style>
       @page{size:A4;margin:16mm} body{font:12.5px/1.5 "Mulish",Arial,sans-serif;color:#1e2033;margin:0}

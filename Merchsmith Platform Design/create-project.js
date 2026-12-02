@@ -273,7 +273,7 @@
     $('#rvDesc').textContent=$('#fDesc').value.trim()||'No description added.';
     $('#rvUse').textContent=$('#fUse').value.trim()||'—';
     $('#rvBudget').textContent=$('#fBudget').value?gbp(+$('#fBudget').value):'Not set';
-    $('#rvDate').textContent=S.mode==='asap'?'As soon as possible':fmtDate($('#fDate').value)+(S.mode==='nofail'?' · critical date':' · approx');
+    $('#rvDate').textContent=S.mode==='asap'?'As soon as possible':fmtDate($('#fDate').value)+(S.mode==='nofail'?' · no-fail date':' · approx');
     $('#rvCountry').textContent=COUNTRIES[S.country];
     $('#rvQty').textContent=(+$('#fQty').value||0).toLocaleString()+' / item';
     $('#rvPcol').innerHTML=S.pcol.size?`<span class="rev-chips">${[...S.pcol].map(c=>`<span class="rev-chip"><i style="background:${PCHEX[c]||'#bbb'}"></i>${esc(c)}</span>`).join('')}</span>`:'<span style="color:var(--muted)">Not set</span>';

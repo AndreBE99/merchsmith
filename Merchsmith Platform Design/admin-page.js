@@ -209,6 +209,7 @@
           <button class="iconbtn" data-viewsup="${s.id}"><svg class="icn"><use href="#a-eye"/></svg>View</button>
           <button class="iconbtn dmenu-btn" data-smenu="${s.id}" title="More actions" aria-label="More actions">\u2022\u2022\u2022</button>
         </div></td></tr>`; }).join('') : `<tr><td colspan="${SCOLS.length+1}" style="text-align:center;color:var(--muted);padding:34px">No suppliers match.</td></tr>`;
+    if(window.MSADMDS) MSADMDS.render();   // distributors' own suppliers, under the table
   }
   document.getElementById('supHead').onclick=e=>{ const th=e.target.closest('th[data-sort]'); if(!th) return; const k=th.dataset.sort; sSort=sSort.k===k?{k,dir:-sSort.dir}:{k,dir:1}; renderSup(); };
   document.getElementById('supMore').onchange=e=>{ const s=e.target.closest('[data-sf]'); if(!s) return; sF[s.dataset.sf]=s.value; renderSup(); };
@@ -364,8 +365,10 @@
       <div data-aopeople></div>
       ${window.MSADMP?MSADMP.orders('sup',s)+MSADMP.service('sup',s)+MSADMP.products(s):''}
       ${s.notes?`<div class="dwr-sec"><h4>Notes</h4><p class="supnote">${esc(s.notes)}</p></div>`:''}
+      ${window.MSADMDS?MSADMDS.layerSection(s):''}
+      ${window.MSCAL?`<details class="dwr-sec sd-fold"><summary><h4>Bank holidays &amp; closures</h4><span class="sd-chev" aria-hidden="true"></span></summary>${MSCAL.section('sup:'+s.name,{editable:true,note:'Lead times from this supplier skip these days. Distributors see them read-only; the supplier can keep them up to date in the Supplier Portal.'})}</details>`:''}
       ${(s.agreements&&s.agreements.length)?`<div class="dwr-sec"><h4>Agreements &amp; documents</h4><div class="supdocs">${s.agreements.map(a=>`<span class="supdoc"><svg class="icn" style="width:14px;height:14px"><use href="#a-box"/></svg>${esc(a.name||a)}</span>`).join('')}</div></div>`:''}
-      ${s.kind==='branding'?supCatalogueSection(s):`<details class="sd-group sd-fold"><summary><h3 class="sd-gh">Product Feed</h3><span class="sd-chev" aria-hidden="true"></span></summary>
+      ${s.kind==='branding'?(window.MSDECOR?MSDECOR.drawerSection(s):'')+supCatalogueSection(s):`<details class="sd-group sd-fold"><summary><h3 class="sd-gh">Product Feed</h3><span class="sd-chev" aria-hidden="true"></span></summary>
         <div class="sd-foldbody">
         ${supConnectionSection(s)}
         ${supImportSection(s)}

@@ -31,11 +31,11 @@ window.MSLEADS=window.MSLEADS||(function(){
   const fd=t=>t?new Date(t).toLocaleDateString('en-GB',{day:'numeric',month:'short'}):'';
   const fdt=t=>t?new Date(t).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'';
   const iso=t=>new Date(t).toISOString();
-  /* Needed by (Nov 2026): a date, or ASAP; a date can be marked Critical (can't move, like an event).
+  /* Needed by (Nov 2026): a date, or ASAP; a date can be marked No-fail (can't move, like an event).
      Stored as needBy (ISO or ''), needAsap, needCrit. Carried into Create project (Delivery date: No-fail / Approximate / ASAP). */
   const needHTML=(l,k)=>{ l=l||{}; const a=!!l.needAsap; return `<div class="lx-need"><input type="date" data-${k} value="${!a&&l.needBy?String(l.needBy).slice(0,10):''}"${a?' disabled':''} aria-label="Needed by date">
     <label class="lx-nchk"><input type="checkbox" data-${k}asap${a?' checked':''}>ASAP</label>
-    <label class="lx-nchk${a?' off':''}"><input type="checkbox" data-${k}crit${l.needCrit&&!a?' checked':''}${a?' disabled':''}>Critical date</label></div>`; };
+    <label class="lx-nchk${a?' off':''}"><input type="checkbox" data-${k}crit${l.needCrit&&!a?' checked':''}${a?' disabled':''}>No-fail date</label></div>`; };
   /* Calls (Nov 2026): Log a call links a call from Calls (calls.js), so the lead keeps its summary and the
      transcript stays one click away. Lead stores calls:[{callId,note,by,at,snap:{name,org,number,start,dur,dir,outcome,summary}}];
      the transcript is read live from Calls (it goes when Calls' retention deletes it). */
@@ -46,7 +46,7 @@ window.MSLEADS=window.MSLEADS||(function(){
   const callMatch=(e,l)=>{ const n=String((l.contact&&l.contact.n)||'').toLowerCase(), co=String(l.company||'').toLowerCase(), ph=String((l.contact&&l.contact.phone)||'').replace(/\s/g,'');
     return !!((n&&String(e.name||'').toLowerCase()===n)||(co&&String(e.org||'').toLowerCase()===co)||(ph&&String(e.number||'').replace(/\s/g,'')===ph)); };
   const callLbl=e=>(e.dir==='in'?'Incoming':'Outgoing')+' · '+(e.name||e.number||'Unknown')+(e.org?' ('+e.org+')':'')+' · '+fdt(e.start)+(e.dur?' · '+mmss(e.dur):'')+(e.outcome&&e.outcome!=='answered'?' · '+e.outcome:'');
-  const needTxt=l=>l.needAsap?'as soon as possible':l.needBy?fd(l.needBy)+(l.needCrit?' (a critical date)':''):'';
+  const needTxt=l=>l.needAsap?'as soon as possible':l.needBy?fd(l.needBy)+(l.needCrit?' (no-fail)':''):'';
   // the date / ASAP / critical trio stay consistent: ASAP clears the date and critical; a date clears ASAP
   function needWire(root,k,cb){ const d=root.querySelector('[data-'+k+']'), a=root.querySelector('[data-'+k+'asap]'), c=root.querySelector('[data-'+k+'crit]'); if(!d||!a||!c) return ()=>({});
     const val=()=>({needBy:a.checked||!d.value?'':iso(d.value),needAsap:a.checked,needCrit:!a.checked&&c.checked});

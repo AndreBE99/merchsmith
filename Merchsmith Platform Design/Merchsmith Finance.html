@@ -12,7 +12,7 @@
 <script>/* Finance page: the Billing & payments panel on its own page. #sub=cust|sup|bank|plan selects the tab. */
 window.MS_FINANCE_PAGE=true; (function(){ const m=location.hash.match(/sub=(\w+)/); const want='#tab=billing'+(m?'&sub='+m[1]:''); if(!/tab=billing/.test(location.hash)) history.replaceState(null,'',location.pathname+location.search+want); })();
 addEventListener('hashchange',()=>{ if(!/tab=billing/.test(location.hash)){ const m=location.hash.match(/sub=(\w+)/); history.replaceState(null,'',location.pathname+location.search+'#tab=billing'+(m?'&sub='+m[1]:'')); dispatchEvent(new HashChangeEvent('hashchange')); } });</script>
-<script src="theme.js?v=13"></script>
+<script src="theme.js?v=15"></script>
 <style>
 *{box-sizing:border-box;}
 body{margin:0;background:var(--paper);font-family:var(--sans);color:var(--ink);-webkit-font-smoothing:antialiased;}
@@ -431,7 +431,7 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;back
 <script src="admin-data.js?v=12"></script>
 <script src="store-domain.js?v=3"></script>
 <script src="bacs-deadline.js?v=2"></script>
-<script src="two-supplier.js"></script>
+<script src="two-supplier.js?v=4"></script>
 <script src="order-data.js"></script>
 <script src="demo-orders.js?v=2"></script>
 <script src="po-lines.js?v=1"></script>
@@ -457,7 +457,7 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;back
 <script src="ms-data.js"></script>
 <script src="catalogue-data.js"></script>
 <script src="sus-data.js?v=3"></script>
-<script src="sus-score.js?v=11"></script>
+<script src="sus-score.js?v=21"></script>
 <script src="product-notes.js?v=4"></script>
 <script src="dist-storerange.js?v=27"></script>
 <script src="ms-brands.js?v=2"></script>
@@ -473,7 +473,7 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;back
 <script src="people.js?v=21"></script>
 <script src="erasure.js?v=1"></script>
 <script src="org-profile.js?v=15"></script>
-<script src="sidebar.js?v=37"></script>
+<script src="sidebar.js?v=38"></script>
 <script src="site-content.js"></script>
 <script src="chrome.js?v=7"></script>
 <script>
@@ -1044,7 +1044,7 @@ if((location.hash.match(/tab=([a-z]+)/i)||[])[1]==='subscription') renderSubscri
   document.addEventListener('ms-slot-change',()=>setTimeout(mount,120),true);
   if(/orgprofile/.test(location.hash)){ const t=document.querySelector('.settab[data-panel="orgprofile"]'); if(t) setTimeout(()=>t.click(),0); } })();
 </script>
-<script src="via-us.js?v=2"></script>
+<script src="via-us.js?v=3"></script>
 <script>if(window.MSVIA) MSVIA.mountSettings(document.getElementById('viaMount'));</script>
 </body>
 </html>

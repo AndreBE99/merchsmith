@@ -59,13 +59,19 @@ window.MSLead = (function(){
     s.contacts.push(nc); save(); return nc;
   }
   const custLead = (supLeadDays, name)=> (supLeadDays|0) + lieuFor(name);
+  // customer order deadline: this many WORKING HOURS before the supplier's order-by (working day 09:00–17:00). Distributor-wide setting, default 4.
+  const custOrderGap = ()=> (data.custGapH==null ? 4 : data.custGapH);
+  function setCustOrderGap(h){ data.custGapH = Math.max(0, Math.min(16, Math.round(+h||0))); save(); }
+  const custDeadline = supDate => subWorkingHours(supDate, custOrderGap());
 
-  function addWorkingDays(date, n){ const d=new Date(date); let a=0; while(a<n){ d.setDate(d.getDate()+1); const w=d.getDay(); if(w!==0&&w!==6) a++; } return d; }
-  function subWorkingDays(date, n){ const d=new Date(date); let s=0; while(s<n){ d.setDate(d.getDate()-1); const w=d.getDay(); if(w!==0&&w!==6) s++; } return d; }
+  // working days skip weekends; with work-calendar.js loaded they also skip bank holidays and closures.
+  // owner (optional): 'dist' (default) · 'sup:<name>' · {region:'EW'} — see MSCAL
+  function addWorkingDays(date, n, owner){ if(window.MSCAL) return MSCAL.addWD(date, n, owner||'dist'); const d=new Date(date); let a=0; while(a<n){ d.setDate(d.getDate()+1); const w=d.getDay(); if(w!==0&&w!==6) a++; } return d; }
+  function subWorkingDays(date, n, owner){ if(window.MSCAL) return MSCAL.subWD(date, n, owner||'dist'); const d=new Date(date); let s=0; while(s<n){ d.setDate(d.getDate()-1); const w=d.getDay(); if(w!==0&&w!==6) s++; } return d; }
   // subtract working HOURS (working day = 09:00–17:00, 8 hrs). Used for the customer's 0.5-working-day-earlier deadline.
   function subWorkingHours(date, hours){
     const START=9, END=17; let d=new Date(date);
-    const wk=()=>{ while(d.getDay()===0||d.getDay()===6){ d.setDate(d.getDate()-1); d.setHours(END,0,0,0); } };
+    const wk=()=>{ while(window.MSCAL?!MSCAL.isWorking(d,'dist'):(d.getDay()===0||d.getDay()===6)){ d.setDate(d.getDate()-1); d.setHours(END,0,0,0); } };
     wk(); let h=d.getHours()+d.getMinutes()/60; if(h>END){ d.setHours(END,0,0,0); } else if(h<START){ d.setDate(d.getDate()-1); d.setHours(END,0,0,0); wk(); }
     let rem=hours;
     while(rem>1e-9){ h=d.getHours()+d.getMinutes()/60; const avail=h-START; if(rem<=avail+1e-9){ d=new Date(d.getTime()-rem*3600000); rem=0; } else { rem-=avail; d.setDate(d.getDate()-1); d.setHours(END,0,0,0); wk(); } }
@@ -94,5 +100,5 @@ window.MSLead = (function(){
   function custSampleLead(type){ const c=data.custSample||{}; const k=type==='branded'?'branded':'unbranded'; return c[k]!=null?c[k]:SMP_CUST[k]; }
   function setCustSampleLead(type,n){ data.custSample=data.custSample||{}; data.custSample[type==='branded'?'branded':'unbranded']=Math.max(0,n|0); save(); }
   return { NOW, globalLieu, supSampleLead, supSampleIsDefault, setSupSampleLead, custSampleLead, setCustSampleLead, SMP_SUP, SMP_CUST, setGlobalLieu, supplier, all, lieuFor, setSupplierLieu, contacts, addContact,
-           custLead, addWorkingDays, subWorkingDays, subWorkingHours, fmtDate, fmtDateTime, isoDate, save, reload:()=>{data=load();} };
+           custLead, custOrderGap, setCustOrderGap, custDeadline, addWorkingDays, subWorkingDays, subWorkingHours, fmtDate, fmtDateTime, isoDate, save, reload:()=>{data=load();} };
 })();

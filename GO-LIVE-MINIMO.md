@@ -35,7 +35,7 @@ Leyenda de prioridad: **P0** = bloquea la salida · **P1** = necesario la primer
 ## 4. Primera semana (P1)
 - [ ] Stripe en modo real (o acordar salir solo con BACS y cuenta a crédito).
 - [ ] Decidir el IVA de la comisión por pago con tarjeta (D-27); hoy usa un 20% fijo.
-- [ ] Logos de proveedores visibles y pendientes menores de `UPDATES-FIXES-TODO.md`.
+- [ ] Logos de proveedores visibles y pendientes menores de `UPDATES-FIXES-PLAN-2026-11-26.md`.
 - [ ] Guía corta de uso para el distribuidor + canal para reportar errores.
 
 ## 5. Diferido (acordar por escrito que queda fuera del go-live)

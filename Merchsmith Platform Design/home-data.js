@@ -42,7 +42,7 @@ window.HOME = {
     tasks:[
       {t:'Send proof v2 — Tech Travel Bag (Volt Studios)', tag:'Design', warn:true},
       {t:'Chase quote — Prodir Pen (Lumen Supplies)', tag:'Price'},
-      {t:'Confirm critical date — Eco Cable (Northwind)', tag:'Delivery', warn:true},
+      {t:'Confirm express date — Eco Cable (Northwind)', tag:'Delivery', warn:true},
       {t:'Stock check expiring — Recycled Tote', tag:'Stock'}
     ],
     customers:[
@@ -79,7 +79,7 @@ window.HOME = {
     ],
     deliveries:[
       {n:'Recycled Cotton Tote',d:'Fri 10 Oct',note:'On track'},
-      {n:'Eco Wheat-Straw Cable',d:'Mon 20 Oct',note:'Critical — confirmed'},
+      {n:'Eco Wheat-Straw Cable',d:'Mon 20 Oct',note:'No-fail — confirmed'},
       {n:'Seed Pencil Set',d:'Wed 29 Oct',note:'In production'}
     ],
     reorder:['Recycled Cotton Tote','Hoton A5 Notebook','Prodir Pen']

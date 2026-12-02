@@ -67,7 +67,7 @@
   function supCard(s){
     return `<div class="ocard" data-kind="sup" data-id="${s.id}">
       <div class="ocard-top"><div class="ologo brandmark">${orgMark(s.name,s.initials)}</div>
-        <div style="flex:1"><h3>${esc(s.name)}</h3><div class="otype">Supplier · ${supKind(s.kind)}</div></div>${chip(s.status)}</div>
+        <div style="flex:1"><h3>${esc(s.name)}</h3><div class="otype">Supplier · ${supKind(s.kind)}${window.MSSUPOWN?MSSUPOWN.badge(s,'sm'):''}</div></div>${chip(s.status)}</div>
       <div class="obody">
         <div class="orow"><span class="k">Product feed</span><span class="v">${s.products?s.products.toLocaleString()+' declared':'Manual'}</span></div>
         <div class="orow"><span class="k">Contacts</span><span class="v">${s.contacts.length}</span></div>
@@ -244,6 +244,43 @@
     const imp=(MSCAT.importLog?MSCAT.importLog():[]).filter(e=>(e.supplier||e.name)===s.name)[0]||null;
     return {total:mine.length,inRange,rec,log,imp};
   }
+  /* ---------- supplier contacts: Merchsmith contacts (read-only) and the distributor's own ----------
+     On a Merchsmith supplier, the contacts Merchsmith adds are read-only to the distributor; the distributor
+     adds its own (owner: 'mojo'), seen only by its team. On the distributor's own supplier every contact is theirs.
+     One contact can be starred as the team's preferred contact (MSSUPOWN.account). */
+  { const st=document.createElement('style'); st.textContent=`
+      .sc-grp{margin-top:10px;} .sc-grp:first-of-type{margin-top:0;}
+      .sc-hd{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin:6px 0;} .sc-hd b{font-size:13px;} .sc-hd span{font-size:12px;color:var(--ink-3);}
+      .sc-row{position:relative;} .sc-row .urow{padding-right:44px;}
+      .sc-star{position:absolute;right:8px;top:50%;transform:translateY(-50%);width:30px;height:30px;border:0;background:none;font-size:18px;line-height:1;color:var(--ink-3);cursor:pointer;border-radius:8px;}
+      .sc-star:hover{background:var(--paper-2,#f2f1ed);color:#b7791f;} .sc-star.on{color:#d69e2e;}
+      .sc-row.pref .urow{background:#fffaeb;}
+      .sw-ban{display:flex;gap:12px;flex-wrap:wrap;align-items:center;background:#e6f6ee;border:1px solid #a6dcc0;border-radius:12px;padding:12px 14px;margin-bottom:14px;}
+      .sw-ban>div:first-child{flex:1;min-width:240px;} .sw-ban b{display:block;font-size:13.5px;margin-bottom:3px;} .sw-ban span{font-size:12.5px;color:var(--ink-2);line-height:1.5;}
+      .sw-acts{display:flex;gap:8px;}
+      .sd-keptby{font-size:11.5px;font-weight:700;color:var(--ink-3);margin-right:6px;}
+      .sd-yours{font-size:10.5px;font-weight:800;background:#fdeaf4;color:#9d0f5f;border-radius:5px;padding:1px 6px;margin-left:4px;}
+      .sd-std{font-size:11.5px;color:var(--ink-3);margin-left:6px;}`; document.head.appendChild(st); }
+  const DISTK=()=>window.MSSUPOWN?MSSUPOWN.DIST:'mojo';
+  const isMsContact=(s,u)=>!!(window.MSSUPOWN&&!MSSUPOWN.isOwn(s)&&u.owner!==DISTK());
+  const ukeyOf=u=>String(u.email||u.n||'').trim().toLowerCase();
+  function prefContact(s){ const A=window.MSSUPOWN&&MSSUPOWN.account?MSSUPOWN.account(s.id):{}; return A.preferred?(s.contacts||[]).find(u=>ukeyOf(u)===A.preferred)||null:null; }
+  function contactsSec(s,live){ const OWNN=window.MSSUPOWN?MSSUPOWN.short():'Your', A=window.MSSUPOWN&&MSSUPOWN.account?MSSUPOWN.account(s.id):{};
+    const row=u=>{ const k=ukeyOf(u), on=A.preferred===k;
+      return `<div class="sc-row${on?' pref':''}">${urow(u)}<button class="sc-star${on?' on':''}" data-supprefer="${esc(s.id)}" data-ukey="${esc(k)}" title="${on?'Preferred contact: click to clear':'Make this your team’s preferred contact'}" aria-label="${on?'Clear preferred contact':'Make '+esc(u.n)+' the preferred contact'}" aria-pressed="${on}">${on?'★':'☆'}</button></div>`; };
+    const ms=(s.contacts||[]).filter(u=>isMsContact(s,u)), own=(s.contacts||[]).filter(u=>!isMsContact(s,u));
+    const msBlock=window.MSSUPOWN&&!MSSUPOWN.isOwn(s)?`<div class="sc-grp"><div class="sc-hd"><b>Merchsmith contacts · ${ms.length}</b><span>Added by Merchsmith and kept up to date for every distributor</span></div>
+        <div class="teamblock">${ms.length?ms.map(row).join(''):'<p class="sd-none">None yet.</p>'}</div></div>`:'';
+    return `<details class="dwr-sec sd-fold" open><summary><h4>People · ${live} active</h4><span class="sd-sumr"><button class="editbtn" data-supinvite="${s.id}">＋ Add ${esc(OWNN)} contact</button><span class="sd-chev"></span></span></summary>
+      ${msBlock}
+      <div class="sc-grp"><div class="sc-hd"><b>${esc(OWNN)}’s contacts · ${own.length}</b><span>Added by your team. Only your team sees them.</span></div>
+        <div class="teamblock">${own.length?own.map(row).join(''):'<p class="sd-none">None yet. Add the people your team deals with.</p>'}</div></div>
+    </details>`; }
+  // Merchsmith has onboarded this supplier: offer to switch over (supplier-owner.js)
+  function switchBanner(s){ const M=window.MSSUPOWN; if(!M||!M.isOwn(s)) return ''; const m=M.matchFor(s); if(!m) return '';
+    const OWNN=M.short(), d=new Date(m.at), when=isNaN(d)?'':d.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
+    return `<div class="sw-ban"><div><b>${esc(m.name)} is now a Merchsmith supplier</b><span>Merchsmith added them${when?' on '+when:''}. Switch over to get their details and Merchsmith’s contacts kept up to date for you${m.kind!=='branding'?', and their product feed when it’s connected':''}. Your contacts move across as ${esc(OWNN)}’s contacts, your account details come with you, and products you added by hand stay yours.</span></div>
+      <div class="sw-acts"><button class="btn sm" data-supswitch="${esc(s.id)}">Switch over</button>${M.later(s.id)?'':`<button class="btn ghost sm" data-supnotnow="${esc(s.id)}">Not now</button>`}</div></div>`; }
   function supDrawer(s){
     if(P&&P.hydrateOrg) P.hydrateOrg(s.id,s);
     _curSupId=s.id;
@@ -256,10 +293,10 @@
     return `<div class="sd-head">
         <div class="ologo brandmark sd-logo">${s.logo?`<img src="${esc(s.logo)}" alt="">`:orgMark(s.name,s.initials)}</div>
         <div class="sd-ht"><h2>${esc(s.name)}</h2>
-          <div class="sd-meta"><span class="sd-pill ${s.status==='active'?'ok':''}">${s.status==='active'?'Active':'Pending invite'}</span><span>${supKind(s.kind)} supplier</span>${s.region?`<span>${esc(s.region)}</span>`:''}</div></div>
+          <div class="sd-meta"><span class="sd-pill ${s.status==='active'?'ok':''}">${s.status==='active'?'Active':'Pending invite'}</span><span>${supKind(s.kind)} supplier</span>${window.MSSUPOWN?MSSUPOWN.badge(s):''}${s.region?`<span>${esc(s.region)}</span>`:''}</div></div>
         <button class="dwr-x" data-x>×</button></div>
     <div class="dwr-body">
-      ${flagBanner(s)}
+      ${flagBanner(s)}${switchBanner(s)}
       <div class="sd-stats">
         <a class="sd-stl" href="Merchsmith Store.html?supplier=${encodeURIComponent(s.name)}"><b>${R?R.total.toLocaleString():(s.products||0).toLocaleString()}</b><span>In the catalogue ›</span></a>
         <a class="sd-stl" href="Merchsmith Distributor Settings.html#tab=storerange&supplier=${encodeURIComponent(s.name)}"><b>${R?R.inRange.length.toLocaleString():'—'}</b><span>In your range ›</span></a>
@@ -268,7 +305,7 @@
       </div>
       ${window.MSORGSTATS?MSORGSTATS.supHTML(s):''}
 
-      <details class="dwr-sec sd-fold" open><summary><h4>Details</h4><span class="sd-sumr"><button class="editbtn" data-supedit="${s.id}">Edit organisation</button><span class="sd-chev"></span></span></summary>
+      <details class="dwr-sec sd-fold" open><summary><h4>Details</h4><span class="sd-sumr">${!window.MSSUPOWN||MSSUPOWN.isOwn(s)?`<button class="editbtn" data-supedit="${s.id}">Edit organisation</button>`:'<span class="sd-keptby" title="Merchsmith adds this supplier and keeps its details up to date">Kept up to date by Merchsmith</span>'}<span class="sd-chev"></span></span></summary>
         <div class="kv">
           ${kv('Legal name',s.legalName)}${kv('Company number',s.companyNo)}${kv('VAT number',s.vat)}
           ${kv('Domain',s.domain&&s.domain!=='—'?s.domain:'')}${kv('Website',s.website)}${kv('Phone',s.phone)}
@@ -287,7 +324,12 @@
           <span class="k">Status</span><span class="v">${approved?'<span class="sd-ok">Approved supplier</span>':'<span class="sd-no">Not approved — products hidden from your store</span>'}</span>
           <span class="k">Working together since</span><span class="v">${esc(String(s.since||'—'))}</span>
           <span class="k">Product feed</span><span class="v">${s.products?'API feed · '+s.products.toLocaleString()+' products declared':'Manual — decoration only'}${R?' · '+R.total.toLocaleString()+' imported so far':''}${R&&R.imp&&R.imp.at?' · last import '+fmtD(R.imp.at):''}</span>
-          <span class="k">Payment terms</span><span class="v">${esc(s.paymentTerms||'—')}</span>
+          ${(function(){ const A=window.MSSUPOWN&&MSSUPOWN.account?MSSUPOWN.account(s.id):{}, own=window.MSSUPOWN&&MSSUPOWN.isOwn(s), pref=prefContact(s);
+            return `<span class="k">Your account number</span><span class="v">${A.accountNo?esc(A.accountNo):'<i class="sd-unset">Not set</i>'}</span>
+              <span class="k">Payment terms</span><span class="v">${A.terms?esc(A.terms)+(own?'':' <small class="sd-yours">yours</small>'):esc(s.paymentTerms||'—')}${!own&&A.terms&&s.paymentTerms&&s.paymentTerms!=='—'?` <small class="sd-std">Merchsmith: ${esc(s.paymentTerms)}</small>`:''}</span>
+              <span class="k">Preferred contact</span><span class="v">${pref?esc(pref.n)+(pref.email?' · '+esc(pref.email):''):'<i class="sd-unset">Not chosen: star a contact below</i>'}</span>
+              ${A.notes?`<span class="k">Your notes</span><span class="v">${esc(A.notes)}</span>`:''}
+              <span class="k"></span><span class="v"><button class="useoverride" data-supacct="${s.id}">Edit your account details</button></span>`; })()}
           <span class="k">Days in lieu</span><span class="v"><span class="lieuctl-row">
             <span class="mini-step" data-suplieu="${s.id}"><button data-d="-1">−</button><span class="v">${supLieuEff(s)}</span><button data-d="1">+</button></span>
             <span class="lieuwd">working days</span>${s.lieu==null?'<span class="lieudef">Default</span>':`<button class="useoverride" data-suplieudef="${s.id}">Use default</button>`}</span></span>
@@ -295,10 +337,10 @@
             return `<span class="k">${lb}${def?' <small style="font-weight:600;color:var(--muted)">(default)</small>':''}</span><span class="v"><span class="lieuctl-row"><span class="mini-step smp-step" data-supsmp="${s.id}" data-smpt="${t}"><button data-d="-1">−</button><span class="v">${v}</span><button data-d="1">+</button></span><span class="lieuwd">working day${v===1?'':'s'}</span>${def?'<span class="lieudef">Default</span>':`<button class="useoverride" data-supsmpdef="${s.id}" data-smpt="${t}">Use default</button>`}</span></span>`; }).join('')}
         </div>
       </details>
+      ${window.MSCAL?(own=>`<details class="dwr-sec sd-fold"><summary><h4>Bank holidays &amp; closures</h4><span class="sd-chev"></span></summary>${MSCAL.section('sup:'+s.name,{editable:own,note:own?'Your supplier: keep their bank holidays and closures up to date. Lead times from this supplier skip these days.':'Kept up to date by Merchsmith. Lead times from this supplier skip these days.'})}</details>`)(!!(window.MSSUPOWN&&MSSUPOWN.isOwn(s))):''}
+      ${window.MSDECOR&&window.MSSUPOWN&&MSSUPOWN.isOwn(s)&&s.kind!=='product'?MSDECOR.drawerSection(s):''}
 
-      <details class="dwr-sec sd-fold" open><summary><h4>People · ${live} active</h4><span class="sd-sumr"><button class="editbtn" data-supinvite="${s.id}">＋ Invite</button><span class="sd-chev"></span></span></summary>
-        <div class="teamblock">${s.contacts.length?s.contacts.map(urow).join(''):'<p class="sd-none">No one here yet.</p>'}</div>
-      </details>
+      ${contactsSec(s,live)}
 
       ${R?`<details class="dwr-sec sd-fold"><summary><h4>In your range · ${R.inRange.length.toLocaleString()}</h4><span class="sd-chev"></span></summary>
         ${R.inRange.length?`<div class="sd-prods">${R.inRange.slice(0,8).map(p=>`<a class="sd-prod" href="Merchsmith Store.html#product=${encodeURIComponent(p.id)}">
@@ -319,11 +361,25 @@
   document.addEventListener('click',e=>{
     const ed=e.target.closest('[data-supedit]'); if(ed){ e.preventDefault(); e.stopPropagation();
       const s=D.suppliers.find(x=>x.id===ed.dataset.supedit); if(!s||!P) return;
-      P.editOrg(s.id,s,()=>{ openDrawer(supDrawer(s)); refreshSupCards(); window.dispatchEvent(new CustomEvent('ms-org-updated',{detail:{key:s.id}})); },
-        [{k:'region',label:'Region'},{k:'paymentTerms',label:'Payment terms'}],{companyNo:true,specialisms:true,kinds:SUPKINDS}); return; }
+      if(window.MSSUPOWN&&!MSSUPOWN.isOwn(s)){ toast('Merchsmith keeps '+s.name+'’s details up to date'); return; }
+      P.editOrg(s.id,s,()=>{ syncOwn(s); openDrawer(supDrawer(s)); refreshSupCards(); window.dispatchEvent(new CustomEvent('ms-org-updated',{detail:{key:s.id}})); },
+        [{k:'region',label:'Region'},{k:'paymentTerms',label:'Payment terms'}],{companyNo:true,specialisms:true,kinds:SUPKINDS,orgType:'supplier'}); return; }
     const inv=e.target.closest('[data-supinvite]'); if(inv){ e.preventDefault(); e.stopPropagation();
       const s=D.suppliers.find(x=>x.id===inv.dataset.supinvite); if(!s) return; _curSupId=s.id;
-      addUserForm({scope:'supplier',title:'Invite to '+s.name,onAdd:u=>{ s.contacts.push(u); openDrawer(supDrawer(s)); refreshSupCards(); }}); }
+      addUserForm({scope:'supplier',title:'Add a contact at '+s.name,onAdd:u=>{ s.contacts.push(u); indexUsers&&indexUsers(); openDrawer(supDrawer(s)); refreshSupCards(); toast(u.n+' added to '+(window.MSSUPOWN?MSSUPOWN.short():'your')+'’s contacts'); }}); }
+    const sw=e.target.closest('[data-supswitch]'); if(sw&&window.MSSUPOWN){ e.preventDefault(); e.stopPropagation();
+      const own=D.suppliers.find(x=>x.id===sw.dataset.supswitch); if(!own) return; const m=MSSUPOWN.matchFor(own);
+      if(!m||!confirm('Switch '+own.name+' over to the Merchsmith supplier?\n\nYour contacts become '+MSSUPOWN.short()+'’s contacts on it, your account details move across and your hand-added products stay yours. Your own supplier record is retired.')) return;
+      MSSUPOWN.switchOver(own.id); const ms=D.suppliers.find(x=>x.id===m.id||x.name===m.name);
+      if(ms&&P&&P.hydrateContacts){ P.hydrateContacts(ms.id,ms.contacts=ms.contacts||[]); }
+      indexUsers&&indexUsers(); refreshSupCards(); if(window.MSORGTABLE&&MSORGTABLE.redraw) try{ MSORGTABLE.redraw(); }catch(e){}
+      if(ms){ _curSupId=ms.id; openDrawer(supDrawer(ms)); } toast('Switched to Merchsmith’s '+m.name); return; }
+    const nn=e.target.closest('[data-supnotnow]'); if(nn&&window.MSSUPOWN){ e.preventDefault(); e.stopPropagation(); MSSUPOWN.notNow(nn.dataset.supnotnow);
+      const s=D.suppliers.find(x=>x.id===nn.dataset.supnotnow); if(s) openDrawer(supDrawer(s)); toast('We’ll keep showing it here until you switch'); return; }
+    const pf=e.target.closest('[data-supprefer]'); if(pf&&window.MSSUPOWN){ e.preventDefault(); e.stopPropagation();
+      const s=D.suppliers.find(x=>x.id===pf.dataset.supprefer); if(!s) return; const A=MSSUPOWN.account(s.id), k=pf.dataset.ukey;
+      MSSUPOWN.setAccount(s.id,{preferred:A.preferred===k?'':k}); openDrawer(supDrawer(s)); toast(A.preferred===k?'Preferred contact cleared':'Preferred contact set'); return; }
+    const ac=e.target.closest('[data-supacct]'); if(ac&&window.MSSUPOWN){ e.preventDefault(); e.stopPropagation(); const s=D.suppliers.find(x=>x.id===ac.dataset.supacct); if(s) editAccount(s); return; }
   },true);
 
   document.addEventListener('click', e=>{
@@ -398,7 +454,8 @@
     const team = opts.scope==='customer'?opts.title.replace('Add user to ','').trim():(opts.scope==='supplier'?'Contacts':'Internal team');
     const peers = opts.scope==='team'?D.team:opts.scope==='customer'?(cust?cust.teams.flatMap(t=>t.users):[]):(sup?sup.contacts:[]);
     P.userForm({ title:opts.title, kind:opts.scope==='customer'?'cust':opts.scope==='supplier'?'sup':'team', orgType, peers,
-      onSave:f=>{ const u=P.addUser(orgKey,team,Object.assign({title:f.title||f.role},f)); opts.onAdd(u); } });
+      onSave:f=>{ const extra=opts.scope==='supplier'?{owner:DISTK(),status:'active',last:'—'}:{};
+        const u=P.addUser(orgKey,team,Object.assign({title:f.title||f.role},f,extra)); opts.onAdd(u); } });
   }
 
   // header + toolbar "add" buttons
@@ -574,7 +631,7 @@
   }
   const orgKeyOf = rec => rec.ctx.kind==='team'?'mojo':(rec.ctx.org&&rec.ctx.org.id);
   const orgTypeOf = rec => rec.ctx.kind==='team'?'distributor':rec.ctx.kind==='cust'?'customer':'supplier';
-  const canEditRec = rec => !P || P.canEdit(rec.ctx.kind, rec.u);
+  const canEditRec = rec => !P || (!(rec.ctx.kind==='sup'&&rec.ctx.org&&isMsContact(rec.ctx.org,rec.u)) && P.canEdit(rec.ctx.kind, rec.u));
   function peersOf(rec){ const k=rec.ctx.kind; return k==='team'?D.team:k==='cust'?rec.ctx.org.teams.flatMap(t=>t.users):rec.ctx.org.contacts; }
   function lastAdminOk(rec){ if(rec.u.role!=='Admin') return true;
     const n=peersOf(rec).filter(x=>x.role==='Admin'&&x.status!=='deactivated').length;
@@ -776,6 +833,13 @@
   function nameScore(q,name){ const a=normName(q),b=normName(name); if(!a.length||!b.length) return 0; const setB=new Set(b); let hit=0; a.forEach(w=>{ if(setB.has(w)) hit++; }); const inter=a.filter(w=>setB.has(w)).length; return Math.round(100*inter/Math.max(a.length,b.length)); }
   function domainHit(q,dom){ q=(q||'').toLowerCase().trim(); if(!dom) return false; if(q.includes('@')) q=q.split('@')[1]; return q.length>3 && (q===dom || dom.includes(q) || q.includes(dom)); }
   function matchSuppliers(q){ if(!q || q.trim().length<2) return []; return DISCOVER.map(s=>({s, score:nameScore(q,s.name), dom:domainHit(q,s.domain)})).filter(r=>r.score>=80||r.dom).sort((a,b)=>b.score-a.score); }
+  // everything a new supplier could duplicate: Merchsmith suppliers (connected or not) and the distributor's own
+  function matchAll(name,dom){ const OWN=window.MSSUPOWN, out=[], seen={};
+    const test=(s,where)=>{ const sc=Math.max(name?nameScore(name,s.name):0,0), dh=(dom&&domainHit(dom,s.domain))||(name&&domainHit(name,s.domain));
+      if((sc>=80||dh)&&!seen[s.name]){ seen[s.name]=1; out.push({s,score:sc,dom:!!dh,where}); } };
+    DISCOVER.forEach(s=>test(s,'ms-new'));
+    D.suppliers.forEach(s=>test(s,OWN&&OWN.isOwn(s)?'own':'ms-on'));
+    return out.sort((a,b)=>(b.dom-a.dom)||(b.score-a.score)); }
 
   // deep link from Product range → "Connect a supplier"
   (function(){ if(/[#&?]connect=1/.test(location.hash+location.search))
@@ -803,25 +867,28 @@
         +miss.map(s=>`<div class="cn-row"><span class="cn-logo" style="background:var(--muted)">${av(s.name)}</span><div class="cn-info"><b>${s.name}</b><span>No Merchsmith match</span></div><button class="btn sm ghost" data-missself="${s.name}">Add myself</button><button class="btn sm" data-missonboard="${s.name}">Onboard</button></div>`).join('');
       res.querySelectorAll('[data-conn]').forEach(b=>b.onclick=()=>{ const s=DISCOVER.find(x=>x.id===b.dataset.conn); m.shut(); addPendingSupplier(s,'requested'); toast('Connection request sent to '+s.name); });
       const bulk=res.querySelector('#cnBulk'); if(bulk) bulk.onclick=()=>{ const n=foundRows.length; foundRows.forEach(s=>addPendingSupplier(s,'requested')); m.shut(); toast(n+' connection requests sent — awaiting supplier confirmation'); };
-      res.querySelectorAll('[data-missself]').forEach(b=>b.onclick=()=>{ m.shut(); addManualSupplier(b.dataset.missself); });
+      res.querySelectorAll('[data-missself]').forEach(b=>b.onclick=()=>{ m.shut(); openAddOwn(b.dataset.missself); });
       res.querySelectorAll('[data-missonboard]').forEach(b=>b.onclick=()=>{ m.shut(); toast('Onboarding request sent to Merchsmith for "'+b.dataset.missonboard+'"'); });
     }
     function draw(){
       const v=q.value.trim();
       if(v.length<2){ res.innerHTML='<div class="cn-hint">Start typing a supplier name or email domain…</div>'; return; }
-      const found=matchSuppliers(v);
+      const found=matchAll(v,v), OWNN=window.MSSUPOWN?MSSUPOWN.short():'your';
+      const why=r=>[r.dom?'website '+r.s.domain+' ✓':'',r.score>=80?r.score+'% name match':''].filter(Boolean).join(' · ');
       if(found.length){
-        res.innerHTML='<div class="cn-lbl ok">Found on Merchsmith</div>'+found.map(r=>`<div class="cn-row"><span class="cn-logo ${r.s.kind}">${av(r.s.name)}</span><div class="cn-info"><b>${r.s.name}</b><span>${r.dom?'domain '+r.s.domain+' ✓':''}${r.dom&&r.score>=80?' · ':''}${r.score>=80?r.score+'% name':''} · ${r.s.products?r.s.products+' products':'decoration only'}</span></div><button class="btn sm" data-conn="${r.s.id}">Request connection</button></div>`).join('');
+        res.innerHTML='<div class="cn-lbl ok">Already on Merchsmith or in your suppliers</div>'+found.map(r=>`<div class="cn-row"><span class="cn-logo ${r.s.kind}">${av(r.s.name)}</span><div class="cn-info"><b>${esc(r.s.name)}</b><span>${why(r)} · ${r.where==='own'?'a '+esc(OWNN)+' supplier you added':r.where==='ms-on'?'Merchsmith supplier · already connected':(r.s.products?r.s.products+' products':'decoration only')}</span></div>${r.where==='ms-new'?`<button class="btn sm" data-conn="${r.s.id}">Connect instead</button>`:`<button class="btn sm ghost" data-openorg="${esc(r.s.id)}">Open</button>`}</div>`).join('')
+          +`<div class="cn-diff"><span>None of these?</span><button class="cn-difflink" data-addself>It’s a different company, add it as a ${esc(OWNN)} supplier</button></div>`;
       } else {
         res.innerHTML=`<div class="cn-lbl no">Not on Merchsmith</div>
           <div class="cn-notfound"><p>No supplier matches "<b>${v.replace(/</g,'&lt;')}</b>". Bring them on board:</p>
           <div class="cn-paths">
-            <div class="cn-path"><b>Add it yourself</b><span>Manual product uploads only — no live feed.</span><button class="btn ghost sm" data-addself>Add supplier myself</button></div>
-            <div class="cn-path b"><b>Request Merchsmith onboards them</b><span>Formal setup with API feed &amp; their own account.</span><button class="btn sm" data-reqonboard>Request onboarding</button></div>
+            <div class="cn-path"><b>Add as a ${esc(OWNN)} supplier</b><span>Only your team sees them. Add their products and branding prices yourselves; no live feed.</span><button class="btn sm" data-addself>Add supplier</button></div>
+            <div class="cn-path b"><b>Ask Merchsmith to onboard them</b><span>Merchsmith sets them up with a feed for every distributor.</span><button class="btn ghost sm" data-reqonboard>Request onboarding</button></div>
           </div></div>`;
       }
+      res.querySelectorAll('[data-openorg]').forEach(b=>b.onclick=()=>{ const s=D.suppliers.find(x=>x.id===b.dataset.openorg); m.shut(); if(s) openDrawer(supDrawer(s)); });
       res.querySelectorAll('[data-conn]').forEach(b=>b.onclick=()=>{ const s=DISCOVER.find(x=>x.id===b.dataset.conn); m.shut(); addPendingSupplier(s,'requested'); toast('Connection request sent to '+s.name+' — awaiting their confirmation'); });
-      res.querySelector('[data-addself]') && (res.querySelector('[data-addself]').onclick=()=>{ m.shut(); addManualSupplier(v); });
+      res.querySelector('[data-addself]') && (res.querySelector('[data-addself]').onclick=()=>{ m.shut(); openAddOwn(v); });
       res.querySelector('[data-reqonboard]') && (res.querySelector('[data-reqonboard]').onclick=()=>{ m.shut(); toast('Onboarding request sent to Merchsmith for "'+v+'" — we\u2019ll invite & verify them'); });
     }
     q.oninput=draw; draw(); setTimeout(()=>q.focus(),60);
@@ -831,9 +898,72 @@
     refreshSupCards(); document.querySelector('.tab[data-tab="suppliers"] .ct').textContent=D.suppliers.length;
     const i=DISCOVER.findIndex(x=>x.id===s.id); if(i>=0) DISCOVER.splice(i,1);
   }
+  /* ---------- add a supplier of your own (supplier-owner.js) ----------
+     Name, website, type, region, terms, first contact. While typing, a Merchsmith match shows
+     "Connect instead" first; they can still add their own. Branding-only / product + branding suppliers
+     go straight on to their branding prices (decorator-prices.js), which the distributor keeps for them. */
+  function editAccount(s){ const A=MSSUPOWN.account(s.id), own=MSSUPOWN.isOwn(s);
+    const m=modal(`<button class="fm-x" data-fx>&times;</button>
+      <h3 class="fm-h">Your account with ${esc(s.name)}</h3>
+      <p class="fm-sub">${own?'Your account details for this supplier.':'Your own details with this Merchsmith supplier. Only your team sees them; Merchsmith’s details stay as they are.'}</p>
+      <label class="fm-f"><span>Your account number</span><input id="acNo" value="${esc(A.accountNo||'')}" placeholder="e.g. MOJ-0042"></label>
+      <label class="fm-f"><span>Your payment terms</span><input id="acTerms" value="${esc(A.terms||'')}" placeholder="${esc(own?'e.g. 30 days from invoice':(s.paymentTerms&&s.paymentTerms!=='—'?'Merchsmith: '+s.paymentTerms:'e.g. 30 days from invoice'))}"></label>
+      <label class="fm-f"><span>Notes for your team</span><textarea id="acNotes" rows="3" placeholder="e.g. Ask for Priya for rush jobs; minimum order £150">${esc(A.notes||'')}</textarea></label>
+      <div class="ao-acts"><button class="btn ghost" data-fx>Cancel</button><button class="btn" id="acSave">Save</button></div>`);
+    m.wrap.querySelector('#acSave').onclick=()=>{ MSSUPOWN.setAccount(s.id,{accountNo:m.wrap.querySelector('#acNo').value.trim(),terms:m.wrap.querySelector('#acTerms').value.trim(),notes:m.wrap.querySelector('#acNotes').value.trim()});
+      m.shut(); openDrawer(supDrawer(s)); toast('Account details saved'); }; }
+  function syncOwn(s){ if(!window.MSSUPOWN||!MSSUPOWN.isOwn(s)) return;
+    const keep=['name','initials','domain','kind','logo','legalName','companyNo','vat','website','phone','email','about','region','paymentTerms','specialisms','contactName','contactEmail','addresses','address'];
+    const patch={}; keep.forEach(k=>{ if(s[k]!==undefined) patch[k]=s[k]; }); MSSUPOWN.update(s.id,patch); }
+  function openAddOwn(name){
+    if(!document.getElementById('aoCss')){ const st=document.createElement('style'); st.id='aoCss'; st.textContent=`
+      .ao-g2{display:grid;grid-template-columns:1fr 1fr;gap:10px;} .ao-g2 input{width:100%;box-sizing:border-box;}
+      .ao-match{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;background:#fffaeb;border:1px solid #f5d48a;border-radius:12px;padding:11px 13px;margin-bottom:12px;}
+      .ao-match b{flex:1 1 100%;font-size:13.5px;} .ao-match span{flex:1 1 100%;font-size:12.5px;color:var(--ink-2);} .ao-match small{font-size:12px;color:var(--ink-3);}
+      .ao-err{color:#b3261e;font-size:12.5px;font-weight:700;min-height:1em;margin:4px 0;}
+      .ao-acts{display:flex;justify-content:flex-end;gap:10px;margin-top:8px;}
+      .cn-diff{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px;padding-top:10px;border-top:1px solid var(--line-soft);font-size:12.5px;color:var(--ink-3);}
+      .cn-difflink{border:0;background:none;padding:0;font:inherit;font-size:12.5px;font-weight:700;color:var(--periwinkle-deep);cursor:pointer;} .cn-difflink:hover{text-decoration:underline;}`; document.head.appendChild(st); }
+    const OWNN=window.MSSUPOWN?MSSUPOWN.short():'your';
+    const m=modal(`<button class="fm-x" data-fx>&times;</button>
+      <h3 class="fm-h">Add a ${esc(OWNN)} supplier</h3>
+      <p class="fm-sub">A supplier Merchsmith doesn’t have. Only your team sees them, their contacts and their prices. You add their products by hand; there’s no live feed.</p>
+      <div id="aoMatch"></div>
+      <label class="fm-f"><span>Company name *</span><input id="aoName" value="${esc(name||'')}" placeholder="e.g. Halden Print Ltd" autocomplete="off"></label>
+      <label class="fm-f"><span>Website or email domain</span><input id="aoDom" placeholder="e.g. haldenprint.co.uk" autocomplete="off"></label>
+      <div class="fm-f"><span>What they do *</span><div class="fm-seg sm" id="aoKind">${[['product','Products (blanks)'],['branding','Branding only'],['both','Products and branding']].map(([v,l],i)=>`<button type="button" data-v="${v}" class="${i===0?'on':''}">${l}</button>`).join('')}</div></div>
+      <p class="fm-sub" style="margin-top:4px">Next you’ll add the rest of their details: logo, legal name, company and VAT numbers, website, phone, addresses, region, payment terms and their main contact.</p>
+      <p class="ao-err" id="aoErr"></p>
+      <div class="ao-acts"><button class="btn ghost" data-fx>Cancel</button><button class="btn" id="aoSave">Continue</button></div>`);
+    const W=m.wrap, $=id=>W.querySelector('#'+id); let kind='product';
+    W.querySelectorAll('#aoKind button').forEach(b=>b.onclick=()=>{ kind=b.dataset.v; W.querySelectorAll('#aoKind button').forEach(x=>x.classList.toggle('on',x===b)); });
+    const check=()=>{ const r=matchAll($('aoName').value.trim(),$('aoDom').value.trim()), box=$('aoMatch');
+      box.innerHTML=r.length?`<div class="ao-match"><b>${r[0].where==='own'?'You’ve already added':'This looks like'} ${esc(r[0].s.name)}</b><span>${r[0].where==='own'?'A '+esc(OWNN)+' supplier.':r[0].where==='ms-on'?'A Merchsmith supplier you’re already connected to.':'A Merchsmith supplier: connect to them to get their products and contacts kept up to date for you.'}</span>
+        ${r[0].where==='ms-new'?`<button class="btn sm" data-aoconn="${r[0].s.id}">Connect instead</button>`:`<button class="btn sm ghost" data-aoopen="${esc(r[0].s.id)}">Open ${esc(r[0].s.name)}</button>`}<small>Or carry on below if it’s a different company.</small></div>`:'';
+      const c=box.querySelector('[data-aoconn]'); if(c) c.onclick=()=>{ const s=DISCOVER.find(x=>x.id===c.dataset.aoconn); m.shut(); addPendingSupplier(s,'requested'); toast('Connection request sent to '+s.name+' — awaiting their confirmation'); };
+      const o=box.querySelector('[data-aoopen]'); if(o) o.onclick=()=>{ const s=D.suppliers.find(x=>x.id===o.dataset.aoopen); m.shut(); if(s) openDrawer(supDrawer(s)); }; };
+    $('aoName').oninput=check; $('aoDom').oninput=check; check(); setTimeout(()=>$('aoName').focus(),60);
+    $('aoSave').onclick=()=>{ const nm=$('aoName').value.trim(); if(!nm){ $('aoErr').textContent='Add the company name'; return; }
+      const dom=$('aoDom').value.trim().replace(/^https?:\/\//,'').replace(/^www\./,'').replace(/^.*@/,'').replace(/\/.*$/,'');
+      const rec=window.MSSUPOWN?MSSUPOWN.add({name:nm,domain:dom||'—',kind,region:'UK'}):null;
+      if(rec&&!D.suppliers.some(x=>x.id===rec.id)) D.suppliers.unshift(rec);
+      const s=rec&&D.suppliers.find(x=>x.id===rec.id);
+      if(s&&P&&P.hydrateContacts) P.hydrateContacts(s.id,s.contacts=s.contacts||[]);
+      m.shut(); refreshSupCards(); const ct=document.querySelector('.tab[data-tab="suppliers"] .ct'); if(ct) ct.textContent=D.suppliers.length;
+      if(window.MSORGTABLE&&MSORGTABLE.redraw) try{ MSORGTABLE.redraw(); }catch(e){}
+      toast('“'+nm+'” added as a '+OWNN+' supplier');
+      if(!s) return; _curSupId=s.id;
+      const after=()=>{ syncOwn(s); refreshSupCards(); if(window.MSORGTABLE&&MSORGTABLE.redraw) try{ MSORGTABLE.redraw(); }catch(e){} openDrawer(supDrawer(s)); if(s.kind!=='product'&&window.MSDECOR) setTimeout(()=>MSDECOR.open(s),250); };
+      if(P&&P.editOrg) P.editOrg(s.id,s,after,[{k:'region',label:'Region'},{k:'paymentTerms',label:'Payment terms'}],{companyNo:true,specialisms:true,kinds:SUPKINDS,orgType:'supplier'});
+      else after(); };
+
+  }
+  document.addEventListener('msdecor-saved',e=>{ const s=D.suppliers.find(x=>x.id===(e.detail||{}).id); if(s&&drawer.classList.contains('open')&&_curSupId===s.id) openDrawer(supDrawer(s)); });
   function addManualSupplier(name){
-    const id='sup-'+Date.now();
-    D.suppliers.unshift({id,name,initials:av(name),kind:'product',domain:'',status:'pending',lead:'—',feed:'Manual catalogue (self-added)',products:0,since:'2026',address:'—',totalOrders:0,lastOrder:'—',totalSpend:'£0',paymentTerms:'—',flag:{level:'grey',note:'Self-added — manual uploads only, no live feed'},service:null,productList:[],contacts:[],comments:[]});
+    // the distributor's own supplier: saved (supplier-owner.js) and seen only by their team
+    if(window.MSSUPOWN){ const rec=MSSUPOWN.add({name,kind:'product',status:'active'}); if(!D.suppliers.some(x=>x.id===rec.id)) D.suppliers.unshift(rec); }
+    else { const id='sup-'+Date.now();
+    D.suppliers.unshift({id,name,initials:av(name),kind:'product',domain:'',status:'pending',lead:'—',feed:'Manual catalogue (self-added)',products:0,since:'2026',address:'—',totalOrders:0,lastOrder:'—',totalSpend:'£0',paymentTerms:'—',flag:{level:'grey',note:'Self-added — manual uploads only, no live feed'},service:null,productList:[],contacts:[],comments:[]}); }
     refreshSupCards(); document.querySelector('.tab[data-tab="suppliers"] .ct').textContent=D.suppliers.length;
     toast('Supplier "'+name+'" added — upload products manually to publish them');
   }

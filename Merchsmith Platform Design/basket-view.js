@@ -13,7 +13,7 @@
   const hexOf=(name,hex)=>{ if(hex) return hex; const k=String(name||'').toLowerCase().trim(); if(HEX[k]) return HEX[k]; const hit=Object.keys(HEX).sort((a,c)=>c.length-a.length).find(x=>k.includes(x)); return hit?HEX[hit]:'#c8c8cf'; };
   const sw=(name,hex)=>`<i class="bk-sw" style="background:${esc(hexOf(name,hex))}" title="${esc(name)}"></i>`;
   // one-time demo: a sized line so colour × size variants can be seen
-  (function(){ try{ if(localStorage.getItem('ms-bk-variant-demo')) return; const B=O.getBasket(); if(!B.some(l=>l.sized)){ B.push({ id:'b3v', kind:'product', name:'Heavy Weight T-Shirt', img:'clothing', project:'Autumn Giveaways', proof:'approved', each:8.45, discountPct:15, deliveryCost:24, region:'UK', additional:0, charges:[{label:'Setup charge',amt:150}], deliveryDate:'Wed 22nd Oct', orderBy:'Order by Thu 9th Oct, 12:00', address:null, sized:true,
+  (function(){ try{ if(localStorage.getItem('ms-bk-variant-demo')||(O.isDistBasket&&O.isDistBasket())) return; const B=O.getBasket(); if(!B.some(l=>l.sized)){ B.push({ id:'b3v', kind:'product', name:'Heavy Weight T-Shirt', img:'clothing', project:'Autumn Giveaways', proof:'approved', each:8.45, discountPct:15, deliveryCost:24, region:'UK', additional:0, charges:[{label:'Setup charge',amt:150}], deliveryDate:'Wed 22nd Oct', orderBy:'Order by Thu 9th Oct, 12:00', address:null, sized:true,
       rows:[{c:'Small',qty:0},{c:'Medium',qty:0},{c:'Large',qty:0},{c:'X-Large',qty:0},{c:'XX-Large',qty:0}],
       colours:[{c:'Black',hex:'#1a1a1e'},{c:'Navy',hex:'#1f2a4a'},{c:'White',hex:'#f4f4f0'},{c:'Grey',hex:'#8a8a93'}],
       grid:{Black:{Small:20,Medium:40,Large:40,'X-Large':20,'XX-Large':10},Navy:{Small:10,Medium:25,Large:25,'X-Large':15,'XX-Large':5}} });
@@ -45,15 +45,19 @@
   function thumb(l){ const vis=l.proof!=='unbranded'&&(l.visual||VIS[l.name]);
     return `<span class="bk-thumb" data-zoom="${l.id}" title="Enlarge"><img src="${esc(vis||imgOf(l))}" alt="" onerror="this.onerror=null;this.src='assets/products/clothing.png'">
       ${vis?'<span class="bk-tag ok" title="Approved visual"><svg class="icn"><use href="#o-check"/></svg></span>':l.proof==='unbranded'?'<span class="bk-tag un" title="Unbranded — no print"><svg class="icn"><use href="#o-noproof"/></svg></span>':''}</span>`; }
+  // for the Finance step's delivery summary: thumbnail and colour / size / quantity breakdown of a line
+  window.__bkLineInfo=l=>{ const vis=l.proof!=='unbranded'&&(l.visual||VIS[l.name]), src=vis||imgOf(l);
+    if(l.sized&&l.colours){ const g=gridOf(l); return {src,parts:l.colours.map(c=>{ const row=g[c.c]||{}, sz=l.rows.map(r=>[r.c,+row[r.c]||0]).filter(x=>x[1]>0); return {c:c.c,hex:hexOf(c.c,c.hex),qty:sz.reduce((a,x)=>a+x[1],0),sizes:sz}; }).filter(x=>x.qty>0)}; }
+    return {src,parts:(l.rows||[]).filter(r=>+r.qty>0).map(r=>({c:r.c,hex:hexOf(r.c,r.hex),qty:+r.qty}))}; }; // lines saved without a colour code get one from the colour name, as in the basket
   function prodCell(l){ return `<div class="bk-c bk-prod">${thumb(l)}<div class="bk-pmeta"><a class="bk-pn pmlink" data-name="${esc(l.name)}" href="#">${esc(l.name)}</a>
       <span class="bk-psub">${l.proof==='unbranded'?'Unbranded':(l.visual||VIS[l.name])?'Branded · visual approved':'Branded'}</span></div></div>`; }
   // older sample lines saved before colours pulled through: take the colours chosen in the project pop-out
   function fixStd(l){ if(!l||!Array.isArray(l.rows)||l.rows.length!==1||!/^standard$/i.test(l.rows[0].c||'')) return; let S={}; try{ S=JSON.parse(localStorage.getItem('ms-pm-spec')||'{}'); }catch(e){}
     const sp=S[l.name]||{}, cols=(sp.productColours||sp.colours||[]).map(c=>typeof c==='string'?{c}:{c:c.name||c.c,hex:c.hex||''}).filter(c=>c.c);
-    if(!cols.length) return; const q=l.rows[0].qty||0, v=sp.variant?' · '+sp.variant:''; l.rows=cols.map((c,i)=>({c:c.c+v,hex:c.hex||'',qty:l.kind==='sample'?q:(i===0?q:0)})); try{ const B=O.getBasket&&O.getBasket(); const x=B&&B.find(y=>y.id===l.id); if(x){ x.rows=l.rows; localStorage.setItem('ms-basket4',JSON.stringify(B)); } }catch(e){} }
+    if(!cols.length) return; const q=l.rows[0].qty||0, v=sp.variant?' · '+sp.variant:''; l.rows=cols.map((c,i)=>({c:c.c+v,hex:c.hex||'',qty:l.kind==='sample'?q:(i===0?q:0)})); try{ const B=O.getBasket&&O.getBasket(); const x=B&&B.find(y=>y.id===l.id); if(x){ x.rows=l.rows; localStorage.setItem(O.basketKey?O.basketKey():'ms-basket4',JSON.stringify(B)); } }catch(e){} }
   // sample lines: offer every colour in the project (and its sizes) from the pop-out spec
   function specOf(n){ try{ return (JSON.parse(localStorage.getItem('ms-pm-spec')||'{}'))[n]||{}; }catch(e){ return {}; } }
-  function saveLine(l){ try{ const B=O.getBasket(), x=B.find(y=>y.id===l.id); if(x){ Object.assign(x,l); localStorage.setItem('ms-basket4',JSON.stringify(B)); } }catch(e){} }
+  function saveLine(l){ try{ const B=O.getBasket(), x=B.find(y=>y.id===l.id); if(x){ Object.assign(x,l); localStorage.setItem(O.basketKey?O.basketKey():'ms-basket4',JSON.stringify(B)); } }catch(e){} }
   const HEXN={black:'#1a1a1e',white:'#f4f4f0',navy:'#1f2a4a',natural:'#e9dfc8',stone:'#cfc6b4','sea blue':'#2d6f8f',grey:'#8a8a93',gray:'#8a8a93',red:'#c0392b',green:'#2f7d4f',blue:'#2f5fb3',kraft:'#c9a87a',cork:'#b98a5a',pink:'#e58fb0',yellow:'#f2c94c',orange:'#e67e22',silver:'#c0c0c8',beige:'#d9ccb0',brown:'#7a5230'};
   const hexName=n=>HEXN[String(n).toLowerCase()]||HEXN[String(n).toLowerCase().split(' ').pop()]||'';
   // colours + sizes for a product: the project's (from the pop-out) or the store product's
@@ -81,6 +85,7 @@
       ${off.length?`<details class="bk-more"><summary>+ ${off.length} more colour${off.length>1?'s':''}</summary><div class="bk-qlist">${off.map(chip).join('')}</div></details>`:''}
       ${on.length>1?`<span class="bk-qtot">${tot.toLocaleString('en-GB')} units</span>`:''}</div>`; }
   function priceCell(l){ const unit=l.each*(1-(l.discountPct||0)/100);
+    if(O.isFree&&O.isFree(l)) return `<div class="bk-c bk-price"><b class="bk-free">No charge</b><span class="bk-muted">Cost ${gbp(O.lineItemCost(l)+(l.additional||0))} · sample expense</span></div>`;
     return `<div class="bk-c bk-price"><b>${gbp(unit)}</b>${l.discountPct?`<span class="bk-was">${gbp(l.each)}</span><span class="bk-save">Save ${l.discountPct}%</span>`:''}<span class="bk-muted">${gbp(O.lineItemCost(l))} total</span></div>`; }
   function costsCell(l){ const items=(l.kind==='product'?[[l.drops&&l.drops.length>1?'Delivery · '+l.drops.length+' addresses':'Delivery',l.deliveryCost||0,l.region]]:[]).concat((l.charges||[]).map(c=>[c.label,c.amt]));
     return `<div class="bk-c bk-costs">${items.length?items.map(([k,v,r])=>`<div class="bk-cl"><span>${esc(k)}${r?` <small>${esc(r)}</small>`:''}</span><b>${gbp(v)}</b></div>`).join(''):'<span class="bk-muted">None</span>'}</div>`; }
@@ -98,14 +103,25 @@
     return `<div class="bk-c bk-addr"><button class="bk-chip" data-pickaddr="${l.id}" title="${esc(l.address.name+', '+l.address.lines.join(' ').replace(/,\s*/g,', '))}"><svg class="icn"><use href="#o-addr"/></svg><span><b>${esc(a.label)}</b><i>${esc(a.sub)}</i></span></button>
       <button class="bk-note${n?' has':''}" data-note="${l.id}" data-tip="${n?n+' delivery note'+(n>1?'s':''):'Add delivery note'}" aria-label="Delivery notes"><svg class="icn"><use href="#o-note"/></svg>${n?`<b>${n}</b>`:''}</button>${splitBtn}</div>`; }
   function acts(l){ return `<div class="bk-c bk-acts"><button data-dup="${l.id}" data-tip="Duplicate line" aria-label="Duplicate line"><svg class="icn"><use href="#o-copy"/></svg></button><button class="rm" data-rm="${l.id}" data-tip="Remove" aria-label="Remove line"><svg class="icn"><use href="#o-trash"/></svg></button></div>`; }
-  const row=l=>`<div class="bk-row${l.kind==='sample'?' smp':''}">${prodCell(l)}${qtyCell(l)}${priceCell(l)}${costsCell(l)}${deliveryCell(l)}${addrCell(l)}${acts(l)}</div>`;
-  function groups(lines){ const g=[]; lines.forEach(l=>{ const k=l.project||'Other'; let x=g.find(y=>y.k===k); if(!x) g.push(x={k,lines:[]}); x.lines.push(l); }); return g; }
+  // ordered by the distributor on the customer's behalf: who it's for, and for samples who pays and where it goes
+  function obhRow(l){ const ob=l.onBehalf; if(!ob) return ''; const smp=l.kind==='sample', hub=window.MSVIA?MSVIA.defHub():null;
+    const seg=(k,opts,cur)=>`<span class="bk-obseg" role="group">${opts.map(([v,t,tip])=>`<button type="button" data-obk="${k}" data-obv="${v}" data-obl="${l.id}" class="${String(cur)===String(v)?'on':''}"${tip?` title="${esc(tip)}"`:''}>${t}</button>`).join('')}</span>`;
+    return `<div class="bk-obh"><span class="bk-obtag">On behalf of ${esc(ob.customerName||'the customer')}</span><span class="bk-muted">Added by ${esc(ob.by||'')}</span>
+      ${smp?`<span class="bk-obf"><b>Who pays</b>${seg('samplePay',[['charge','Charge the customer'],['free','No charge (we pay)','The customer isn’t invoiced; the cost is kept as a sample expense on the project']],l.samplePay||'charge')}</span>
+      <span class="bk-obf"><b>Delivery</b>${seg('via',[['true','Via us',hub?'To '+hub.name+', then on to the customer':''],['false','Direct to the customer']],l.via!==false)}</span>`:''}</div>`; }
+  (function(){ if(document.getElementById('bkObhCss')) return; const st=document.createElement('style'); st.id='bkObhCss'; st.textContent=`.bk-obh{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding:8px 12px;margin:2px 0 4px;background:var(--paper-2,#f6f6fa);border-radius:10px;font-size:12.5px}
+    .bk-obtag{font-weight:800;font-size:11px;letter-spacing:.03em;text-transform:uppercase;color:var(--periwinkle-deep,#4b4fb8);background:#fff;border:1.5px solid currentColor;border-radius:999px;padding:2px 9px}
+    .bk-obf{display:inline-flex;align-items:center;gap:8px} .bk-obf b{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:var(--muted,#8a8fa3)}
+    .bk-obseg{display:inline-flex;background:#fff;border:1px solid var(--line-soft,#e4e6ef);border-radius:9px;padding:2px} .bk-obseg button{border:0;background:none;font:700 12px var(--sans,inherit);color:var(--text-soft,#5b6075);padding:5px 10px;border-radius:7px;cursor:pointer}
+    .bk-obseg button.on{background:var(--periwinkle-deep,#4b4fb8);color:#fff} .bk-free{color:#1d7a52;font-weight:800}`; document.head.appendChild(st); })();
+  const row=l=>`<div class="bk-row${l.kind==='sample'?' smp':''}">${prodCell(l)}${qtyCell(l)}${priceCell(l)}${costsCell(l)}${deliveryCell(l)}${addrCell(l)}${acts(l)}${obhRow(l)}</div>`;
+  function groups(lines){ const g=[]; lines.forEach(l=>{ const k=l.project||'Other', c=l.onBehalf?l.onBehalf.customerName:''; let x=g.find(y=>y.k===k&&y.c===c); if(!x) g.push(x={k,c,lines:[]}); x.lines.push(l); }); return g; }
   const projHref=k=>/autumn/i.test(k)?'Merchsmith Project - Autumn Giveaways.html':'Merchsmith Projects.html';
   function table(title,icon,lines,kind){ const G=groups(lines), H=kind==='sample'?['Product','Colours & qty','Price','Add. costs','Lead time','Delivery address','']:['Product','Colours & qty','Unit price','Add. costs','Delivery','Delivery address',''];
     return `<section class="bk-card"><div class="bk-title"><span class="bk-ic ${kind}"><svg class="icn"><use href="#${icon}"/></svg></span><h2>${title}</h2><span class="bk-n">${lines.length}</span><span class="bk-sp"></span>
         ${kind==='product'?`<button class="bk-allbtn" data-pickaddr="__all"><svg class="icn"><use href="#o-addr"/></svg>Deliver everything to one address</button>`:''}</div>
       <div class="bk-scroll"><div class="bk-head">${H.map(h=>`<div>${h}</div>`).join('')}</div>
-      ${G.map(g=>`<div class="bk-group"><div class="bk-ghd"><a href="${projHref(g.k)}">${esc(g.k)}</a><span>${g.lines.length} line${g.lines.length>1?'s':''}</span><span class="bk-sp"></span><span class="bk-gsub">Subtotal <b>${gbp(g.lines.reduce((a,l)=>a+lineNet(l),0))}</b> <small>ex VAT</small></span></div>${g.lines.map(row).join('')}</div>`).join('')}</div></section>`; }
+      ${G.map(g=>`<div class="bk-group"><div class="bk-ghd">${g.c?`<b class="bk-gcust">${esc(g.c)}</b><span class="bk-muted">·</span>`:''}<a href="${projHref(g.k)}">${esc(g.k)}</a><span>${g.lines.length} line${g.lines.length>1?'s':''}</span><span class="bk-sp"></span><span class="bk-gsub">Subtotal <b>${gbp(g.lines.reduce((a,l)=>a+lineNet(l),0))}</b> <small>ex VAT</small></span></div>${g.lines.map(row).join('')}</div>`).join('')}</div></section>`; }
 
   function sumGroup(lbl,net,vat,tot,big){ const r=O.vatRate?O.vatRate():.2;
     return `<div class="bk-sg${big?' big':''}"><div class="bk-sgh">${lbl}</div><div class="bk-sr"><span>Net</span><span>${gbp(net)}</span></div><div class="bk-sr"><span>${r===0?'VAT (not applicable)':'VAT ('+Math.round(r*100)+'%)'}</span><span>${gbp(vat)}</span></div><div class="bk-sr tot"><span>Total</span><span>${gbp(tot)}</span></div></div>`; }
@@ -128,16 +144,18 @@
     root.innerHTML=`<div class="wrap"><div class="bk-top"><h1 class="bt">Your Basket</h1><span class="bk-count">${t.count} item${t.count>1?'s':''}</span><span class="bk-sp"></span>${stepsBar(0)}</div>
       <div class="bk-layout"><div class="bk-main">${prods.length?table('Orders','o-bag',prods,'product'):''}${samps.length?table('Sample orders','o-dl',samps,'sample'):''}</div>${summary('Continue','toFinance')}</div></div>`;
     wire();
+    root.querySelectorAll('[data-obk]').forEach(b=>b.onclick=()=>{ const k=b.dataset.obk, v=k==='via'?b.dataset.obv==='true':b.dataset.obv; if(O.setLineOpt) O.setLineOpt(b.dataset.obl,k,v); if(window.__bkRerender) window.__bkRerender(); });
     root.querySelectorAll('[data-split]').forEach(b=>b.onclick=()=>{ const l=O.getBasket().find(x=>x.id===b.dataset.split); if(!l||!window.MSSPLIT) return;
       MSSPLIT.openAllocator({title:'Split delivery · '+l.name,variants:(l.rows||[]).map(r=>({key:r.c,hex:r.hex||null,qty:+r.qty||0})),drops:l.drops,address:l.address,date:l.deliveryDate&&!/asap/i.test(l.deliveryDate)?l.deliveryDate:'',
         book:O.addressBook(),supplier:MSSPLIT.supplierOf(l.name),base:l.baseDelivery!=null?l.baseDelivery:l.deliveryCost,onAddAddress:a=>O.addAddress&&O.addAddress(a),
         onSave:(D,ch)=>{ O.setLineDrops(l.id,D,ch); if(window.__bkRerender) window.__bkRerender(); } }); });
     const badSplit=window.MSSPLIT?O.getBasket().filter(l=>l.drops&&l.drops.length>1&&MSSPLIT.check(l.drops,(l.rows||[]).filter(r=>+r.qty).map(r=>({key:r.c,qty:+r.qty})),MSSPLIT.supplierOf(l.name)).length):[];
     const noAddr=O.getBasket().filter(l=>!l.address), tf=document.getElementById('toFinance');
+    const blk=O.blockedLines?O.blockedLines():[]; if(blk.length){ tf.disabled=true; tf.insertAdjacentHTML('afterend',`<p class="bk-block">Ordering products for customers is turned off in Settings (Admin or account owner). Remove ${blk.length===1?'<b>'+esc(blk[0].name)+'</b>':blk.length+' product lines'} to continue; samples can still be ordered.</p>`); }
     if(badSplit.length&&!noAddr.length){ tf.disabled=true; tf.insertAdjacentHTML('afterend',`<p class="bk-block">Check the split delivery for ${badSplit.map(l=>'<b>'+esc(l.name)+'</b>').join(', ')}: quantities or supplier limits no longer match.</p>`); }
     if(noAddr.length){ tf.disabled=true; tf.insertAdjacentHTML('afterend',`<p class="bk-block">Choose a delivery address for ${noAddr.length===1?'<b>'+esc(noAddr[0].name)+'</b>':noAddr.length+' lines'} before you continue.</p>`);
       noAddr.forEach(l=>{ const r=root.querySelector('[data-pickaddr="'+l.id+'"]'); const cell=r&&r.closest('.bk-c'); if(cell) cell.classList.add('bk-needaddr'); }); }
-    tf.onclick=()=>{ if(O.getBasket().some(l=>!l.address)) return; next(); };
+    tf.onclick=()=>{ if(O.getBasket().some(l=>!l.address)||(O.blockedLines&&O.blockedLines().length)) return; next(); };
     root.querySelectorAll('.gin').forEach(inp=>inp.onchange=()=>{ const l=O.getBasket().find(x=>x.id===inp.dataset.line); if(!l) return; setGrid(l,inp.dataset.gc,inp.dataset.gs,+inp.value); window.__bkRender(root,stepsBar,wire,next); });
     root.querySelectorAll('.bk-thumb').forEach(t=>t.addEventListener('click',e=>{ e.stopImmediatePropagation(); const l=O.getBasket().find(x=>x.id===t.dataset.zoom); if(l) bigZoom(l); },true));
     root.querySelectorAll('.bk-more').forEach(d=>d.addEventListener('toggle',()=>{ if(d.open) d.querySelector('input')&&d.querySelector('input').focus(); }));

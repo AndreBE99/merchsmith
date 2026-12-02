@@ -129,7 +129,7 @@
     root.querySelectorAll('.pmlink').forEach(a=>a.onclick=e=>{ e.preventDefault(); openProductOverlay(a.dataset.name||a.textContent); });
     root.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{
       const l=O.getBasket().find(x=>x.id===b.dataset.rm); if(!l) return;
-      if(!confirm('Remove “'+l.name+'” from your basket?')) return;
+      /* no browser confirm(): it's blocked where the page is embedded, so the bin did nothing. Remove straight away; Undo puts it back */
       _undo=JSON.parse(JSON.stringify(l)); O.removeLine(b.dataset.rm); renderBasket(); updateBadge(); showUndo(l);
     });
     root.querySelectorAll('[data-dup]').forEach(b=>b.onclick=()=>{ O.duplicateLine(b.dataset.dup); renderBasket(); updateBadge(); });

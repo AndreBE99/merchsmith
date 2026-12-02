@@ -86,7 +86,7 @@
   function def(name, o){
     const colours=o.colours.map(c=> typeof c==='string'?{name:c,pms:''}:c);
     PD[name]=Object.assign({
-      colours, sizes:o.sizes,
+      _pname:name, colours, sizes:o.sizes,
       stockSource:o.stockSource||'api',
       stock:o.stock||genMatrix(colours,o.sizes,o.seed||name.length*13),
       incoming:o.incoming||[],
@@ -145,6 +145,21 @@
     price:{ breaks:PB_STD, itemCost:4.10, delivery:20.00, discountPct:0, additional:[] }
   });
 
+  // Organic Cotton T-Shirt — TWO-SUPPLIER example (Standard date, ready to order)
+  def('Organic Cotton T-Shirt',{
+    colours:[{name:'White',pms:'PMS White'},{name:'Navy',pms:'PMS 289 C'},{name:'Heather Grey',pms:'PMS Cool Gray 5 C'}], sizes:['S','M','L','XL'], stockSource:'api', seed:33,
+    dims:{w:'Chest 50–62cm',h:'Length 70–76cm',d:'—'},
+    branding:{ methods:['screenprint','dtf','transfer','embroidery'], rec:'screenprint',
+      positions:[{code:'front',name:'Front',w:280,h:350},{code:'back',name:'Back',w:300,h:380}],
+      chosen:{ method:'screenprint', positions:[{code:'front',colours:['White']}] } },
+    price:{ breaks:[{q:0,unit:6.20},{q:100,unit:4.85},{q:250,unit:4.10},{q:500,unit:3.55},{q:1000,unit:3.10}], itemCost:3.10, delivery:20.00, discountPct:0, additional:[] },
+    twoSupplier:{
+      product:{ supplier:'Fjord Textiles', role:'Product only', detail:'Supplies the blank organic cotton tees, dispatched to the decorator (not the customer).', lead:6 },
+      branding:{ supplier:'PrintHouse Studio', role:'Branding only', detail:'Receives blank stock, screen-prints the approved proof, then delivers to the customer.', lead:5 },
+      carriage:'Distributor', insurance:'Distributor'
+    }
+  });
+
   // Recycled Cotton Tote — TWO-SUPPLIER example (blank from one supplier, print from another)
   def('Recycled Cotton Tote',{
     colours:[{name:'Natural',pms:'PMS NA'},{name:'Black',pms:'PMS NA'}], sizes:['Standard','Large'], stockSource:'api', seed:21,
@@ -201,12 +216,53 @@
     price:{ breaks:PB_STD, itemCost:3.20, delivery:20.00, discountPct:0, additional:[] }
   });
 
-  const data = p => { const d=PD[p.name]; if(d) normChosen(d); return d||null; };
+  const data = p => { const d=PD[p.name]; if(d){ normChosen(d); try{ applyPair(d); }catch(e){} } return d||null; };
   const money = (ctx,n)=> ctx && ctx.gbp ? ctx.gbp(n) : ('£'+Number(n||0).toFixed(2));
 
   // live quantity per product (kept on the product so it survives tab switches)
   function qtyOf(p){ const d=data(p); if(!d) return p.qty||0; if(!p._mqty){ const bs=d.price.breaks; const firstReal=bs.find(b=>b.q>0)||bs[Math.floor(bs.length/2)]; p._mqty=(p.qty&&p.qty>0)?p.qty:(bs[Math.floor(bs.length/2)].q||firstReal.q); } return p._mqty; }
   function breakFor(breaks,q){ let b=breaks[0]; breaks.forEach(x=>{ if(q>=x.q) b=x; }); return b; }
+  // the distributor's own prices (dist-prices.js, Store › product › Your prices) replace imported rows set to Mine
+  const DPv=(d,k,q)=>{ const M=window.MSDPRICE; return M&&d&&d._pname?M.val(d._pname,k,q):null; };
+  const dpMk=k=>window.MSDPRICE?MSDPRICE.mkey(k):k;
+  const dpTag=(d,k)=>window.MSDPRICE&&d&&d._pname&&MSDPRICE.uses(d._pname,k)?'<span class="dp-yours" title="From your own price table (Store › product › Your prices)">Your price</span>':'';
+  function blankAt(d,q){ const v=DPv(d,'item',q), bb=d.price.breaks; return v!=null?v:breakFor(bb,q).unit; }
+  /* Embroidery priced by stitches (Nov 2026, manual products › Prices): the distributor's own table holds a
+     base price up to N stitches ('deco|embroidery|1') and a charge per extra 1,000 stitches ('stitch|embroidery',
+     with base N). The stitch count is entered on the branding position; extra thousands round up. */
+  function stitchCfg(d,mk){ const M=window.MSDPRICE; if(!M||!M.entry||!d||!d._pname) return null; const e=M.entry(d._pname);
+    const r=e&&e.rows&&e.rows['stitch|'+dpMk(mk)]; return r&&r.use==='mine'?r:null; }
+  function stitchesOf(d,mk){ const p=((d.branding&&d.branding.chosen&&d.branding.chosen.positions)||[]).find(x=>x.method===mk&&x.stitches); return p?+p.stitches:null; }
+  /* ---------- decorator pairing (Nov 2026, step 3) ----------
+     A two-supplier product paired with its decorator's price list (decor-pair.js, MSPAIR) takes its
+     branding run and setup from that pairing: by position (matched on the paired position's name) or,
+     for method-level rows, the first paired position using that method. Delivery to the customer
+     follows the decorator's rule for the country; the blanks go to the decorator at the product's own
+     delivery cost. Anything not paired keeps the existing pricing. */
+  function pairOf(d){ const t=d&&d.twoSupplier, deco=t&&t.branding&&t.branding.supplier; if(!deco||!window.MSPAIR||!MSPAIR.info) return null;
+    const info=MSPAIR.info(d._pname,deco); return info&&info.length?{deco,info}:null; }
+  // put the paired positions and methods into the product's branding builder (once per open)
+  function applyPair(d){ const P=pairOf(d); if(!P) return; const B=d.branding; B.pairMap={};
+    P.info.forEach(x=>{ let pos=(B.positions||[]).find(p=>String(p.name).trim().toLowerCase()===String(x.position).trim().toLowerCase());
+      if(!pos){ pos={code:'pp-'+x.id,name:x.position,w:+x.w||40,h:+x.h||40,paired:true}; (B.positions=B.positions||[]).push(pos); }
+      B.pairMap[pos.code]=x.idx;
+      if(!METHODS[x.key]) METHODS[x.key]={name:x.label,maxColours:x.kind==='colour'?x.maxCol:x.full?99:1,unit:x.setup||0,from:x.from||0,lead:x.lead||5,
+        basis:x.kind==='colour'?'per colour':x.full?'full colour':x.kind==='stitch'?'per 1000 stitches':'single tone',deco:{}};
+      if((B.methods||[]).indexOf(x.key)<0) (B.methods=B.methods||[]).push(x.key); });
+    // a paired position defaults to its paired service
+    (B.chosen&&B.chosen.positions||[]).forEach(cp=>{ const i=B.pairMap[cp.code]; if(i==null) return; const x=P.info.find(y=>y.idx===i); if(x&&!cp._pairSet){ cp.method=x.key; cp._pairSet=true; } }); }
+  function pairIdx(d,P,mk,code){ const i=code!=null&&d.branding.pairMap?d.branding.pairMap[code]:null;
+    if(i!=null){ const x=P.info.find(y=>y.idx===i); if(x&&x.key===mk) return i; }
+    const x=P.info.find(y=>y.key===mk); return x?x.idx:null; }
+  function pairPrice(d,mk,c,q,st,code){ const P=pairOf(d); if(!P) return null; const i=pairIdx(d,P,mk,code); if(i==null) return null;
+    return MSPAIR.price(d._pname,P.deco,{qty:q,pos:i,colours:c,stitches:st!=null?st:stitchesOf(d,mk)}); }
+  function decoAt(d,mk,c,q,st,code){
+    { const pp=pairPrice(d,mk,c,q,st,code); if(pp) return pp.run; }
+    const sc=stitchCfg(d,mk);
+    if(sc){ const base=DPv(d,'deco|'+dpMk(mk)+'|1',q); if(base!=null){ const extra=DPv(d,'stitch|'+dpMk(mk),q)||0, n=st!=null?+st:stitchesOf(d,mk);
+      const over=n&&sc.base!=null?Math.max(0,Math.ceil((n-sc.base)/1000)):0; return base+over*extra; } }
+    const v=DPv(d,'deco|'+dpMk(mk)+'|'+(c||1),q); return v!=null?v:decoCost(mk,c,q); }
+  function setupAt(d,mk,c,q,code){ { const pp=pairPrice(d,mk,c,q,null,code); if(pp) return pp.setup; } const v=DPv(d,'setup|'+dpMk(mk),q||1); if(v==null) return methodSetup(mk,c); const m=METHODS[mk]||{}; return m.basis==='per colour'?v*Math.max(1,c||1):v; }
   // slider uses real (q>0) breaks; the matrix keeps the full set incl. the "from" tier
   function sliderBreaks(d){ const b=d.price.breaks; return b[0].q===0?b.slice(1):b; }
   function fullIdxForQ(d,q){ let idx=0; d.price.breaks.forEach((b,i)=>{ if(q>=b.q) idx=i; }); return idx; }
@@ -218,8 +274,8 @@
     (d.branding.chosen.positions||[]).forEach(pos=>{
       const m=METHODS[pos.method]||METHODS.none;
       const colours = m.maxColours>1 ? (pos.numColours||1) : 1;
-      run += decoCost(pos.method, colours, q);   // per-unit decoration run cost (qty + colour aware)
-      setup += methodSetup(pos.method, colours);
+      run += decoAt(d, pos.method, colours, q, pos.stitches, pos.code);   // per-unit decoration run cost (qty + colour aware; stitches for embroidery)
+      setup += setupAt(d, pos.method, colours, q, pos.code);
     });
     return { run, setupPerUnit: q>0 ? setup/q : 0, setupTotal:setup };
   }
@@ -229,7 +285,16 @@
   const PRICE_COUNTRIES=[{name:'United Kingdom',mult:1},{name:'Ireland (ROI)',mult:1.8},{name:'France',mult:2.3}];
   function countriesFor(d){ if(!d.price._countries) d.price._countries=PRICE_COUNTRIES.map(c=>Object.assign({},c)); return d.price._countries; }
   function selCountry(d){ const cs=countriesFor(d); let i=d.price.country||0; if(i>=cs.length){ i=0; d.price.country=0; } return { i, c:cs[i] }; }
-  function deliverySupplier(d, q, mult){ const base=d.price.delivery||20; return base*(1+0.35*Math.floor(q/500))*(mult==null?1:mult); }
+  // delivery to the customer: the decorator's rule when paired, else the product's own delivery
+  function deliverySupplier(d, q, mult){ const P=pairOf(d); if(P){ const mu=mult==null?1:mult, co=countriesFor(d).find(c=>Math.abs(c.mult-mu)<1e-9);
+      if(co){ const r=MSPAIR.delivery(prodRec(d),P.deco,co.name.replace(/\s*\(.*\)\s*$/,''),q,(cn,qq)=>deliveryProduct(d,qq,mu)); if(r&&r.cost!=null) return r.cost; } }
+    return deliveryProduct(d,q,mult); }
+  // the store record (for carton quantity) behind a project product
+  function prodRec(d){ const L=(window.STORE&&STORE.products)||[]; return L.find(x=>x.name===d._pname)||{name:d._pname}; }
+  // getting the blanks to the decorator: the product's own delivery when paired (the placeholder 60% otherwise)
+  function blankCarriage(d,q){ return pairOf(d)?r2c(deliveryProduct(d,q,1)):r2c(deliverySupplier(d,q,1)*0.6); }
+  function deliveryProduct(d, q, mult){ const mu=mult==null?1:mult, co=countriesFor(d).find(c=>Math.abs(c.mult-mu)<1e-9), own=co?DPv(d,'del|'+co.name,q):null; if(own!=null) return own;
+    const base=d.price.delivery||20; return base*(1+0.35*Math.floor(q/500))*mu; }
   function deliveryCharge(d, q, mult){ const m=(mult==null?selCountry(d).c.mult:mult); return Math.round(deliverySupplier(d,q,m)*1.25); }
   function roundUp5(n){ return Math.ceil(n/5)*5; }
   // ---- distributor discounts: site-wide / category / per-customer / per-project / per-product (most-specific active wins) ----
@@ -255,10 +320,10 @@
   // full cost -> customer sell engine (closest break below; setup inside total cost; £60 min profit; markup banded on total cost)
   function priceCalc(d, q){
     q=Math.max(1,q);
-    const blank=breakFor(d.price.breaks, q).unit;
+    const blank=blankAt(d,q);
     const dec=decoPerUnit(d, q);
     // two-supplier lines also pay carriage for the blanks from the product supplier to the decorator
-    const carriage=d.twoSupplier?r2c(deliverySupplier(d,q,1)*0.6):0;
+    const carriage=d.twoSupplier?blankCarriage(d,q):0;
     const totalCost=(blank+dec.run)*q + dec.setupTotal + carriage;
     const markup=markupFor(totalCost);
     let totalSell=totalCost*markup;
@@ -326,10 +391,10 @@
   // sell unit for a specific method + colour count at qty (customer full matrix)
   function methodSellAt(d, methodKey, numColours, q){
     q=Math.max(1,q);
-    const blank=breakFor(d.price.breaks,q).unit;
+    const blank=blankAt(d,q);
     const m=METHODS[methodKey]||METHODS.none;
     let run=0,setup=0;
-    if(methodKey!=='none'){ const colours=m.maxColours>1?(numColours||1):1; run=decoCost(methodKey,colours,q); setup=methodSetup(methodKey,colours); }
+    if(methodKey!=='none'){ const colours=m.maxColours>1?(numColours||1):1; run=decoAt(d,methodKey,colours,q); setup=setupAt(d,methodKey,colours,q); }
     const totalCost=(blank+run)*q+setup;
     let totalSell=totalCost*markupFor(totalCost);
     if(totalSell-totalCost<60) totalSell=totalCost+60;
@@ -635,13 +700,27 @@
     // the project's real products first (their notes, warnings, visuals and proofs), then any product not in a project
     const real=(typeof products!=='undefined'&&Array.isArray(products))?products:[]; real.forEach(p=>{ const d=PD[p.name]; if(d) snapSpec(p,d); });
     Object.keys(PD).forEach(n=>{ if((have[n]&&have[n].projColours)||real.some(p=>p.name===n)) return; snapSpec({name:n,design:{proof:{byPos:{}}}},PD[n]); }); }catch(e){} },1500);
+  window.MSSnap=p=>{ try{ const d=PD[p.name]; if(d) snapSpec(p,d); }catch(e){} };
   function snapSpec(p,d){ try{ const ch=d.branding.chosen||{}; const all=JSON.parse(localStorage.getItem('ms-pm-spec')||'{}');
       const pcs=(ch.productColours&&ch.productColours.length?ch.productColours:[ch.productColour||(d.colours[0]&&d.colours[0].name)]).filter(Boolean);
       all[p.name]={at:Date.now(), variant:ch.variant||'', projColours:(()=>{ try{ const pc=projColours(p,d); return pc.colours.map(n=>({name:n,hex:(typeof hex==='function'?hex(n):''),sizes:(d.sizes&&d.sizes.length>1)?(pc.variants[n]||d.sizes).slice():[]})); }catch(e){ return []; } })(), productColours:pcs.map(n=>{ const c=d.colours.find(x=>x.name===n)||{name:n}; return {name:n,pms:c.pms||'',hex:(typeof hex==='function'?hex(n):'')}; }),
         dims:d.dims||null,
         positions:(ch.positions||[]).map(po=>{ const meta=(d.branding.positions||[]).find(x=>x.code===po.code)||{name:po.code}; const m=METHODS[po.method]||{}; const pal=(typeof paletteFor==='function'?paletteFor(po):[])||[]; const pp=(typeof proofPos==='function'?proofPos(p,po.code):{})||{};
           return {name:meta.name, method:m.name||po.method||'', deco:decoLabel(m,po.numColours||pal.length), colours:pal.map(c=>({name:c.name,pms:c.pms||(typeof pmsOf==='function'?pmsOf(c):''),hex:(typeof hex==='function'?hex(c.name):'')})), size:(pp.size&&pp.size.w&&pp.size.h)?pp.size.w+' × '+pp.size.h+' mm':'', area:(meta.w&&meta.h&&meta.w!=='—')?meta.w+' × '+meta.h+' mm':'', artwork:(pp.artwork||[]).map(a=>a&&(a.name||'Artwork file')).filter(Boolean)}; }),
-        supply:(()=>{ const cd=p.confirmData||{}; return {cusDisplay:p.delivery||'',cusISO:p.deliveryISO||'',nofail:!!p.nofail,supConfirmed:p.sup==='confirmed',supDisplay:cd.supplierDeliveryDisplay||'',supISO:cd.supplierDeliveryISO||'',agreedWith:cd.contactNames||[],courier:cd.courier||'',supNotes:cd.notes||'',orderBy:cd.orderRequiredDisplay||'',orderByISO:cd.orderRequiredISO||''}; })(),
+        supply:(()=>{ const cd=p.confirmData||{}, sm=p.supManual||{}, tb=(p.twoConf&&p.twoConf.brand)||{}, tbk=(p.twoConf&&p.twoConf.blank)||{};
+          // the supplier agreement as made on the project: a supplier reply, a date recorded manually (phone / email), or the branding supplier's confirmation on two-supplier lines
+          const fd=iso=>{ if(!iso) return ''; const d=new Date(String(iso).length<=10?iso+'T00:00':iso); return isNaN(d)?'':d.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'}).replace(',',''); };
+          const fdt=iso=>{ const d=fd(iso); return d&&String(iso).length>10?d+', '+String(iso).slice(11,16):d; };
+          const manual=!!(p.supConfManual||(!cd.supplierDeliveryDisplay&&sm.iso&&sm.by));
+          const agreed=(cd.contactNames&&cd.contactNames.length)?cd.contactNames:(sm.by?[sm.by]:(tb.st==='confirmed'&&tb.by?[tb.by]:[]));
+          return {cusDisplay:p.delivery||'',cusISO:p.deliveryISO||'',nofail:!!p.nofail,express:!!(window.MSIsExpress&&MSIsExpress(p)),
+            supConfirmed:p.sup==='confirmed'||!!(sm.iso&&sm.by)||tb.st==='confirmed',
+            supDisplay:cd.supplierDeliveryDisplay||sm.display||(tb.st==='confirmed'?fd(tb.deliveryISO):''),supISO:cd.supplierDeliveryISO||sm.iso||(tb.st==='confirmed'?tb.deliveryISO||'':''),
+            agreedWith:agreed, agreedHow:agreed.length?(manual?'manual':(cd.contactNames&&cd.contactNames.length?'reply':'manual')):'', agreedAt:(manual?(sm.at||cd.confirmedAt):(cd.confirmedAt||tb.at))||'',
+            courier:cd.courier||'',supNotes:cd.notes||sm.note||'',
+            orderBy:cd.orderRequiredDisplay||fdt(sm.orderBy)||'',orderByISO:cd.orderRequiredISO||sm.orderBy||'',
+            stockBy:sm.stockBy||'',brandPOBy:sm.brandPOBy||'',
+            blankConf:tbk.st==='confirmed'?{stock:tbk.stock||'',dispatchISO:tbk.dispatchISO||'',ref:tbk.ref||''}:null}; })(),
         costs:(()=>{ try{ const q=qtyOf(p), c=priceCalc(d,q); return {qty:q,blank:+c.blank||0,run:+(c.dec&&c.dec.run)||0,setup:+(c.dec&&c.dec.setupTotal)||0,carriage:+c.carriage||0,delivery:+c.delivery||0}; }catch(e){ return null; } })(),
         sampleSt:(p.actions&&p.actions[2]&&p.actions[2].st)||'',
         notes:(typeof pNotes==='function'?pNotes(p,d):'')||'', warnings:(typeof pWarn==='function'?pWarn(p,d):'')||'',
@@ -740,7 +819,7 @@
     const ticks=sb.map(b=>{ const f=(b.q-qmin)/span; return `<button type="button" class="dp-tick${b.q===selBq?' on':''}" data-q="${b.q}" style="left:calc(9px + ${(f*100).toFixed(3)}% - ${(f*18).toFixed(2)}px)">${b.q.toLocaleString()}</button>`; }).join('');
     const matrixBody=`<div class="dp-mxtog" id="dpMxTog"><button class="on" data-m="cost">Cost</button><button data-m="sell">Sell</button></div>
       <div id="dpMatrixHost">${distFullMatrix(d,ctx,idx,'cost')}</div>
-      <p class="pr-costnote">The branding chosen in Design is highlighted. <b>Cost view</b> shows the unbranded item, each branding method as a per-unit <b>decoration charge</b>, and setup as a one-off row; <b>Sell view</b> shows the full branded sell price. Click a delivery country row to switch, expand to add more. Distributor-only.</p>`;
+      <p class="pr-costnote">The branding chosen in Design is highlighted. <b>Cost view</b> shows the unbranded item, each branding method as a per-unit <b>decoration charge</b>, and setup as a one-off row; <b>Sell view</b> shows the full branded sell price. Click a delivery country row to switch, expand to add more. Rows marked <b>Your price</b> come from your own price table for this product (Store › product › Your prices); the rest are from the supplier import. Distributor-only.</p>`;
     const rd=resolveDiscount(d);
     const PT=[['quote','Quote',''],['matrix','Price matrix',''],['override','Overrides',''],['charges','Additional charges',''],['discount','Discounts',rd.pct?rd.pct+'%':''],['supcontact','Supplier contact',(()=>{ const A=(pmSupAssignAll()[p.name])||{}, k=Object.keys(A)[0]; return k&&A[k].n?String(A[k].n).split(' ')[0]:''; })()]];
     let pcur=window.__pmPTab; if(!PT.some(t=>t[0]===pcur)) pcur='quote';
@@ -865,7 +944,7 @@
     // per-break cost defaults from the matrix + chosen branding
     const dec=decoPerUnit(d,1000);
     return d.price.breaks.map(b=>({
-      cUnb: breakFor(d.price.breaks,b.q).unit,
+      cUnb: blankAt(d,b.q),
       cDeco: dec.run,
       cSetup: dec.setupTotal,
       cDeliv: deliverySupplier(d,b.q,selCountry(d).c.mult)
@@ -957,7 +1036,7 @@
   }
   function chosenBrandingRows(d){ const map={}; (d.branding.chosen.positions||[]).forEach(pos=>{ const m=METHODS[pos.method]||{}; const n=m.maxColours>1?(pos.numColours||1):1; (map[pos.method]=map[pos.method]||new Set()).add(n); }); return map; }
   function methodCostAt(d, methodKey, numColours, q){
-    q=Math.max(1,q); const blank=breakFor(d.price.breaks,q).unit; const m=METHODS[methodKey]||METHODS.none;
+    q=Math.max(1,q); const blank=blankAt(d,q); const m=METHODS[methodKey]||METHODS.none;
     let run=0; if(methodKey!=='none'){ run=m.from; }
     return blank+run;
   }
@@ -965,7 +1044,7 @@
   function methodDecoCostAt(d, methodKey, numColours, q){
     q=Math.max(1,q); const m=METHODS[methodKey]||METHODS.none; if(methodKey==='none') return 0;
     const colours=m.maxColours>1?(numColours||1):1;
-    return decoCost(methodKey,colours,q);   // decoration run cost / unit (setup shown as its own row)
+    return decoAt(d,methodKey,colours,q);   // decoration run cost / unit (setup shown as its own row)
   }
   function distFullMatrix(d,ctx,curIdx,mode){
     const breaks=d.price.breaks; const sell=mode==='sell';
@@ -977,8 +1056,8 @@
     // product (unbranded) supplier section
     if(useTwo){ const t=d.twoSupplier; body+=`<tr class="fm-suphdr prod"><td colspan="${span}">Product supplier · <b>${t.product.supplier}</b> — supplies the blank, dispatched to the decorator</td></tr>`; }
     const unbrChosen=!!(d.branding.chosen&&d.branding.chosen.unbranded);
-    body+=`<tr class="fm-unbr${unbrChosen?' fm-chosen':''}"><td>${unbrChosen?'<span class="fm-chosendot"></span>':''}Unbranded item</td>${breaks.map((b,i)=>cell(sell?methodSellAt(d,'none',0,b.q):methodCostAt(d,'none',0,b.q),i===curIdx)).join('')}</tr>`;
-    if(useTwo){ body+=`<tr class="fm-deliv prod"><td>Delivery — blanks to decorator${sell?' · sell':' · cost'}</td>${breaks.map((b,i)=>cell(sell?Math.round(deliverySupplier(d,b.q,1)*0.6*1.25):deliverySupplier(d,b.q,1)*0.6,i===curIdx)).join('')}</tr>`; }
+    body+=`<tr class="fm-unbr${unbrChosen?' fm-chosen':''}"><td>${unbrChosen?'<span class="fm-chosendot"></span>':''}Unbranded item${dpTag(d,'item')}</td>${breaks.map((b,i)=>cell(sell?methodSellAt(d,'none',0,b.q):methodCostAt(d,'none',0,b.q),i===curIdx)).join('')}</tr>`;
+    if(useTwo){ body+=`<tr class="fm-deliv prod"><td>Delivery — blanks to decorator${pairOf(d)?' · the product’s delivery':''}${sell?' · sell':' · cost'}</td>${breaks.map((b,i)=>cell(sell?Math.round(blankCarriage(d,b.q)*1.25):blankCarriage(d,b.q),i===curIdx)).join('')}</tr>`; }
     // branding supplier section
     if(useTwo){ const t=d.twoSupplier; body+=`<tr class="fm-suphdr brand"><td colspan="${span}">Branding supplier · <b>${t.branding.supplier}</b> — decorates &amp; dispatches finished goods</td></tr>`; }
     const chMap=chosenBrandingRows(d);
@@ -987,14 +1066,15 @@
       let h=`<tr class="fm-mhd${methodChosen?' fm-mchosen':''}"><td colspan="${span}"><b>${m.name||mk}</b>${methodChosen?' <span class="fm-chip">Chosen in Design</span>':''}</td></tr>`;
       for(let n=1;n<=maxC;n++){ const lbl=m.maxColours>1?`${n} colour${n>1?'s':''}`:decoLabel(m,1);
         const rowChosen=methodChosen && chMap[mk].has(n);
-        h+=`<tr class="${rowChosen?'fm-chosen':''}"><td>${rowChosen?'<span class="fm-chosendot"></span>':''}${lbl}${sell?'':' <span class="fm-addtag">+ branding</span>'}</td>${breaks.map((b,i)=>cell(sell?methodSellAt(d,mk,n,b.q):methodDecoCostAt(d,mk,n,b.q),i===curIdx)).join('')}</tr>`; }
-      if(m.unit) h+=`<tr class="fm-setup"><td colspan="${span}">Setup ${m.basis==='per colour'?money(ctx,m.unit)+' / colour':money(ctx,m.unit)} · one-off${sell?', absorbed into the sell prices above':', charged once per order (separate from the per-unit rows)'}</td></tr>`;
+        h+=`<tr class="${rowChosen?'fm-chosen':''}"><td>${rowChosen?'<span class="fm-chosendot"></span>':''}${lbl}${sell?'':' <span class="fm-addtag">+ branding</span>'}${dpTag(d,'deco|'+dpMk(mk)+'|'+n)}</td>${breaks.map((b,i)=>cell(sell?methodSellAt(d,mk,n,b.q):methodDecoCostAt(d,mk,n,b.q),i===curIdx)).join('')}</tr>`; }
+      { const su=DPv(d,'setup|'+dpMk(mk),breaks[curIdx]?breaks[curIdx].q:1), u=su!=null?su:m.unit;
+        if(u) h+=`<tr class="fm-setup"><td colspan="${span}">Setup ${m.basis==='per colour'?money(ctx,u)+' / colour':money(ctx,u)} · one-off${sell?', absorbed into the sell prices above':', charged once per order (separate from the per-unit rows)'}${dpTag(d,'setup|'+dpMk(mk))}</td></tr>`; }
       return h;
     }).join('');
     // delivery — selected country (clickable to expand) + other countries
     const cs=countriesFor(d); const sel=selCountry(d).i; const exp=!!d.price._mxExp;
     const delRow=(co,idx,isHead)=>{ const on=idx===sel; const caret=isHead?`<span class="fm-caret">${exp?'▾':'▸'}</span>`:'<span class="fm-caret"></span>';
-      return `<tr class="fm-deliv fm-corow${on?' fm-selco':''}${isHead?' fm-delhead':''}" data-co="${idx}"><td>${caret}Delivery · ${co.name}${idx===0?' (default)':''}${on?' · selected':''}${sell?' · sell':' · cost'}</td>${breaks.map((b,i)=>cell(sell?deliveryCharge(d,b.q,co.mult):deliverySupplier(d,b.q,co.mult),i===curIdx)).join('')}</tr>`; };
+      return `<tr class="fm-deliv fm-corow${on?' fm-selco':''}${isHead?' fm-delhead':''}" data-co="${idx}"><td>${caret}Delivery · ${co.name}${pairOf(d)?' · by '+pairOf(d).deco:''}${idx===0?' (default)':''}${on?' · selected':''}${sell?' · sell':' · cost'}${dpTag(d,'del|'+co.name)}</td>${breaks.map((b,i)=>cell(sell?deliveryCharge(d,b.q,co.mult):deliverySupplier(d,b.q,co.mult),i===curIdx)).join('')}</tr>`; };
     body+=delRow(cs[sel],sel,true);
     if(exp){ cs.forEach((co,idx)=>{ if(idx!==sel) body+=delRow(co,idx,false); }); body+=`<tr class="fm-addco"><td colspan="${span}"><button type="button" class="fm-addco-btn" data-mxaddco="1">+ Add delivery country</button></td></tr>`; }
     // profit per unit + total
@@ -1835,6 +1915,8 @@
           ${on?`<div class="bb-posbody">
             <div class="bb-fld"><label>Method</label><select class="bb-method">${d.branding.methods.map(mc=>`<option value="${mc}" ${mc===method?'selected':''}>${METHODS[mc].name}${d.branding.rec===mc?' · recommended':''}</option>`).join('')}</select></div>
             <div class="bb-fld"><label>Print colours</label>${kind==='spot'?`<div class="bb-stepper"><button type="button" class="bb-dec" ${n<=1?'disabled':''}>−</button><span class="bb-num">${n}</span><button type="button" class="bb-inc" ${n>=m.maxColours?'disabled':''}>+</button><span class="bb-max">max ${m.maxColours}</span></div>`:`<span class="bb-fixed">${kind==='full'?'Full colour':(kind==='tone'?'Single tone':'—')}</span>`}</div>
+            ${(function(){ const sc=stitchCfg(d,method); if(!sc) return '';
+              return `<div class="bb-fld"><label>Stitches</label><div class="bb-stitch" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><input type="number" class="bb-stin" style="width:110px;font:inherit;padding:6px 8px;border:1.5px solid var(--line-soft);border-radius:8px" min="0" step="500" value="${cfg.stitches||''}" placeholder="${sc.base||0}" aria-label="Number of stitches"><span class="bb-max">base ${(+sc.base||0).toLocaleString('en-GB')} · extra per 1,000</span></div></div>`; })()}
             ${colourUI}
           </div>`:''}
         </div>`;
@@ -1905,6 +1987,7 @@
       if(tog) tog.onchange=()=>{ const ix=arr.findIndex(x=>x.code===code); if(tog.checked&&ix<0){ const np={code,method:d.branding.rec,numColours:1,colours:[]}; ensureColours(np); arr.push(np);} else if(!tog.checked&&ix>=0) arr.splice(ix,1); refresh(); };
       const sel=el.querySelector('.bb-method');
       if(sel) sel.onchange=()=>{ const c=cfg(); if(c){ c.method=sel.value; const m=METHODS[c.method]||METHODS.none; if(methodKind(m)!=='spot') c.numColours=1; else if(c.numColours>m.maxColours) c.numColours=m.maxColours; ensureColours(c); } refresh(); };
+      const sti=el.querySelector('.bb-stin'); if(sti) sti.onchange=()=>{ const c=cfg(); if(c){ const v=parseInt(sti.value,10); c.stitches=v>0?v:null; refresh(); } };
       const dec=el.querySelector('.bb-dec'), inc=el.querySelector('.bb-inc');
       if(dec) dec.onclick=()=>{ const c=cfg(); if(c&&(c.numColours||1)>1){ c.numColours--; ensureColours(c); refresh(); } };
       if(inc) inc.onclick=()=>{ const c=cfg(); const m=METHODS[c.method]||METHODS.none; if(c&&(c.numColours||1)<m.maxColours){ c.numColours++; ensureColours(c); refresh(); } };

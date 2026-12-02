@@ -24,7 +24,7 @@ window.__msLayout=window.__msLayout||(function(){ const fns=[]; let q=0, busy=fa
   return {add(f){ fns.push(f); run(); }, run}; })();
 /* kept for older code paths: a debounced, self-quietening watcher */
 window.__msObserve=window.__msObserve||(fn=>{ let t=0; const o=new MutationObserver(()=>{ if(t) return; t=setTimeout(()=>{ t=0; try{ fn(); }catch(e){} o.takeRecords(); },120); }); return o; });</script>
-<script src="theme.js?v=13"></script>
+<script src="theme.js?v=15"></script>
 <script>if(new URLSearchParams(location.search).get('embed')==='1')document.documentElement.classList.add('embed');</script>
 <style>
 html.embed .header,html.embed .crumbband,html.embed .foot,html.embed .tdiv,html.embed .titlerow,html.embed .metabar,
@@ -199,7 +199,7 @@ a{color:inherit;}
 .ftok-clear{border:0;background:none;font:inherit;font-size:11.5px;font-weight:700;color:var(--muted);text-decoration:underline;cursor:pointer;padding:4px;}
 .ftok-clear:hover{color:var(--ink);}
 html.embed #filterBarTok{display:none!important;}
-.suptag{display:block;font-size:10.5px;font-weight:700;letter-spacing:.02em;color:var(--muted);margin-top:3px;}
+.suptag{display:block;font-size:10.5px;font-weight:700;letter-spacing:.02em;color:var(--muted);margin-top:3px;} .suptag .sup2{display:block;} .suptag .sup2 i{font-style:normal;font-weight:600;opacity:.75;} .suptag .sup2+.sup2{margin-top:1px;} /* two-supplier lines: blank supplier, then branding supplier */
 .lead .flowdiv{margin-top:10px;padding-top:9px;border-top:1px solid var(--line-soft);align-self:stretch;justify-content:center;}
 .supsel{font-family:var(--sans);font-size:12.5px;font-weight:700;color:var(--ink-3);background:none;border:1px solid var(--line-soft);border-radius:999px;padding:7px 10px;cursor:pointer;}
 .supsel:focus{outline:0;border-color:var(--periwinkle);}
@@ -411,7 +411,7 @@ html.embed #filterBarTok{display:none!important;}
 :is(#rows,#pmRowClone) .row .leadcell .lead.dl-tidy.is-crit>.dl-cal,:is(#rows,#pmRowClone) .row .leadcell .lead.dl-tidy.is-crit>.dl-foot{left:11px;}
 :is(#rows,#pmRowClone) .row .leadcell .lead.dl-tidy>.dl-foot{position:absolute!important;left:0;right:0;top:calc(100% + 6px);width:auto;}
 :is(#rows,#pmRowClone) .row>.cell.leadcell{overflow:visible;}
-:is(#rows,#pmRowClone) .row .leadcell .dl-foot{display:flex;align-items:center;gap:6px;flex-wrap:nowrap;} :is(#rows,#pmRowClone) .row .leadcell .dl-foot .nofail,:is(#rows,#pmRowClone) .row .leadcell .dl-foot .notcrit{white-space:nowrap!important;flex:none;}
+:is(#rows,#pmRowClone) .row .leadcell .dl-foot{display:flex;align-items:center;gap:5px;flex-wrap:wrap;} :is(#rows,#pmRowClone) .row .leadcell .dl-foot .nofail,:is(#rows,#pmRowClone) .row .leadcell .dl-foot .notcrit{white-space:nowrap!important;flex:none;}
 .dl-tidy .daypick{margin-left:0;opacity:.85;transition:opacity .12s;cursor:pointer;display:inline-grid;place-items:center;}
 .row:hover .dl-tidy .daypick,.dl-tidy:hover .daypick{opacity:.85;}
 .dl-tidy .daypick:hover{opacity:1;}
@@ -422,19 +422,90 @@ html.embed #filterBarTok{display:none!important;}
 .obwrap .obrow+.obrow{margin-top:6px;}
 .obwrap .obrow.over{color:var(--flare);}
 .obwrap .obrow.soon{color:#b06f00;}
-.suppop{position:absolute;z-index:150;display:none;background:#fff;border:1px solid var(--line-soft);border-radius:13px;box-shadow:0 16px 44px rgba(20,22,45,.22);padding:14px;width:272px;}
+.suppop{position:absolute;z-index:150;display:none;background:#fff;border:1px solid var(--line-soft);border-radius:13px;box-shadow:0 16px 44px rgba(20,22,45,.22);padding:14px;width:300px;}
 .suppop.open{display:block;}
+.pl-chip{border:0;background:var(--tint-peri,#eceef9);color:var(--periwinkle-deep);font:700 10.5px var(--sans);border-radius:999px;padding:2px 8px;cursor:pointer;white-space:nowrap;flex:none;}
+.pl-chip:hover{box-shadow:0 0 0 1.5px currentColor;}
+.suppop.obpop{width:340px;}
+.obpop .ob-time{font:600 13px var(--sans);color:var(--ink);border:1.5px solid var(--line-soft);border-radius:9px;padding:7px 10px;background:#fff;width:150px;cursor:pointer;}
+.obpop .ob-why{margin:-2px 0 10px;background:var(--paper-2,#f5f6fa);border-radius:9px;padding:8px 10px;font-size:12px;line-height:1.4;}
+.obpop .ob-why:empty{display:none;}
+.obpop .ob-why-h{font-size:10.5px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin-bottom:4px;}
+.obpop .ob-why-l{display:flex;justify-content:space-between;gap:10px;padding:2px 0;color:var(--ink);font-weight:600;}
+.obpop .ob-why-l em{font-style:normal;font-weight:500;color:var(--text-soft,#6b7080);white-space:nowrap;}
+.asapest{font-weight:600;color:var(--ink)!important;margin-left:3px;white-space:nowrap;} /* same dark as the ASAP label */
+.estmark{font-size:10px;font-weight:800;letter-spacing:.03em;color:var(--periwinkle-deep);background:var(--tint-peri,#eceef9);border-radius:4px;padding:1px 4px;margin-left:3px;vertical-align:middle;}
+.latechip{font:800 10.5px var(--sans);color:#b4232c;background:var(--tint-red,#fde8e8);border-radius:999px;padding:2px 8px;white-space:nowrap;flex:none;cursor:help;}
+.ob-pick{margin-left:auto;} .ob-pick.on svg{color:var(--periwinkle-deep)!important;} .ob-pick.on{background:none;border-radius:6px;padding:2px;box-shadow:inset 0 0 0 1.5px var(--periwinkle-deep);} /* order date set by you: outlined, like an adjusted LT chip */
+:is(#rows,#pmRowClone) .row .orderby .obwrap.dl-tidy{position:relative;overflow:visible;}
+:is(#rows,#pmRowClone) .row .orderby .obwrap.dl-tidy>.dl-foot{position:absolute;left:0;right:0;top:calc(100% + 6px);display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;gap:5px;margin:0;} /* LT chips, then Deadline missed / Customer deadline passed, on one line inside the row */
+:is(#rows,#pmRowClone) .row .orderby .dl-foot .deadchip{font-size:10.5px!important;padding:2px 7px!important;border-radius:999px!important;white-space:nowrap;}
+:is(#rows,#pmRowClone) .row .orderby .dl-foot .pl-chips{gap:5px;}
+.pl-chips{display:flex;gap:6px;align-items:center;}
+.twchip{border:0;font:700 10.5px var(--sans);color:#9a6200;background:#fff4dc;border-radius:999px;padding:2px 8px;cursor:pointer;white-space:nowrap;flex:none;} .twchip.ok{color:#1d7a52;background:#e3f5ec;} .twchip:hover{box-shadow:0 0 0 1.5px currentColor;}
+.suppop.twpop{width:380px;} .twpop .tw-blk{border:1px solid var(--line-soft);border-radius:10px;padding:10px 11px;margin-bottom:9px;}
+.twpop .tw-h{display:flex;align-items:center;gap:6px;font-size:13px;} .twpop .tw-h small{color:var(--muted);font-weight:600;} .twpop .tw-h .tw-pill{margin-left:auto;}
+.twpop .tw-pill{font-size:10.5px;font-weight:800;border-radius:999px;padding:2px 8px;background:var(--paper-2,#f3f4f8);color:var(--muted);white-space:nowrap;} .twpop .tw-pill.ok{background:#e3f5ec;color:#1d7a52;} .twpop .tw-pill.wait{background:#fff4dc;color:#9a6200;} .twpop .tw-pill.bad{background:#fde8e8;color:#b4232c;}
+.twpop .tw-q{font-size:12px;color:var(--text-soft);margin:6px 0;line-height:1.45;} .twpop .tw-q b,.twpop .tw-ans b{color:var(--ink);}
+.twpop .tw-ans{font-size:12px;color:var(--ink);margin:4px 0;} .twpop .tw-warn{font-size:11.5px;color:#b4232c;font-weight:600;margin:4px 0;}
+.twpop .tw-form{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:6px 0;} .twpop .tw-form[hidden]{display:none;} .twpop .tw-form label{display:flex;flex-direction:column;gap:3px;font-size:11px;font-weight:700;color:var(--muted);}
+.twpop .tw-form input,.twpop .tw-form select{font:600 12.5px var(--sans);border:1.5px solid var(--line-soft);border-radius:8px;padding:6px 8px;margin:0;width:100%;box-sizing:border-box;background:#fff;color:var(--ink);} .twpop .tw-form button{grid-column:1/-1;justify-self:start;}
+.twpop .tw-acts{display:flex;gap:12px;}
+.deadchip.custpassed{display:inline-block;font-size:11px!important;font-weight:700;padding:2px 7px!important;border-radius:5px;background:#fff4dc!important;color:#9a6200!important;white-space:nowrap;cursor:help;}
+#msDlToast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:var(--g900,#101828);color:#fff;font-size:13.5px;font-weight:600;padding:10px 16px;border-radius:10px;opacity:0;transition:.2s;z-index:2000;pointer-events:none;max-width:560px;}
+#msDlToast.on{opacity:1;transform:translateX(-50%);}
+#msClockBadge{position:fixed;top:10px;right:12px;z-index:2000;background:#fff4dc;color:#9a6200;font:700 11.5px var(--sans);border-radius:8px;padding:5px 10px;box-shadow:0 2px 8px rgba(0,0,0,.08);} /* LT chips on one line; Deadline missed goes underneath */
+:is(#rows,#pmRowClone) .row>.cell:has(.orderby){overflow:visible;} .pl-chip.on{background:var(--periwinkle-deep);color:#fff;}
+/* Sup / Cus lead chips under Order by — same tints as the Sup / Cus date lines */
+:is(#rows,#pmRowClone) .row .dl-line:has(.ob-pick) .dv .dt{right:30px!important;} /* time sits left of the Order by calendar */
+.pl-chip.pl-sup.eff,.pl-chip.pl-cus.eff{box-shadow:inset 0 0 0 1.5px var(--periwinkle-deep);} /* adjusted in any way (project lead time, or set by the line's own dates): the accent outline */
+.pl-chip.pl-sup{background:color-mix(in srgb,var(--blossom) 16%,#fff);color:var(--ink);} .pl-chip.pl-cus{background:color-mix(in srgb,var(--spearmint) 12%,#fff);color:var(--ink);}
+.pl-chip.pl-sup.on{background:color-mix(in srgb,var(--blossom) 16%,#fff);color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--periwinkle-deep);} .pl-chip.pl-cus.on{background:color-mix(in srgb,var(--spearmint) 12%,#fff);color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--periwinkle-deep);}
+.pl-note{cursor:pointer;text-decoration:underline dotted;text-underline-offset:2px;}
+.plpop{width:300px;} .plpop .pl-sub{font-size:11.5px;color:var(--text-soft);margin:-5px 0 10px;}
+.plpop .pl-f{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px;font-size:12.5px;font-weight:700;color:var(--ink);}
+.plpop .pl-f>span,.plpop .pl-row>span{display:flex;flex-direction:column;}
+.plpop small{font-size:10.5px;font-weight:600;color:var(--muted);}
+.plpop .pl-f input{width:72px;margin:0;text-align:right;} .plpop .pl-f input.ov{border-color:var(--periwinkle);background:var(--tint-peri,#eceef9);}
+.plpop .pl-row{display:flex;justify-content:space-between;align-items:center;font-size:12.5px;color:var(--text-soft);padding:6px 0;border-top:1px dashed var(--line-soft);margin-bottom:6px;} .plpop .pl-row b{color:var(--ink);}
+.plpop .pl-warn{font-size:11.5px;color:#b42318;font-weight:600;margin:0 0 8px;} .plpop .pl-warn:empty{display:none;}
 .suppop .sp-hd{font-size:11px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);margin-bottom:9px;}
 .suppop input{font-family:var(--sans);font-size:13px;font-weight:600;color:var(--ink);border:1.5px solid var(--line-soft);border-radius:9px;padding:8px 10px;width:100%;box-sizing:border-box;background:#fff;margin-bottom:8px;}
 .suppop input:focus{outline:0;border-color:var(--periwinkle);}
 .suppop .sp-acts{display:flex;align-items:center;gap:10px;}
 .suppop .sp-save{font-family:var(--sans);font-size:12.5px;font-weight:800;color:#fff;background:var(--periwinkle-deep);border:0;border-radius:9px;padding:8px 18px;cursor:pointer;}
 .suppop .sp-clear{font-family:var(--sans);font-size:12px;font-weight:700;color:var(--periwinkle-deep);background:none;border:0;cursor:pointer;text-decoration:underline;text-underline-offset:2px;}
+.suppop .sp-who{font-size:12.5px;color:var(--text-soft);margin:-4px 0 10px;} .suppop .sp-who b{color:var(--ink);font-weight:700;}
+.suppop .sp-subn{text-transform:none;letter-spacing:0;color:var(--ink);}
+.suppop .sp-stockchk{display:block;margin-top:4px;color:var(--text-soft);} .suppop .sp-stockchk.late{color:#b4232c;}
+.suppop .sp-sub{font-size:11px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin:4px 0 6px;}
+.suppop .sp-obrow{display:flex;gap:6px;} .suppop .sp-obrow input{flex:1;margin-bottom:6px;}
+.suppop .sp-obt{font:600 13px var(--sans);color:var(--ink);border:1.5px solid var(--line-soft);border-radius:9px;padding:7px 8px;background:#fff;height:37px;margin-bottom:6px;}
+.suppop .sp-cus{font-size:11.5px;color:var(--text-soft);font-weight:600;margin:0 0 9px;}
+.suppop .sp-cus:empty{display:none;}
 .suppop .sp-note{font-size:11px;color:var(--text-soft);line-height:1.45;margin-top:9px;}
+.suppop.hub{width:330px;}
+.ropop{width:340px;} .ropop .ro-bad{font-style:normal;color:#b4232c;}
+.ropop .ro-out{border-radius:10px;padding:9px 11px;margin-top:4px;font-size:12px;line-height:1.45;display:flex;flex-direction:column;gap:3px;}
+.ropop .ro-out.ok{background:#e3f5ec;color:#1d7a52;} .ropop .ro-out.wait{background:#fff4dc;color:#7a4e00;} .ropop .ro-out b{font-size:12.5px;}
+
+.suppop .hub-hd{display:flex;align-items:center;justify-content:space-between;gap:8px;} .suppop .hub-hd .supchip{cursor:default;}
+.suppop .hub-tabs{display:flex;background:var(--paper-2,#f3f4f8);border-radius:9px;padding:3px;margin:0 0 11px;}
+.suppop .hub-tabs button{flex:1;border:0;background:none;font:700 11.5px var(--sans);color:var(--text-soft);padding:6px 4px;border-radius:7px;cursor:pointer;}
+.suppop .hub-tabs button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(20,22,45,.12);}
+.suppop .hub-acts{flex-wrap:wrap;gap:6px 12px;margin-top:10px;}
+.suppop .sp-msg{font-size:11.5px;font-weight:700;color:#b4232c;margin-top:6px;} .suppop .sp-msg:empty{display:none;}
+.suppop .sp-note .sp-clear{font-size:11px;padding:0;}
 .suppop .sp-row{display:flex;justify-content:space-between;gap:12px;font-size:12.5px;margin-bottom:6px;}
 .suppop .sp-row b{font-size:10px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);white-space:nowrap;align-self:center;}
 .suppop .sp-row span{font-weight:700;color:var(--ink);text-align:right;}
 .nofail{display:inline-block;font-size:9px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:#d33a22;background:rgba(255,46,23,.12);border-radius:5px;padding:1px 6px;}
+.supchip{display:inline-block;border:0;font:700 10.5px var(--sans);border-radius:999px;padding:2px 8px;white-space:nowrap;flex:none;cursor:pointer;background:var(--paper-2,#f3f4f8);color:var(--ink-3,#4a4f63);}
+span.supchip{cursor:help;} .supchip.ok{background:#e3f5ec;color:#1d7a52;} .supchip.wait{background:#fff4dc;color:#9a6200;} .supchip.bad{background:#fde8e8;color:#b4232c;}
+.supchip.ask{background:#fff;color:var(--periwinkle-deep);box-shadow:inset 0 0 0 1.5px var(--periwinkle-deep);} button.supchip:hover{filter:brightness(.96);box-shadow:0 0 0 1.5px currentColor;}
+.supchip.xp{font:800 9px var(--sans);letter-spacing:.04em;text-transform:uppercase;color:#9a6200;background:#fff4dc;border-radius:5px;padding:2px 6px;box-shadow:none;}
+button.supchip.xp:hover{box-shadow:0 0 0 1.5px #e0b45c;filter:none;}
+.rushtag{display:inline-block;font-size:9px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:#9a6200;background:#fff4dc;border-radius:5px;padding:1px 6px;margin-left:5px;white-space:nowrap;cursor:help;}
 .leadbadge{margin-top:5px;}
 .missed-date{text-decoration:line-through;text-decoration-thickness:2px;text-decoration-color:var(--muted);color:var(--ink);font-weight:700;}
 .leadbtn{margin-left:8px;font-family:inherit;font-size:11px;font-weight:800;letter-spacing:.02em;border-radius:999px;padding:2px 9px;cursor:pointer;border:1px solid var(--line);background:#fff;color:var(--periwinkle-deep);transition:background .14s,color .14s,border-color .14s;}
@@ -444,6 +515,7 @@ html.embed #filterBarTok{display:none!important;}
 .day.rush{position:relative;}
 .day.rush::after{content:"";position:absolute;bottom:3px;left:50%;transform:translateX(-50%);width:4px;height:4px;border-radius:50%;background:var(--flare);}
 .day.disabled{opacity:.32;pointer-events:none;}
+.day.closed{pointer-events:auto;cursor:not-allowed;text-decoration:line-through;} /* bank holiday / your closure: hover says why */
 .dp-legend{display:flex;align-items:center;gap:7px;font-size:11px;color:var(--text-soft);font-weight:600;margin-top:10px;padding-top:9px;border-top:1px solid var(--line-soft);}
 .dp-legend .dot{width:5px;height:5px;border-radius:50%;background:var(--flare);flex:none;}
 .dp-mode{display:flex;gap:4px;background:var(--paper-2);border-radius:9px;padding:3px;margin-bottom:8px;}
@@ -959,6 +1031,9 @@ html.pm-isopen .titlerow.stuck .pm-close,html.pm-isopen .titlerow.stuck [id*="pm
 /* version tag sits right after its label instead of at the far edge of the column */
 :is(#rows,#pmRowClone) .acts .actrow:has(.vertag)>.bar,:is(#rows,#pmRowClone) .acts .actrow:has(.vertag)>.asub{display:none!important;}
 :is(#rows,#pmRowClone) .acts .actrow:has(.vertag){grid-template-columns:22px max-content max-content!important;}
+/* list rows: the Design status shows beside the version tag, as on the main Projects page */
+#rows .acts .actrow:has(.vertag){grid-template-columns:22px 58px minmax(0,1fr) auto auto!important;}
+#rows .acts .actrow:has(.vertag)>.asub{display:inline-block!important;grid-column:3!important;grid-row:1!important;justify-self:end!important;}
 :is(#rows,#pmRowClone) .acts .actrow>.vertag{grid-column:3!important;grid-row:1!important;justify-self:start!important;margin:0 0 0 -6px!important;font-size:10px!important;padding:1px 5px!important;}
 :is(#rows,#pmRowClone) .row .status *{white-space:nowrap!important;}
 :is(#rows,#pmRowClone) .row>.cell:has(.orderbtn),:is(#rows,#pmRowClone) .row>.cell:has(.statuspill),:is(#rows,#pmRowClone) .row>.cell:nth-child(7){padding-left:8px!important;padding-right:8px!important;}
@@ -1000,7 +1075,7 @@ html.pm-isopen .titlerow.stuck .pm-close,html.pm-isopen .titlerow.stuck [id*="pm
 <script>(function(){ const RX=/\b(\d{1,2})(st|nd|rd|th)\b/g, DAY=/\b(Mon|Tue|Wed|Thu|Fri|Sat|Sun)\./g, EOD=/,\s*(17:00|17:30|18:00|23:59|00:00)\b/g;
   // display-only tidy of dates: no ordinals, no full stop after the day, no time when it's end of day
   const tidy=s=>s.replace(RX,'$1').replace(DAY,'$1').replace(EOD,'');
-  const clean=root=>{ const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT); let n; while((n=w.nextNode())){ const v=tidy(n.nodeValue); if(v!==n.nodeValue) n.nodeValue=v; }
+  const clean=root=>{ const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT); let n; while((n=w.nextNode())){ const v=(n.parentElement&&n.parentElement.closest('.obwrap'))?n.nodeValue.replace(RX,'$1').replace(DAY,'$1'):tidy(n.nodeValue); /* order-by deadlines keep their time, even 17:00 */ if(v!==n.nodeValue) n.nodeValue=v; }
     // tint Cus / Sup lines
     root.querySelectorAll&&root.querySelectorAll('.dl-line>.dk').forEach(k=>{ const l=k.parentElement, t=k.textContent.trim().toLowerCase(); l.classList.toggle('dl-cus',t==='cus'); l.classList.toggle('dl-sup',t==='sup'); });
     // a time sits at the end of the date line
@@ -1503,22 +1578,28 @@ html.ovmodal main>*:not(#pmodal):not(script):not(style){visibility:hidden;}
   </div>
 </div>
 
-<script src="lead-times.js?v=3"></script>
-<script src="delivery-confirm.js"></script>
+<script src="lead-times.js?v=5"></script>
+<script src="work-calendar.js?v=4"></script>
+<script src="delivery-confirm.js?v=2"></script>
 <script src="image-slot.js"></script>
 <script src="store-feed.js?v=2"></script>
 <script src="sus-data.js?v=3"></script>
-<script src="sus-score.js?v=11"></script>
+<script src="sus-score.js?v=21"></script>
 <script src="dist-projects-data.js?v=7"></script>
 <script src="proj-state.js?v=3"></script>
 <script src="project-ref.js?v=1"></script>
 <script>addEventListener('DOMContentLoaded',()=>{ const el=document.getElementById('projRef'); if(el&&window.MSPREF){ const pid=new URLSearchParams(location.search).get('pid')||'autumn'; el.textContent=MSPREF.of(pid); } });</script>
-<script src="two-supplier.js?v=10"></script>
+<script src="two-supplier.js?v=17"></script>
 <script src="product-warnings.js?v=4"></script>
 <script src="sample-policy.js?v=1"></script>
-<script src="product-modal.js?v=153"></script>
+<script src="dist-prices.js?v=3"></script>
+<script src="branding-methods.js?v=2"></script>
+<script src="price-table.js?v=3"></script>
+<script src="decorator-prices.js?v=6"></script>
+<script src="decor-pair.js?v=3"></script>
+<script src="product-modal.js?v=159"></script>
 <script src="store-listing.js?v=1"></script>
-<script src="order-data.js?v=8"></script>
+<script src="order-data.js?v=12"></script>
 <script src="po-lines.js?v=1"></script>
 <script>
 const ACT = ['Design','Price','Sample','Stock'];
@@ -1646,6 +1727,19 @@ const products = [
     status:{type:'clock', label:'In Progress'}
   },
   {
+    // TWO-SUPPLIER example (Standard date): blank tee from Fjord Textiles → screen printed by PrintHouse Studio, who deliver to the customer.
+    // The delivery date is set on first load: today's earliest delivery + 3 working days (seedLeadPlus).
+    name:'Organic Cotton T-Shirt', img:'clothing',
+    actions:[
+      {st:'approved', bars:[1,1,1], sub:'Approved'},
+      {st:'approved', bars:[1,1,1], sub:'Approved'},
+      {st:'approved', bars:[1,1,1], sub:'Approved'},
+      {st:'withacm', bars:[1,1,0], sub:'Being Checked', subMuted:true}
+    ],
+    qty:150, each:7.95, delivery:'', deliveryISO:'', nofail:false, seedLeadPlus:3,
+    status:{type:'order'}
+  },
+  {
     name:'Prodir Ds8 True Biotic Pen', img:'pen',
     actions:[
       {st:'withacm', bars:[1,0,0], sub:'With Studio', subMuted:true},
@@ -1722,7 +1816,7 @@ const rowMeta = [
 products.forEach((p,i)=>{ const m=rowMeta[i]||{}; p.flag=m.flag; p.comments=m.comments; });
 // ---- embedded data source: build this project's products from the distributor master data ----
 if(EMBED_PID && EMBED_PID!=='autumn' && typeof DPROJ!=='undefined'){(function(){
-  const proj=DPROJ.all().find(x=>x.id===EMBED_PID); if(!proj) return;
+  const proj=DPROJ.all().find(x=>x.id===EMBED_PID); if(!proj) return; window.__projMeta={name:proj.name,customer:proj.customer};
   const IM=[[/cable|charg/i,'cable'],[/mouse/i,'mouse'],[/notebook|folder|programme|book|card/i,'book'],[/pen|pencil|stylus/i,'pen'],[/bag|tote|duffle|sleeve|hamper|pouch/i,'bag'],[/garden|seed|candle|plant/i,'garden'],[/cup|mug|bottle|tin|drink|pint|stones/i,'drinkware'],[/tee|shirt|sweat|hoodie|beanie|cap|hat|apron|lanyard|wristband|umbrella/i,'clothing'],[/display|decal|board|frame|banner|runner|sticker|wrap|tissue|box|reel|badge/i,'exhibition'],[/desk|tray|coaster|holder|mints/i,'desk']];
   const img=n=>{ for(const [re,k] of IM){ if(re.test(n)) return k; } return 'lifestyle'; };
   /* per-stage action states — full Status Reference vocabulary, varied deterministically per product */
@@ -1832,6 +1926,11 @@ if(EMBED){
   try{ new ResizeObserver(sendH).observe(document.documentElement); }catch(e){}
   window.addEventListener('load',sendH); setTimeout(sendH,600);
 }
+// demo clock: this project runs on today's date (a weekend rolls to Monday), 09:00 — embeds keep the master page's basis
+const NOW_FIXED=(m=>m?new Date(decodeURIComponent(m[1])):null)(/[?&]now=([^&]+)/.exec(location.search)); // ?now=2026-12-07T12:30 freezes the clock (testing)
+function clockNow(){ if(NOW_FIXED&&!isNaN(NOW_FIXED)) return new Date(NOW_FIXED); const d=new Date();
+  if(d.getDay()===0||d.getDay()===6){ d.setHours(9,0,0,0); while(d.getDay()===0||d.getDay()===6) d.setDate(d.getDate()+1); } return d; } // weekends: Monday 09:00
+if(window.MSLead && !EMBED){ MSLead.NOW=clockNow(); }
 const NOW = (window.MSLead&&MSLead.NOW)||new Date(2025,9,9,12,0); // app "today": Thu 9 Oct 2025, 12:00
 const supplierOf = {'Eco Wheat-Straw Charging Cable':'Lumen Goods','Xoopar Pokket Wireless Mouse':'Lumen Goods','Tech Travel Bag':'Veloce Print','RPET Document Pouch':'Veloce Print','Recycled Cotton Tote':'GreenStock','Prodir Ds8 True Biotic Pen':'Lumen Goods','Seed Pencil Set':'GreenStock','Hoton A5 Kraft Paper Notebook':'GreenStock','Desktop Garden':'GreenStock','Cork Cover Notebook (2024)':'GreenStock'};
 const supLeadDays = {'RPET Document Pouch':8,'Prodir Ds8 True Biotic Pen':12,'Hoton A5 Kraft Paper Notebook':15,'Desktop Garden':20};
@@ -1841,6 +1940,7 @@ const productVariants = {
   'Tech Travel Bag':{colours:['Charcoal','Navy'],sizes:['One size']},
   'RPET Document Pouch':{colours:['Black','Grey'],sizes:['A5','A4']},
   'Recycled Cotton Tote':{colours:['Natural','Black'],sizes:['Standard','Large']},
+  'Organic Cotton T-Shirt':{colours:['White','Navy','Heather Grey'],sizes:['S','M','L','XL']},
   'Prodir Ds8 True Biotic Pen':{colours:['White','Blue','Black'],sizes:['One size']},
   'Seed Pencil Set':{colours:['Natural'],sizes:['Set of 6']},
   'Hoton A5 Kraft Paper Notebook':{colours:['Kraft'],sizes:['A5']},
@@ -1853,22 +1953,150 @@ const SUPPLIERS=['Veloce Print','Lumen Goods','Fjord Textiles','Baltic Promo Wor
 const two2 = p => window.MSTWO?MSTWO.get(p.name,'autumn'):null;
 const supplierName = p => { const t=two2(p); if(t) return t.brand; if(supplierOf[p.name]) return supplierOf[p.name];
   let x=0; for(const ch of p.name) x=(x*31+ch.charCodeAt(0))>>>0; return SUPPLIERS[x%SUPPLIERS.length]; };
-// two-supplier lines: blank supplier lead + transit to the decorator + decorator lead
-const blankLead = p => { const t=two2(p); if(t&&t.blankLead!=null) return t.blankLead; return 6; };
-const supLead = p => { const t=two2(p); if(t) return blankLead(p)+t.transit+t.brandLead; return supLeadDays[p.name] || 10; };
-window.__leadParts = p => { const t=two2(p); return t?{blank:t.blank,blankLead:blankLead(p),transit:t.transit,brand:t.brand,brandLead:t.brandLead,lieu:window.MSLead?MSLead.lieuFor(t.brand):3}:null; };
-const custLeadDays = p => window.MSLead ? MSLead.custLead(supLead(p), supplierName(p)) : supLead(p)+3;
+// two-supplier lines: blank supplier lead + transit to the decorator + decorator lead, then ONE set of days in lieu (the decorator's)
+// project overrides (ms-proj-lead {autumn:{name:{sup,supWho,blank,blankWho,transit,brandLead,brandWho,cust}}}) — a part's override only counts while the same supplier is on the line
+const PLEAD_KEY='ms-proj-lead';
+function pLeadLoad(){ try{ return JSON.parse(localStorage.getItem(PLEAD_KEY)||'{}')||{}; }catch(e){ return {}; } }
+const pLeadOv = p => (pLeadLoad().autumn||{})[p.name]||{};
+function pLeadSave(name,v){ const o=pLeadLoad(); o.autumn=o.autumn||{}; if(v&&Object.keys(v).length) o.autumn[name]=v; else delete o.autumn[name]; try{ localStorage.setItem(PLEAD_KEY,JSON.stringify(o)); }catch(e){} }
+const prodLead = p => supLeadDays[p.name] || 10; // the product's own lead time (feed, or the store's lead time override)
+const blankLeadDef = p => { const t=two2(p); return (t&&t.blankLead!=null)?t.blankLead:1; };
+const blankLead = p => { const o=pLeadOv(p), t=two2(p); return (t&&o.blank!=null&&o.blankWho===t.blank)?o.blank:blankLeadDef(p); };
+const transitOf = p => { const o=pLeadOv(p), t=two2(p); if(!t) return 0; return (o.transit!=null&&o.blankWho===t.blank&&o.brandWho===t.brand)?o.transit:t.transit; };
+const brandLeadOf = p => { const o=pLeadOv(p), t=two2(p); if(!t) return 0; return (o.brandLead!=null&&o.brandWho===t.brand)?o.brandLead:t.brandLead; };
+const supLeadDef = p => { const t=two2(p); return t?blankLeadDef(p)+t.transit+t.brandLead:prodLead(p); };
+const supLead = p => { const t=two2(p); if(t) return blankLead(p)+transitOf(p)+brandLeadOf(p); const o=pLeadOv(p); return (o.sup!=null&&o.supWho===supplierName(p))?o.sup:prodLead(p); };
+window.__leadParts = p => { const t=two2(p); return t?{blank:t.blank,blankLead:blankLead(p),transit:transitOf(p),brand:t.brand,brandLead:brandLeadOf(p),lieu:window.MSLead?MSLead.lieuFor(t.brand):3}:null; };
+const custLeadDef = p => window.MSLead ? MSLead.custLead(supLead(p), supplierName(p)) : supLead(p)+3;
+const custLeadDays = p => { const o=pLeadOv(p); return o.cust!=null?o.cust:custLeadDef(p); };
+const leadEdited = p => supLead(p)!==supLeadDef(p) || pLeadOv(p).cust!=null;
+// working days between two dates on a calendar (days after `from`, up to and including `to`)
+function wdBetween(from,to,owner){ const C=window.MSCAL; const a=new Date(from); a.setHours(0,0,0,0); const b=new Date(to); b.setHours(0,0,0,0); if(b<=a) return 0; let n=0; const d=new Date(a); while(d<b){ d.setDate(d.getDate()+1); if(C?C.isWorking(d,owner):(d.getDay()%6!==0)) n++; } return n; }
+// the lead times the line's actual dates give (manual / confirmed / critical dates can differ from the standard lead time)
+function effLeads(p){ if(isAsap(p)) return null; let ob=null; try{ ob=obTs(p); }catch(e){} if(ob===null) return null; const t=two2(p), owner='sup:'+(t?t.brand:supplierName(p));
+  const supISO=(p.supManual&&p.supManual.iso)||(p.sup==='confirmed'&&p.confirmData&&p.confirmData.supplierDeliveryISO)||(p.twoConf&&p.twoConf.brand&&p.twoConf.brand.st==='confirmed'&&p.twoConf.brand.deliveryISO)||null;
+  return { sup: supISO?wdBetween(ob,new Date(supISO+'T00:00'),owner):null, cust: wdBetween(ob,parseDelivery(p),'dist') }; }
+const plChip = p => { const se=supLead(p)!==supLeadDef(p), ce=pLeadOv(p).cust!=null, t=two2(p), E=effLeads(p)||{};
+  const sv=E.sup!=null&&E.sup!==supLead(p)?E.sup:null, cv=E.cust!=null&&E.cust!==custLeadDays(p)?E.cust:null;
+  const why=' — set by this line’s dates ('+(p.supManual?'manual':isRush(p)?'express':'agreed')+'). Standard lead time is ';
+  return `<button class="pl-chip pl-sup${se?' on':''}${sv!=null?' eff':''}" data-pledit title="Supplier lead time: ${sv!=null?sv+' working days'+why+supLead(p)+'.':supLead(p)+' working days'}${t?` (${blankLead(p)} blank + ${transitOf(p)} transit + ${brandLeadOf(p)} branding)`:''}${se?' · adjusted for this project':''} — click to change">LT ${sv!=null?sv:supLead(p)}d${se?' ✎':''}</button><button class="pl-chip pl-cus${ce?' on':''}${cv!=null?' eff':''}" data-pledit title="Customer lead time: ${cv!=null?cv+' working days'+why+custLeadDays(p)+'.':custLeadDays(p)+' working days'}${ce?' · adjusted for this project':''} — click to change">LT ${cv!=null?cv:custLeadDays(p)}d${ce?' ✎':''}</button>`; };
 function parseDelivery(p){ return p.deliveryISO ? new Date(p.deliveryISO+'T00:00') : null; }
+// lead-time chain on real calendars (work-calendar.js): each part counts on its own calendar —
+// supplier lead on the supplier's (their bank holidays + closures), transit on the blank supplier's bank holidays,
+// days in lieu on yours. leadBack: customer delivery → supplier delivery → order date. leadFwd: order date → delivery.
+function leadParts(p){ const t=two2(p), C=window.MSCAL;
+  const buf={days:Math.max(0,custLeadDays(p)-supLead(p)), owner:'dist'};
+  const sup=t?[{days:blankLead(p),owner:'sup:'+t.blank},{days:transitOf(p),owner:{region:C?C.regionOf('sup:'+t.blank):'EW'}},{days:brandLeadOf(p),owner:'sup:'+t.brand}]
+             :[{days:supLead(p),owner:'sup:'+supplierName(p)}];
+  return {sup,buf}; }
+function wdStep(d,n,owner,dir,sk){ const C=window.MSCAL, ML=window.MSLead;
+  if(C){ const r=dir<0?C.sub(d,n,owner):C.add(d,n,owner); sk.push(...r.skipped); return r.date; }
+  return ML?(dir<0?ML.subWorkingDays(d,n):ML.addWorkingDays(d,n)):new Date(new Date(d).getTime()+dir*n*86400000); }
+function leadBack(p,del){ const L=leadParts(p), sk=[]; const supDel=wdStep(del,L.buf.days,L.buf.owner,-1,sk); let d=supDel;
+  for(let k=L.sup.length-1;k>=0;k--) d=wdStep(d,L.sup[k].days,L.sup[k].owner,-1,sk);
+  return {order:d, supDel, skipped:sk, why:window.MSCAL?MSCAL.explain(sk):''}; }
+function leadFwd(p,start){ const L=leadParts(p), sk=[]; let d=new Date(start);
+  L.sup.forEach(x=>{ d=wdStep(d,x.days,x.owner,1,sk); }); const supDel=d; const del=wdStep(d,L.buf.days,L.buf.owner,1,sk);
+  return {del, supDel, skipped:sk, why:window.MSCAL?MSCAL.explain(sk):''}; }
+window.MSLeadChain={back:leadBack, fwd:leadFwd};
+// which date a line works from: the customer's delivery date (default) or an order date the distributor plans (p.anchor='order', p.orderPlanISO).
+// ASAP lines are ordered today (or on the planned order date) — their estimated delivery moves on each day.
+const isAsap = p => !p.delivery || p.delivery==='asap' || !p.deliveryISO;
+const liveLine = p => { const t=p.status&&p.status.type; return t!=='ordered'&&t!=='archived'&&t!=='pause'; };
+const dShort = d => new Date(d).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'});
+function asapOrderDate(p){ const C=window.MSCAL; const d=new Date(NOW); d.setHours(0,0,0,0);
+  if(p.anchor==='order'&&p.orderPlanISO){ const pd=new Date(p.orderPlanISO+'T00:00'); if(pd>d) d.setTime(pd.getTime()); }
+  const cut=()=>{ const sd=new Date(d); sd.setHours(17,0,0,0); return window.MSLead&&MSLead.custDeadline?MSLead.custDeadline(sd):sd; };
+  if(C){ let g=0; while((!C.isWorking(d,'dist')||cut()<=NOW)&&g++<40) d.setDate(d.getDate()+1); } return d; } // past today's customer cut-off → next working day
+const asapEst = p => leadFwd(p, asapOrderDate(p)).del;
+const asapEstHTML = p => { if(!liveLine(p)) return ''; const od=asapOrderDate(p), F=leadFwd(p,od), today=od.toDateString()===new Date(new Date(NOW).setHours(0,0,0,0)).toDateString();
+  return ` <span class="asapest" title="Estimated: ordered ${today?'today':dShort(od)} → supplier delivers ${dShort(F.supDel)} (${supLead(p)} working days) → customer ${dShort(F.del)} (+${Math.max(0,custLeadDays(p)-supLead(p))} working days).${F.why?' '+F.why+'.':''} Moves on each day it isn’t ordered.">(${dShort(F.del)})</span>`; };
+function applyOrderAnchor(p){ const ML=window.MSLead; if(p.anchor!=='order'||!p.orderPlanISO||isAsap(p)||!ML) return;
+  const od=new Date(p.orderPlanISO+'T00:00'), f=leadFwd(p,od); p.deliveryISO=ML.isoDate(f.del); p.delivery=ML.fmtDate(f.del); p.orderISO=p.orderPlanISO+'T'+(p.orderPlanTime||'17:00'); p.orderDisplay=ML.fmtDate(od); }
+function lateDays(p){ if(p.anchor!=='order'||!p.custAskISO||isAsap(p)||p.deliveryISO<=p.custAskISO) return 0; const C=window.MSCAL;
+  const d=new Date(p.custAskISO+'T00:00'), e=new Date(p.deliveryISO+'T00:00'); let n=0; while(d<e){ d.setDate(d.getDate()+1); if(!C||C.isWorking(d,'dist')) n++; } return n; }
+// Critical date inside the lead time ("rush"): the supplier order-by can't be in the past — it defaults to 24 hours
+// after the critical date was chosen (p.critSetAt), rolled to the same time on the next working day and kept within 09:00–17:00.
+// ---- two-supplier agreements & confirmations ----
+// stock-by: agreed with the branding supplier (supManual.stockBy) or worked out (supplier delivery − decorator lead, on their calendar)
+function stockByISO(p){ const t=two2(p); if(!t||!window.MSLead) return null; if(p.supManual&&p.supManual.stockBy) return p.supManual.stockBy;
+  let base=(p.supManual&&p.supManual.iso)?new Date(p.supManual.iso+'T00:00'):null;
+  if(!base&&p.twoConf&&p.twoConf.brand&&p.twoConf.brand.deliveryISO) base=new Date(p.twoConf.brand.deliveryISO+'T00:00');
+  if(!base&&!isAsap(p)) base=leadBack(p,parseDelivery(p)).supDel; if(!base&&isAsap(p)) base=leadFwd(p,asapOrderDate(p)).supDel; if(!base) return null;
+  return MSLead.isoDate(window.MSCAL?MSCAL.subWD(base,brandLeadOf(p),'sup:'+t.brand):MSLead.subWorkingDays(base,brandLeadOf(p))); }
+// when confirmed blank stock reaches the decorator (dispatch + transit)
+function stockArrives(p){ const t=two2(p), b=p.twoConf&&p.twoConf.blank; if(!t||!b||!b.dispatchISO) return null; const C=window.MSCAL, d=new Date(b.dispatchISO+'T00:00');
+  return C?C.addWD(d,transitOf(p),{region:C.regionOf('sup:'+t.blank)}):MSLead.addWorkingDays(d,transitOf(p)); }
+// slippage: confirmed dispatch + transit lands after the stock-by date
+function stockSlip(p){ const a=stockArrives(p), sb=stockByISO(p); if(!a||!sb) return 0; const ai=MSLead.isoDate(a); if(ai<=sb) return 0; let n=0; const d=new Date(sb+'T00:00'); while(MSLead.isoDate(d)<ai){ d.setDate(d.getDate()+1); if(!window.MSCAL||MSCAL.isWorking(d,'sup:'+two2(p).brand)) n++; } return n||1; }
+const twoConfCount = p => { const c=p.twoConf||{}; return (c.blank&&c.blank.st==='confirmed'?1:0)+(c.brand&&c.brand.st==='confirmed'?1:0); };
+// a manually agreed order-by (Supplier delivery date window): beats every worked-out order-by
+const manualOB = p => (p.supManual&&p.supManual.orderBy)||null;
+// time selects next to a date: on today's date, times already gone are disabled (and a gone selection moves to the next one)
+function limitTimes(dateEl,timeSel){ if(!dateEl||!timeSel) return; const today=MSLead.isoDate(new Date(NOW)), nowHM=String(NOW.getHours()).padStart(2,'0')+':'+String(NOW.getMinutes()).padStart(2,'0');
+  let firstOk=null; [...timeSel.options].forEach(o=>{ const gone=dateEl.value===today&&o.value<=nowHM; o.disabled=gone; if(!gone&&!firstOk) firstOk=o.value; });
+  if(timeSel.selectedOptions[0]&&timeSel.selectedOptions[0].disabled&&firstOk) timeSel.value=firstOk; }
+// Two separate ideas: No-fail (p.nofail, chosen — the date mustn't be missed) and Express (worked out — the date is
+// sooner than the lead time allowed when it was chosen, p.dateSetAt). Only Express needs the supplier's confirmation.
+const rushRef = p => p.dateSetAt||p.critSetAt||null;
+function isRush(p){ if(isAsap(p)||!p.deliveryISO||!window.MSLead||p.anchor==='order') return false; const ref=rushRef(p); if(!ref) return false;
+  const ob=leadBack(p,parseDelivery(p)).order; ob.setHours(17,0,0,0); return ob.getTime()<new Date(ref).getTime(); }
+const needsConf = p => isRush(p) || (!!p.reorderAt && !!p.nofail && !isAsap(p)); // Express always; on a re-order a No-fail date needs confirming too
+window.MSIsExpress = p => { try{ return isRush(p); }catch(e){ return false; } }; // carried into the order spec (supply.express)
+function rushTs(p){ if(!isRush(p)) return null; const d=new Date(rushRef(p)), C=window.MSCAL; d.setDate(d.getDate()+1);
+  let g=0; while(C&&!C.isWorking(d,'dist')&&g++<40) d.setDate(d.getDate()+1);
+  const h=d.getHours()+d.getMinutes()/60; if(h>17) d.setHours(17,0,0,0); else if(h<9) d.setHours(9,0,0,0); d.setSeconds(0,0); return d.getTime(); }
+function clearAnchor(p){ p.anchor=null; p.orderPlanISO=null; p.orderPlanTime=null; p.custAskISO=null; p.custAsk=null; }
 function triggerMissed(p){ p.deadlineMissed=true; p.sup='none'; p.orderISO=null; p.orderDisplay=null; if(p.confirmData){ p.confirmData.orderRequiredISO=''; p.confirmData.orderRequiredDisplay=''; p.confirmData.proofISO=''; p.confirmData.proofDisplay=''; } p.status={type:'clock',label:'In Progress'}; }
-function deliveryReady(p){ if(p.deadlineMissed) return false; if(p.delivery==='asap'||!p.delivery) return true; if(!p.nofail) return true; return p.sup==='confirmed'; }
-function normalizeDelivery(){ products.forEach(p=>{ if(!p.delivery || p.delivery==='asap' || !p.deliveryISO) return; if(p.nofail){ if(p.sup==='confirmed' && p.confirmData){ p.orderISO=p.confirmData.orderRequiredISO; p.orderDisplay=p.confirmData.orderRequiredDisplay; } } else if(!p.orderISO && window.MSLead){ const od=MSLead.subWorkingDays(parseDelivery(p), custLeadDays(p)); p.orderISO=MSLead.isoDate(od)+'T17:00'; p.orderDisplay=MSLead.fmtDate(od); } }); }
-(function(){ try{ const saved=JSON.parse(localStorage.getItem(STATE_KEY)||'{}'); products.forEach(p=>{ const v=saved[p.name]; if(!v)return; if(v.sts) p.actions.forEach((a,i)=>{ if(v.sts[i]){ a.st=v.sts[i]; syncActionSub(p,i,['design','price','sample','stock'][i]); } }); if(v.status) p.status=v.status; ['design','delivery','deliveryISO','nofail','sup','confirmData','orderISO','orderDisplay','stockReq','stockReservedUntilISO','stockReservedUntilDisplay','deadlineMissed','supManual','flag'].forEach(k=>{ if(k in v) p[k]=v[k]; }); if(v.price && window.MSModal && MSModal.restorePriceState) MSModal.restorePriceState(p, v.price); if(p.design && window.MSModal && MSModal.rollDesign){ p.actions[0].st=MSModal.rollDesign(p); } }); }catch(e){} })();
+function deliveryReady(p){ if(p.deadlineMissed) return false; if(p.delivery==='asap'||!p.delivery) return true; if(!needsConf(p)) return true; return p.sup==='confirmed'; }
+function normalizeDelivery(){ products.forEach(p=>{ if(!p.delivery || p.delivery==='asap' || !p.deliveryISO) return; if(manualOB(p)&&window.MSLead){ p.orderISO=manualOB(p); p.orderDisplay=MSLead.fmtDate(new Date(p.orderISO)); return; } if(isRush(p)){ if(p.sup==='confirmed'&&p.confirmData&&p.confirmData.orderRequiredISO){ p.orderISO=p.confirmData.orderRequiredISO; p.orderDisplay=p.confirmData.orderRequiredDisplay; } else { p.orderISO=null; p.orderDisplay=null; } return; } /* Express: agreed deadline, or 24 hours from choosing (obTs) */ if(p.anchor==='order'){ applyOrderAnchor(p); return; } if(p.sup==='confirmed'&&p.confirmData&&p.confirmData.orderRequiredISO){ p.orderISO=p.confirmData.orderRequiredISO; p.orderDisplay=p.confirmData.orderRequiredDisplay; return; } /* not express: an agreed deadline if there is one, otherwise from the lead time */ if(window.MSLead){ if(p.deadlineMissed) return; const od=leadBack(p,parseDelivery(p)).order; p.orderISO=MSLead.isoDate(od)+'T17:00'; p.orderDisplay=MSLead.fmtDate(od); } }); }
+(function(){ try{ const saved=JSON.parse(localStorage.getItem(STATE_KEY)||'{}'); products.forEach(p=>{ const v=saved[p.name]; if(!v)return; if(v.sts) p.actions.forEach((a,i)=>{ if(v.sts[i]){ a.st=v.sts[i]; syncActionSub(p,i,['design','price','sample','stock'][i]); } }); if(v.status) p.status=v.status; ['design','delivery','deliveryISO','nofail','sup','confirmData','orderISO','orderDisplay','stockReq','stockReservedUntilISO','stockReservedUntilDisplay','deadlineMissed','supManual','flag','anchor','critSetAt','dateSetAt','twoConf','orderPlanISO','orderPlanTime','custAskISO','custAsk','custNotified','supConfManual','lastOrder','orderHistory','reorderAt'].forEach(k=>{ if(k in v) p[k]=v[k]; }); if(v.price && window.MSModal && MSModal.restorePriceState) MSModal.restorePriceState(p, v.price); if(p.design && window.MSModal && MSModal.rollDesign){ p.actions[0].st=MSModal.rollDesign(p); } }); }catch(e){} })();
+// a line ordered through checkout (order-data.js writes ms-proj-ordered) becomes Ordered here and offers Re-order
+(function(){ if(EMBED) return; let PO={}; try{ PO=JSON.parse(localStorage.getItem('ms-proj-ordered')||'{}'); }catch(e){}
+  products.forEach(p=>{ const o=PO[p.name]; if(!o||!o.at) return; if(p.lastOrder&&p.lastOrder.at>=o.at) return; if(p.reorderAt&&p.reorderAt>o.at) return;
+    p.lastOrder=o; p.reorderAt=null; p.status={type:'ordered'}; setTimeout(()=>window.persist&&persist(),0); }); })();
+products.forEach(p=>{ if(!p.dateSetAt) p.dateSetAt=p.critSetAt||new Date(NOW).toISOString(); }); /* when each date was chosen (Express is judged from then); existing lines: now */
+// demo lines whose date is set from today the first time they're seen (e.g. the two-supplier T-shirt)
+products.forEach(p=>{ if(p.seedLeadPlus==null||p.deliveryISO||!window.MSLead) return; const d=MSLead.addWorkingDays(leadFwd(p,asapOrderDate(p)).del,p.seedLeadPlus); p.deliveryISO=MSLead.isoDate(d); p.delivery=MSLead.fmtDate(d); setTimeout(()=>window.persist&&persist(),0); }); // existing critical lines: count the 24 hours from now
 normalizeDelivery();
+// demo: every live line is ordered TODAY — delivery = today + its customer lead time; order-by = today; supplier dates from the lead-time buffer.
+// Runs once (marker ms-autumn-dates-from); add ?today to the URL to run it again. Ordered / archived lines keep their history.
+(function(){ const ML=window.MSLead; if(!ML||EMBED) return; const MK='ms-autumn-dates-from';
+  let mk=null; try{ mk=localStorage.getItem(MK); }catch(e){} if(mk && !/[?&]today\b/.test(location.search)) return;
+  const t0=asapOrderDate({}), iso0=ML.isoDate(t0), ord=iso0+'T17:00'; // today, or the next working day once today's cut-off has passed
+  products.forEach(p=>{ const st=p.status&&p.status.type; if(st==='ordered'||st==='archived') return;
+    clearAnchor(p);
+    if(p.stockReservedUntilISO){ const r=ML.addWorkingDays(t0,10); p.stockReservedUntilISO=ML.isoDate(r)+'T17:00'; p.stockReservedUntilDisplay=ML.fmtDateTime(p.stockReservedUntilISO,NOW); }
+    if(!p.deliveryISO||p.delivery==='asap') return;
+    const del=leadFwd(p,t0).del; p.deliveryISO=ML.isoDate(del); p.delivery=ML.fmtDate(del);
+    if(p.deadlineMissed){ p.deadlineMissed=false; p.sup='none'; }
+    p.supManual=null;
+    const sd=leadBack(p,del).supDel;
+    p.dateSetAt=new Date(NOW).toISOString(); p.critSetAt=null;
+    if(p.sup==='confirmed'){ p.orderISO=ord; p.orderDisplay='Today, 17:00'; }
+    else { p.orderISO=ord; p.orderDisplay=ML.fmtDate(t0); }
+    if(p.confirmData) Object.assign(p.confirmData,{supplierDeliveryISO:ML.isoDate(sd),supplierDeliveryDisplay:ML.fmtDate(sd),orderRequiredISO:p.sup==='confirmed'?ord:'',orderRequiredDisplay:p.sup==='confirmed'?'Today, 17:00':'',proofISO:p.sup==='confirmed'?iso0+'T12:00':'',proofDisplay:p.sup==='confirmed'?'Today, 12:00':''});
+  });
+  try{ localStorage.setItem(MK,iso0); }catch(e){} if(window.persist) setTimeout(()=>persist(),0); else setTimeout(()=>window.persist&&persist(),0);
+})();
 (function(){ products.forEach(p=>{ const a=p.actions[3]; if(a && a.st==='instock' && p.stockReservedUntilISO && new Date(p.stockReservedUntilISO) < NOW){ a.st='withacm'; p.stockReservedUntilISO=null; p.stockReservedUntilDisplay=null; } }); })();
 products.forEach(p=>{ if(window.MSModal && MSModal.seedDesign) MSModal.seedDesign(p); });
 products.forEach(p=>p.actions.forEach((a,i)=>actionLabel(p,i,['design','price','sample','stock'][i])));
-(function(){ products.forEach(p=>{ if(p.deadlineMissed) return; if(!['clock','order'].includes(p.status.type)) return; if(p.orderISO && new Date(p.orderISO) < NOW) triggerMissed(p); }); })();
-window.persist=function(){ try{ const o={}; products.forEach(p=>{ o[p.name]={sts:p.actions.map(a=>a.st),design:p.design,status:p.status,delivery:p.delivery,deliveryISO:p.deliveryISO,nofail:p.nofail,sup:p.sup,confirmData:p.confirmData,orderISO:p.orderISO,orderDisplay:p.orderDisplay,stockReq:p.stockReq,stockReservedUntilISO:p.stockReservedUntilISO,stockReservedUntilDisplay:p.stockReservedUntilDisplay,deadlineMissed:p.deadlineMissed,supManual:p.supManual,flag:p.flag,price:(window.MSModal&&MSModal.priceState)?MSModal.priceState(p):undefined}; }); localStorage.setItem(STATE_KEY, JSON.stringify(o)); }catch(e){} };
+// ---- deadlines on the real clock ----
+// supplier order-by passed → Deadline missed (every dated line, lead-time ones included); customer order-by passed → amber "Customer deadline passed" + one notice.
+// ASAP lines roll to the next working day instead of passing.
+function supDeadlineTs(p){ if(isAsap(p)) return null; let t=null; try{ t=obTs(p); }catch(e){} return t; }
+function custDeadlineTs(p){ const t=supDeadlineTs(p); if(t===null) return null; return window.MSLead&&MSLead.custDeadline?MSLead.custDeadline(new Date(t)).getTime():t; }
+function custPassed(p){ if(p.deadlineMissed||!['clock','order'].includes(p.status&&p.status.type)) return false; const c=custDeadlineTs(p); return c!==null && c<NOW.getTime(); }
+function deadlineScan(){ const changed=[];
+  products.forEach(p=>{ if(!['clock','order'].includes(p.status.type)) return;
+    // a line marked missed whose deadline has since moved into the future (new date, rush rule, lead change) is live again
+    if(p.deadlineMissed){ const t=supDeadlineTs(p); if(t!==null&&t>NOW.getTime()){ p.deadlineMissed=false; changed.push([p,'unmissed']); } else return; }
+    if(!p.deadlineMissed){ const t=supDeadlineTs(p); if(t!==null && t<NOW.getTime()){ triggerMissed(p); changed.push([p,'missed']); return; } }
+    if(custPassed(p)){ const c=custDeadlineTs(p); if(p.custNotified!==c){ p.custNotified=c; changed.push([p,'cust']); } } });
+  return changed; }
+window.__dlInitial=deadlineScan(); // told to the distributor once the page has drawn
+window.persist=function(){ try{ const o={}; products.forEach(p=>{ o[p.name]={sts:p.actions.map(a=>a.st),design:p.design,status:p.status,delivery:p.delivery,deliveryISO:p.deliveryISO,nofail:p.nofail,sup:p.sup,confirmData:p.confirmData,orderISO:p.orderISO,orderDisplay:p.orderDisplay,stockReq:p.stockReq,stockReservedUntilISO:p.stockReservedUntilISO,stockReservedUntilDisplay:p.stockReservedUntilDisplay,deadlineMissed:p.deadlineMissed,supManual:p.supManual,flag:p.flag,anchor:p.anchor,critSetAt:p.critSetAt,dateSetAt:p.dateSetAt,twoConf:p.twoConf,orderPlanISO:p.orderPlanISO,orderPlanTime:p.orderPlanTime,custNotified:p.custNotified,custAskISO:p.custAskISO,custAsk:p.custAsk,supConfManual:p.supConfManual,lastOrder:p.lastOrder,orderHistory:p.orderHistory,reorderAt:p.reorderAt,price:(window.MSModal&&MSModal.priceState)?MSModal.priceState(p):undefined}; }); localStorage.setItem(STATE_KEY, JSON.stringify(o)); }catch(e){} };
 
 function flagCellHTML(p){
   return `<div class="statactions"><span class="it flagbtn ${p.flag?'flag-on':''}" title="${p.flag?'Urgent — click to clear':'Mark as urgent'}"><svg class="icn"><use href="#ic-flag"/></svg></span></div>`;
@@ -1908,13 +2136,17 @@ function deadchip(p){
   if(p.deadlineMissed) return `<div class="deadchip urgent">Deadline missed</div>`;
   if(!p.orderISO) return '';
   let disp=p.orderDisplay, iso=p.orderISO;
-  if(ROLE==='cust' && window.MSLead){ const cd=MSLead.subWorkingHours(new Date(p.orderISO),4); iso=cd; disp=MSLead.fmtDateTime(cd, NOW); }
+  if(ROLE==='cust' && window.MSLead){ const cd=MSLead.custDeadline?MSLead.custDeadline(new Date(p.orderISO)):MSLead.subWorkingHours(new Date(p.orderISO),4); iso=cd; disp=MSLead.fmtDateTime(cd, NOW); }
   const urgent = (new Date(iso) - NOW) < 24*3600*1000;
   return `<div class="deadchip ${urgent?'urgent':''}">${disp}</div>`;
 }
+// a distributor can only order main products for the customer when Settings › Ordering for customers is on (samples always)
+const distNoOrder=()=>ROLE==='dist'&&!!(window.MSOrders&&MSOrders.isDistBasket&&MSOrders.isDistBasket()&&MSOrders.behalfProducts&&!MSOrders.behalfProducts());
 function statusHTML(p){
   const s=p.status;
   const chip=(cls,icon,label)=>`<span class="statchip"><span class="statcircle ${cls} ${icon==='ic-clock'?'cf':''}"><svg class="icn"><use href="#${icon}"/></svg></span>${label}</span>`;
+  if((s.type==='order'||s.type==='clock') && confHold(p) && othersReady(p)) return `<div class="statinner" title="Express date: this can be ordered once the supplier confirms it (Ask sup → Sup agreed)">${chip('peri','ic-clock','In Progress')}</div>`;
+  if(s.type==='order'&&distNoOrder()) return `<div class="statinner" title="Ready for the customer to order. Ordering products for customers is turned off in Settings › Customer defaults (Admin or account owner).">${chip('peri','ic-bag','Ready to Order')}</div>`;
   if(s.type==='order') return `<div class="statinner"><button class="orderbtn"><svg class="icn"><use href="#ic-bag"/></svg>Order</button></div>`;
   if(s.type==='clock') return `<div class="statinner">${chip('peri','ic-clock',s.label)}</div>`;
   if(s.type==='bulb') return `<div class="statinner">${chip('peri',s.icon||'ic-bulb',s.label)}</div>`;
@@ -1928,16 +2160,21 @@ function orderByDistHTML(p){
   const missed=!!p.deadlineMissed;
   const now=(typeof EMBED!=='undefined'&&EMBED)?Date.now():NOW.getTime();
   let supTs=null, note='', hard=false;
-  if(p.orderISO){ supTs=new Date(p.orderISO).getTime(); hard=true;
+  if(manualOB(p)){ supTs=new Date(manualOB(p)).getTime(); hard=true; note=(p.supManual.by?'Agreed with '+p.supManual.by:'Entered')+' · manual'; }
+  else if(p.orderISO){ supTs=new Date(p.orderISO).getTime(); hard=true;
     if(p.sup==='confirmed') note='Agreed with '+((((p.confirmData||{}).contactNames||[])[0])||'supplier'); }
-  else { let t=null; try{ t=obTs(p); }catch(e){} if(t!==null){ supTs=t; note='From lead time'; } }
-  if(supTs===null) return missed?'<div class="dl-foot solo"><span class="deadchip urgent">Deadline missed</span></div>':'<span class="obnone">—</span>';
-  const custTs=window.MSLead?MSLead.subWorkingHours(new Date(supTs),4).getTime():(supTs-4*3600000);
-  const fmt=ts=>{ const d=new Date(ts); return hard&&window.MSLead?MSLead.fmtDateTime(d,NOW):(window.MSLead?MSLead.fmtDate(d):d.toLocaleDateString('en-GB')); };
+  else { let t=null; try{ t=obTs(p); }catch(e){} if(t!==null){ supTs=t; const pd=parseDelivery(p); const w=pd?leadBack(p,pd).why:''; note=(isRush(p)&&rushTs(p)===t)?'Express: sooner than the lead time — supplier order due 24 hours after the date was set (customer deadline from that)':'From lead time'+(w?' · '+w:''); } }
+  if(isAsap(p)&&supTs!==null) note=p.anchor==='order'&&p.orderPlanISO?'Order date planned by you — the ASAP delivery estimate follows it':'ASAP: order today for the soonest delivery';
+  else if(p.anchor==='order') note='Order date planned by you — the delivery date follows it'+(lateDays(p)?' (later than the customer asked)':'');
+  if(two2(p)&&supTs!==null){ const bp=p.supManual&&p.supManual.brandPOBy; note=(note?note+' · ':'')+'Blank order ('+two2(p).blank+') by this time'+(bp?' · Branding PO & artwork to '+two2(p).brand+' by '+dShort(bp)+', '+bp.slice(11,16):''); }
+  if(supTs===null) return missed?'<div class="dl-foot solo"><span class="deadchip urgent">Deadline missed</span></div>':((liveLine(p)&&typeof plChip==='function')?`<div class="obwrap dl-tidy obnolead"><span class="obnone">—</span><div class="dl-foot">${plChip(p)}</div></div>`:'<span class="obnone">—</span>');
+  const custTs=window.MSLead?(MSLead.custDeadline?MSLead.custDeadline(new Date(supTs)):MSLead.subWorkingHours(new Date(supTs),4)).getTime():(supTs-4*3600000); // customer deadline: Settings › Lead times › Customer order deadline
+  const fmt=ts=>{ const d=new Date(ts); return window.MSLead?MSLead.fmtDateTime(d,NOW):d.toLocaleString('en-GB'); }; // always date + deadline time, so Sup / Cus on the same day read clearly
+  const obPick=(liveLine(p)&&(isAsap(p)||!needsConf(p)))?`<span class="daypick ob-pick${p.anchor==='order'?' on':''}" data-obpick title="${p.anchor==='order'?'Order date set by you — click to change':'Plan the order date — the delivery date follows'}"><svg class="icn" style="width:15px;height:15px;color:var(--periwinkle-deep)"><use href="#ic-cal"/></svg></span>`:'';
   const cls=ts=>ts<now?'over':(ts-now<7*86400000?'soon':'');
   return `<div class="obwrap dl-tidy${missed?' is-missed':''}"${note?` title="${note}"`:''}>
-    <div class="dl-line ${cls(supTs)}"><span class="dk">Sup</span><span class="dv">${hard&&p.orderDisplay?p.orderDisplay:fmt(supTs)}</span></div>
-    <div class="dl-line ${cls(custTs)}"><span class="dk">Cus</span><span class="dv">${fmt(custTs)}</span></div>${missed?'<div class="dl-foot"><span class="deadchip urgent">Deadline missed</span></div>':''}
+    <div class="dl-line ${cls(supTs)}"><span class="dk">Sup</span><span class="dv">${fmt(supTs)}</span>${obPick}</div>
+    <div class="dl-line ${cls(custTs)}"><span class="dk">Cus</span><span class="dv">${fmt(custTs)}</span></div>${(plf=>{ const cp=!missed&&custPassed(p); return (missed||plf||cp)?`<div class="dl-foot">${plf?`<span class="pl-chips">${plf}</span>`:''}${missed?'<span class="deadchip urgent" title="Deadline missed: the supplier’s order-by has passed.">Missed</span>':''}${cp?'<span class="deadchip custpassed" title="Customer deadline passed: the customer’s order-by has gone. You can still order until the supplier’s deadline.">Cus passed</span>':''}</div>`:''; })((liveLine(p)&&typeof plChip==='function')?plChip(p):'')}
   </div>`;
 }
 
@@ -1947,43 +2184,53 @@ function orderByHTML(p){
   let t=null; try{ t=obTs(p); }catch(e){}
   if(t===null) return missed?'<div class="dl-foot solo"><span class="deadchip urgent">Deadline missed</span></div>':'<span class="obnone">—</span>';
   const now=(typeof EMBED!=='undefined'&&EMBED)?Date.now():NOW.getTime();
-  const d=new Date(t);
-  const disp=window.MSLead?MSLead.fmtDate(d):d.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'});
+  const d=(window.MSLead&&MSLead.custDeadline)?MSLead.custDeadline(new Date(t)):new Date(t); t=d.getTime(); // the customer's deadline, not the supplier's
+  const disp=window.MSLead?MSLead.fmtDateTime(d,NOW):d.toLocaleString('en-GB'); // date + deadline time
   const cls=t<now?'over':(t-now<7*86400000?'soon':'');
-  return `<div class="obwrap dl-tidy${missed?' is-missed':''}"><div class="dl-line ${cls}"><span class="dv">${disp}</span></div>${missed?'<div class="dl-foot"><span class="deadchip urgent">Deadline missed</span></div>':''}</div>`;
+  const cp=!missed&&custPassed(p);
+  return `<div class="obwrap dl-tidy${missed?' is-missed':''}"><div class="dl-line ${cls}"><span class="dv">${disp}</span></div>${missed?'<div class="dl-foot"><span class="deadchip urgent">Deadline missed</span></div>':''}${cp?'<div class="dl-foot"><span class="deadchip custpassed" title="Contact Mojo Promotions to check it can still be ordered in time.">Deadline passed: contact Mojo</span></div>':''}</div>`;
 }
 
 function distLeadHTML(p){
   const cal='<svg class="icn" style="width:15px;height:15px;color:var(--periwinkle-deep)"><use href="#ic-cal"/></svg>';
   const isDate=p.delivery&&p.delivery!=='asap';
-  const critical=!!p.nofail;
-  const badge=`<button class="critbtn" title="Toggle Standard / Critical (no-fail) delivery">${critical?'<span class="nofail">Critical</span>':'<span class="notcrit">Standard</span>'}</button>`;
+  const critical=!!p.nofail, rush=isDate&&isRush(p);
+  const badge=`<button class="critbtn" title="Toggle Standard / No-fail (the date mustn’t be missed)">${critical?'<span class="nofail">No-fail</span>':'<span class="notcrit">Standard</span>'}</button>${rush?'<span class="rushtag" title="Express: sooner than the usual lead time. The supplier must confirm it; the order is due 24 hours after the date was chosen.">Express</span>':''}`;
   let supDisp='<span class="obnone">—</span>', supNote='', supEst=false;
   if(p.sup==='confirmed'&&p.confirmData&&p.confirmData.supplierDeliveryDisplay){
     supDisp=p.confirmData.supplierDeliveryDisplay;
     supNote='Agreed with '+(((p.confirmData.contactNames||[])[0])||'supplier');
   } else if(p.supManual&&p.supManual.display){
     supDisp=p.supManual.display;
-    supNote=(p.supManual.by?('Agreed with '+p.supManual.by):'Entered')+' · manual';
-  } else if(isDate&&!critical){
-    // Standard delivery: supplier date defaults from lead time (customer date − days in lieu)
-    const cd=parseDelivery(p); const lieu=window.MSLead?MSLead.lieuFor(supplierName(p)):3;
-    if(cd){ const sd=window.MSLead?MSLead.subWorkingDays(cd,lieu):new Date(cd.getTime()-lieu*86400000);
-      supDisp=window.MSLead?MSLead.fmtDate(sd):p.delivery; supNote='Estimated from '+custLeadDays(p)+'-day lead time'+(window.__leadParts&&__leadParts(p)?(lp=>' ('+lp.blankLead+' blank + '+lp.transit+' transit + '+lp.brandLead+' branding + '+lp.lieu+' in lieu)')(__leadParts(p)):''); supEst=true; }
+    supNote=(p.supManual.by?('Agreed with '+p.supManual.by):'Entered')+' · manual'+(p.supManual.stockBy&&two2(p)?' · blank stock needed at '+two2(p).brand+' by '+dShort(p.supManual.stockBy+'T00:00'):'');
+  } else if(isDate){
+    // supplier date defaults from lead time (customer date − days in lieu); on Express lines it's a starting point the supplier must confirm
+    const cd=parseDelivery(p); const lieu=Math.max(0,custLeadDays(p)-supLead(p)); // the buffer between supplier and customer (days in lieu, or what a project lead-time override leaves)
+    if(cd){ const LB=leadBack(p,cd), sd=LB.supDel;
+      supDisp=window.MSLead?MSLead.fmtDate(sd):p.delivery; supNote='Estimated from '+custLeadDays(p)+'-day lead time'+(window.__leadParts&&__leadParts(p)?(lp=>' ('+lp.blankLead+' blank + '+lp.transit+' transit + '+lp.brandLead+' branding + '+lieu+' in lieu)')(__leadParts(p)):'')+(LB.why?' · '+LB.why:''); if(needsConf(p)) supNote='Customer date less '+lieu+' working day'+(lieu===1?'':'s')+' in lieu'+(LB.why?' · '+LB.why:'')+' · Express: the supplier needs to confirm this date before it can be ordered'; supEst=true; }
+  } else if(!isDate&&liveLine(p)){
+    // ASAP: supplier delivery estimated from ordering today (or the planned order date)
+    const F=leadFwd(p,asapOrderDate(p)); supDisp=window.MSLead?MSLead.fmtDate(F.supDel):dShort(F.supDel);
+    supNote='Estimated: ordered '+(asapOrderDate(p).toDateString()===new Date(new Date(NOW).setHours(0,0,0,0)).toDateString()?'today':dShort(asapOrderDate(p)))+' + '+supLead(p)+' working days supplier lead'+(F.why?' · '+F.why:''); supEst=true;
   }
-  const custDisp=isDate?(p.deadlineMissed?`<span class="missed-date">${p.delivery}</span>`:p.delivery):'<span class="asaplabel">ASAP</span>';
-  // supplier confirmation folds into ONE status marker on the supplier line (detail lives in the tooltip / popovers)
-  let marker='';
-  if(isDate&&critical){
-    if(p.sup==='confirmed') marker=`<button class="dstat ok confirmedpick" data-mstip="${(supNote||'Confirmed by supplier')} — click to view / edit the confirmation" title="${(supNote||'Confirmed by supplier')} — click to view / edit"><svg class="icn"><use href="#ic-check"/></svg></button>`;
-    else if(p.sup==='rejected') marker=`<button class="dstat bad reqedit" data-mstip="Supplier can’t meet this date — click to review &amp; resend the request" title="Supplier can’t meet — review &amp; resend"><svg class="icn"><use href="#ic-cross"/></svg></button>`;
-    else if(p.sup==='sent') marker=`<button class="dstat wait reqview" data-mstip="Awaiting supplier — request sent; click to view the reply" title="Awaiting supplier — click to view reply"><svg class="icn"><use href="#ic-clock"/></svg></button>`;
-    else if(!p.deadlineMissed) marker=`<button class="dstat req reqstart" data-mstip="Critical date — click to request confirmation from the supplier" title="Request confirmation from supplier"><svg class="icn"><use href="#ic-plus"/></svg></button>`;
-  } else if(supNote&&!supEst) marker=`<span class="dstat ok" data-mstip="${supNote}" title="${supNote}"><svg class="icn"><use href="#ic-check"/></svg></span>`;
+  const custDisp=isDate?(p.deadlineMissed?`<span class="missed-date">${p.delivery}</span>`:p.delivery+(p.anchor==='order'?' <span class="estmark" title="Estimated from the order date you planned">est.</span>':'')):'<span class="asaplabel">ASAP</span>'+asapEstHTML(p);
+  const tw2=two2(p), twLive=tw2&&liveLine(p);
+  const slip=twLive?stockSlip(p):0, twChip=twLive?`<button class="twchip${twoConfCount(p)===2?' ok':''}" data-twconf title="Confirmations from ${tw2.blank} (stock + dispatch) and ${tw2.brand} (delivery) — click to request or record">${twoConfCount(p)}/2 confirmed</button>`:'';
+  const slipChip=slip?`<span class="latechip" title="${tw2.blank} confirmed dispatch ${dShort(p.twoConf.blank.dispatchISO+'T00:00')}; with ${transitOf(p)} days’ transit the stock reaches ${tw2.brand} ${dShort(stockArrives(p))}, ${slip} working day${slip===1?'':'s'} after the agreed ${dShort(stockByISO(p)+'T00:00')}.">Stock ${slip}d late</span>`:'';
+  const late=isDate?lateDays(p):0, lateChip=late?`<span class="latechip" title="The customer asked for ${p.custAsk||p.custAskISO}. Ordering on ${dShort(p.orderPlanISO+'T00:00')} delivers ${dShort(p.deliveryISO+'T00:00')}, ${late} working day${late===1?'':'s'} later. Let the customer know, or go back to their date from the Order by calendar.">${late}d late</span>`:'';
+  // supplier confirmation: one chip under the delivery dates (detail in its tooltip / popover). Two-supplier lines use their 0/2 chip.
+  let supChip='';
+  const sn=e=>String(e||'').replace(/"/g,'&quot;');
+  if(isDate&&!tw2){ const xp=needsConf(p)?' xp':'', agreedM=p.supManual&&p.supManual.iso&&p.supManual.by;
+    if(p.sup==='confirmed'||agreedM) supChip=`<button class="supchip ok${xp} confirmedpick" title="${sn(supNote||'Confirmed by the supplier')} — click to view or edit">Sup agreed</button>`;
+    else if(p.sup==='rejected') supChip=`<button class="supchip bad reqedit" title="The supplier can’t meet this date — click to see your options">Sup can’t</button>`;
+    else if(p.sup==='sent') supChip=`<button class="supchip wait reqview" title="Request sent — click to view it or record the supplier’s reply">Awaiting sup</button>`;
+    else if(needsConf(p)&&!p.deadlineMissed) supChip=`<button class="supchip ask xp reqstart" title="Express date — click to ask the supplier, or record a date they’ve agreed">Ask sup</button>`;
+  }
   return `<div class="lead dl-tidy${critical&&isDate?' is-crit':''}">
-    <div class="dl-line"><span class="dk">Sup</span><span class="dv"${supNote?` title="${supNote}"`:''}>${supDisp}</span>${marker}<span class="daypick sup-pick" title="Set supplier delivery date manually">${cal}</span></div>
+    <div class="dl-line"><span class="dk">Sup</span><span class="dv"${supNote?` title="${supNote}"`:''}>${p.deadlineMissed&&supDisp.indexOf('obnone')<0?`<span class="missed-date">${supDisp}</span>`:supDisp}</span><span class="daypick sup-pick" title="Set supplier delivery date manually">${cal}</span></div>
     <div class="dl-line"><span class="dk">Cus</span><span class="dv">${custDisp}</span><span class="daypick cust-pick" title="Change customer delivery date">${cal}</span></div>
-    <div class="dl-foot">${isDate?badge:`<span class="dl2-note"${window.__leadParts&&__leadParts(p)?(lp=>` title="${lp.blankLead} days ${lp.blank} + ${lp.transit} transit + ${lp.brandLead} branding at ${lp.brand} + ${lp.lieu} in lieu"`)(__leadParts(p)):''}>Lead time: ${custLeadDays(p)} working days${window.__leadParts&&__leadParts(p)?' · 2 suppliers':''}</span>`}</div>
+    ${(isDate||twChip||slipChip)?`<div class="dl-foot">${isDate?badge:''}${supChip}${lateChip}${slipChip}${twChip}</div>`:''}
   </div>`;
 }
 
@@ -1992,18 +2239,18 @@ function leadHTML(p){
   const cal='<svg class="icn" style="width:15px;height:15px;color:var(--periwinkle-deep)"><use href="#ic-cal"/></svg>';
   const isDate = p.delivery && p.delivery!=='asap';
   const critical = !!p.nofail;
-  const tag = isDate ? `<span class="${critical?'nofail':'notcrit'}">${critical?'Critical':'Standard'}</span>` : '';
-  // a critical date's supplier confirmation folds into one read-only status marker (detail in the tooltip)
+  const tag = isDate ? `<span class="${critical?'nofail':'notcrit'}">${critical?'No-fail':'Standard'}</span>${isRush(p)?'<span class="rushtag" title="Express: sooner than the usual lead time — being confirmed with production">Express</span>':''}` : '';
+  // express dates: the confirmation status as a read-only chip under the date
   let marker='';
-  if(isDate && critical){
-    if(p.sup==='confirmed') marker=`<span class="dstat ok" data-mstip="Confirmed — the distributor has confirmed this delivery date with production" title="Confirmed"><svg class="icn"><use href="#ic-check"/></svg></span>`;
-    else if(p.sup==='rejected') marker=`<span class="dstat bad" data-mstip="Date unavailable — production can’t meet this date; the distributor is arranging an alternative" title="Date unavailable"><svg class="icn"><use href="#ic-cross"/></svg></span>`;
-    else marker=`<span class="dstat wait" data-mstip="Awaiting confirmation — the distributor is checking this critical date with production" title="Awaiting confirmation"><svg class="icn"><use href="#ic-clock"/></svg></span>`;
+  if(isDate && needsConf(p)){
+    if(p.sup==='confirmed') marker=`<span class="supchip ok" title="Confirmed: the distributor has confirmed this date with production">Confirmed</span>`;
+    else if(p.sup==='rejected') marker=`<span class="supchip bad" title="Production can’t meet this date; the distributor is arranging an alternative">Date unavailable</span>`;
+    else marker=`<span class="supchip wait" title="The distributor is confirming this express date with production">Confirming</span>`;
   }
   if(!isDate){
     return `<div class="lead dl-tidy">
       <div class="dl-cal"><span class="daypick choose-action" title="Choose a delivery date">${cal}</span></div>
-      <div class="dl-line"><span class="dv"><span class="asaplabel">ASAP</span></span></div>
+      <div class="dl-line"><span class="dv"><span class="asaplabel">ASAP</span>${asapEstHTML(p)}</span></div>
       <div class="dl-foot"><span class="dl2-note">Lead time: ${custLeadDays(p)} working days</span></div>
     </div>`;
   }
@@ -2012,7 +2259,7 @@ function leadHTML(p){
   const pickTitle = p.deadlineMissed ? 'Choose a new date' : 'Change delivery date';
   return `<div class="lead dl-tidy${critical?' is-crit':''}">
     <div class="dl-cal"><span class="${pickCls}" title="${pickTitle}">${cal}</span></div>
-    <div class="dl-line"><span class="dv">${dateHTML}</span></div>
+    <div class="dl-line"><span class="dv">${dateHTML}${p.anchor==='order'?' <span class="estmark" title="Estimated delivery">est.</span>':''}</span></div>
     <div class="dl-foot">${tag}${marker}</div>
   </div>`;
 }
@@ -2031,7 +2278,7 @@ const rows = ordered.map((p,gi)=>`
       <span class="grip"><svg class="icn" style="width:18px;height:18px"><use href="#ic-grip"/></svg></span>
       <span class="chk"><svg class="icn"><use href="#ic-check"/></svg></span>
       <span class="pimg pmopen" data-i="${gi}"><img src="assets/products/${p.img}.png" alt="${p.name}" loading="lazy"><span class="pimg-zoom" data-zoom="${gi}" title="Enlarge"><svg class="icn"><use href="#ic-magnify"/></svg></span></span>
-      <span class="pname pmopen ${p.link?'link':''}" data-i="${gi}">${p.name}<span class="suptag">${supplierName(p)}</span></span>
+      <span class="pname pmopen ${p.link?'link':''}" data-i="${gi}">${p.name}<span class="suptag">${ROLE==='cust'?'':(t=>t?`<span class="sup2">${t.blank} <i>(Product)</i></span><span class="sup2">${t.brand} <i>(Branding)</i></span>`:supplierName(p))(two2(p))}</span></span>
     </div>
     <div class="cell"><div class="acts">${actionsHTML(p)}</div></div>
     <div class="cell">
@@ -2183,10 +2430,14 @@ function obTs(p){
     const base=d?d.getTime():(window.__embedDeadline||null); if(base===null) return null;
     let x=0; for(const ch of p.name) x=(x*31+ch.charCodeAt(0))>>>0;
     return base-(10+(x%15))*86400000+43200000; } // noon-normalised so shown date == sort-key date
+  if(manualOB(p)) return new Date(manualOB(p)).getTime(); // agreed manually
+  if(isAsap(p)){ if(!['clock','order'].includes(t)) return null; const a=asapOrderDate(p); const pt=(p.anchor==='order'&&p.orderPlanISO===MSLead.isoDate(a)&&p.orderPlanTime)||'17:00'; a.setHours(+pt.slice(0,2),+pt.slice(3,5),0,0); return a.getTime(); } // ASAP: order today (or on the planned date)
   if(p.orderISO) return new Date(p.orderISO).getTime();                   // supplier-confirmed hard deadline
   const d=(typeof parseDelivery==='function')?parseDelivery(p):null; if(!d) return null;
   const cl=(typeof custLeadDays==='function')?custLeadDays(p):14;
-  const ob=window.MSLead?MSLead.subWorkingDays(d,cl):new Date(d.getTime()-cl*86400000);
+  const ob=leadBack(p,d).order;
+  ob.setHours(17,0,0,0); // order-by is end of the working day (17:00), as normalizeDelivery sets it
+  const rz=rushTs(p); if(rz!==null) return rz; // critical date inside the lead time (order-by already gone when it was chosen): 24 hours from choosing it
   return ob.getTime();
 }
 function obBucketsOf(p){ const t=obTs(p); if(t===null) return [];
@@ -2373,6 +2624,7 @@ const designData = {
   'Tech Travel Bag':{designName:'Citrix Logo White on Black',deco:[['Embroidered Front','3 colour/s'],['Woven Label','Full colour']],notes:'Embroidery recommended for the soft-touch fabric.',proof:'Version 3 (28/09/25 14:20)',visual:'Mojo Bespoke Visual 2 (Product: Charcoal, Branding: White)'},
   'RPET Document Pouch':{designName:'Citrix Logo Black on White',deco:[['Screen Printed Front','1 colour/s']],notes:'Recycled PET — water-based inks only.',proof:'Version 1 (24/09/25 10:05)',visual:'Mojo Bespoke Visual 1 (Product: Stone, Branding: Black)'},
   'Recycled Cotton Tote':{designName:'Unbranded',deco:[['No decoration','—']],notes:'Supplied blank — no print this run.',proof:'—',visual:'Stock product (Product: Natural)'},
+  'Organic Cotton T-Shirt':{designName:'Citrix Logo White on Navy',deco:[['Screen Printed Front (PrintHouse Studio)','1 colour/s']],notes:'Two suppliers: blank tees from Fjord Textiles go to PrintHouse Studio’s goods-in for printing.',proof:'Version 1 (28/11/26 14:20)',visual:'Mojo Bespoke Visual 1 (Product: Navy, Branding: White)'},
   'Prodir Ds8 True Biotic Pen':{designName:'Citrix Logo White on Black',deco:[['Pad Printed Clip','1 colour/s']],notes:'Awaiting branding method confirmation from the studio.',proof:'—',visual:'Mojo Bespoke Visual 1 (Product: Black, Branding: White)'},
   'Seed Pencil Set':{designName:'Citrix Logo Black on Natural',deco:[['Laser Engraved','Natural']],notes:'Engraving keeps the set fully plastic-free.',proof:'Version 1 (12/09/25 16:30)',visual:'Mojo Bespoke Visual 1 (Product: Birch, Branding: Engraved)'},
   'Hoton A5 Kraft Paper Notebook':{designName:'Citrix Logo Black on Kraft',deco:[['Screen Printed Cover','1 colour/s']],notes:'Idea stage — artwork not yet started.',proof:'—',visual:'Reference only'},
@@ -2685,11 +2937,16 @@ function updateTabCircle(tabKey, st){
   circ.classList.remove('pm-pop'); void circ.offsetWidth; circ.classList.add('pm-pop');
   const bd=tab.querySelector('.tbadge'); if(bd) bd.remove();
 }
+// everything except the delivery date is ready to order
+function othersReady(p){ const a=p.actions||[]; if(a.length<4) return false; const sampleOK = ((window.MSSAMPLE?MSSAMPLE.cfg(p):(p.design&&p.design.sampleCfg)||{}).notRequired) ? true : a[2].st==='approved';
+  return (a[0].st==='approved'||a[0].st==='unbranded') && a[1].st==='approved' && sampleOK && a[3].st==='instock'; }
+// Express line still waiting for the supplier to confirm: can't be ordered yet
+function confHold(p){ return !!p.delivery && p.delivery!=='asap' && needsConf(p) && p.sup!=='confirmed' && !p.deadlineMissed; }
 function recomputeProductStatus(p){
   if(['bulb','pause','archived'].includes(p.status.type)){ updateHeaderStat(p,false); return; }
   const a=p.actions;
   const sampleOK = ((window.MSSAMPLE?MSSAMPLE.cfg(p):(p.design&&p.design.sampleCfg)||{}).notRequired) ? true : a[2].st==='approved';
-  const ready=(a[0].st==='approved'||a[0].st==='unbranded') && a[1].st==='approved' && sampleOK && a[3].st==='instock' && deliveryReady(p);
+  const ready=othersReady(p) && deliveryReady(p);
   const wasOrder=p.status.type==='order';
   p.status = ready ? {type:'order'} : {type:'clock',label:'In Progress'};
   updateHeaderStat(p, ready && !wasOrder);
@@ -2767,7 +3024,7 @@ function syncRowBar(p){ const host=document.getElementById('pmRowClone'); if(!ho
     const acts=[...c.querySelectorAll('.acts > *')]; acts.forEach((a,k)=>{ const ar=AREAS.find(x=>x.ai===k); if(ar){ a.dataset.pmarea=ar.k; a.classList.toggle('pm-cur',ar.k===pmArea); a.setAttribute('role','button'); a.tabIndex=0; } });
     host.innerHTML=''; { const th=document.querySelector('main .thead'); if(th){ const h=th.cloneNode(true); h.removeAttribute('id'); h.removeAttribute('data-comment-anchor'); h.classList.add('pm-thead'); h.querySelectorAll('[id]').forEach(x=>x.removeAttribute('id')); h.querySelectorAll('.sortbtn,button').forEach(x=>{ if(!x.closest('.th')||x.classList.contains('sortbtn')) x.remove(); }); host.appendChild(h); } } host.appendChild(c);
     { const pn0=c.querySelector('.pname'); if(pn0&&!pn0.querySelector('.pm-infoic')){ const b=document.createElement('button'); b.type='button'; b.className='pm-infoic'; b.setAttribute('data-pdopen',''); b.title='Product details'; b.setAttribute('aria-label','Product details'); b.innerHTML='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>'; const tn=[...pn0.childNodes].find(n=>n.nodeType===3&&n.textContent.trim()); if(tn){ const w=document.createElement('span'); w.className='pm-pnt'; pn0.insertBefore(w,tn); const t=tn.textContent.trim(), i=t.lastIndexOf(' '); w.appendChild(document.createTextNode(i>0?t.slice(0,i+1):'')); const nw=document.createElement('span'); nw.style.whiteSpace='nowrap'; nw.appendChild(document.createTextNode(i>0?t.slice(i+1):t)); nw.appendChild(b); w.appendChild(nw); tn.remove(); } else { const tag=pn0.querySelector('.suptag'); tag?pn0.insertBefore(b,tag):pn0.appendChild(b); } } }
-    { const tg=c.querySelector('.pname .suptag'), t2=window.MSTWO?MSTWO.get(p.name,'autumn'):null; if(tg&&ROLE!=='cust'){ tg.textContent=t2?t2.blank+' + '+t2.brand:tg.textContent; if(ROLE==='dist'){ tg.classList.add('pm-supedit'); tg.title=t2?'Blank product from '+t2.blank+', branded by '+t2.brand+' · click to change':'Click to add a second (branding) supplier'; tg.onclick=ev=>{ ev.stopPropagation(); MSTWO.editor(p.name,'autumn',()=>draw()); }; } } } };
+    { const tg=c.querySelector('.pname .suptag'), t2=window.MSTWO?MSTWO.get(p.name,'autumn'):null; if(tg&&ROLE!=='cust'){ if(t2) tg.innerHTML=`<span class="sup2">${t2.blank} <i>(Product)</i></span><span class="sup2">${t2.brand} <i>(Branding)</i></span>`; if(ROLE==='dist'){ tg.classList.add('pm-supedit'); tg.title=t2?'Blank product from '+t2.blank+', branded by '+t2.brand+' · click to change':'Click to add a second (branding) supplier'; tg.onclick=ev=>{ ev.stopPropagation(); MSTWO.editor(p.name,'autumn',()=>draw()); }; } } } };
   draw();
   { const tl=document.querySelector('#pmRowSide .pm-rowtools'), grp=document.querySelector('#pmRowSide .rf-group:last-child'); if(tl&&grp){ let cb=tl.querySelector('.pm-collab'); if(!cb){ cb=document.createElement('span'); cb.className='pm-collab'; tl.prepend(cb); } cb.innerHTML=''; grp.querySelectorAll('.collab-av').forEach(a=>cb.appendChild(a.cloneNode(true))); } const pb=document.getElementById('pmPinfoBtn'); if(pb){ pb.title='View product information'; pb.setAttribute('aria-label','View product information'); } }
   if(pmRowObs) pmRowObs.disconnect(); pmRowObs=__msObserve(()=>{ if(pmodal.classList.contains('open')) draw(); }); window.__pmRowObs=pmRowObs; pmRowObs.observe(src,{subtree:true,childList:true,attributes:true,attributeFilter:['class'],characterData:true});
@@ -2821,6 +3078,8 @@ document.querySelectorAll('#rows .pmopen').forEach(el=>{
   openByHash(); })();
 // ---- Order CTA → basket ----
 function addProductToBasket(p, kind, opt){ opt=opt||{};
+  // samples: the quantity chosen on the Sample tab (default 1 per colour), not a fixed 2
+  const SQ=Math.max(1,parseInt(opt.qty||(opt.sampleType==='branded'?(p.brandedSampleOrder&&p.brandedSampleOrder.qty):opt.sampleType==='unbranded'?(p.sampleOrder&&p.sampleOrder.qty):null)||1,10)||1);
   if(!window.MSOrders) return;
   const ch=(window.MSModal&&MSModal.data&&MSModal.data(p)&&MSModal.data(p).branding)?MSModal.data(p).branding.chosen:null;
   const sels = ch&&ch.selections ? ch.selections : [];
@@ -2830,9 +3089,9 @@ function addProductToBasket(p, kind, opt){ opt=opt||{};
   // colours chosen in the pop-out (Branding → Product Colour & Variant) win; each gets the chosen variant
   const picked=(window.PMStock&&PMStock.chosen?PMStock.chosen(p):[])||[], pv=ch&&ch.variant?' · '+ch.variant:'';
   const hexFor=n=>hexOf(n)||(((window.MSModal&&MSModal.data&&MSModal.data(p)&&MSModal.data(p).colours)||[]).find(c=>c.name===n)||{}).hex||'';
-  if(!sels.length&&picked.length){ const per=kind==='sample'?2:(p.qty||100); rows=picked.map((c,i)=>({c:c+pv,hex:hexFor(c),qty:kind==='sample'?per:(i===0?per:0)})); }
+  if(!sels.length&&picked.length){ const per=kind==='sample'?SQ:(p.qty||100); rows=picked.map((c,i)=>({c:c+pv,hex:hexFor(c),qty:kind==='sample'?per:(i===0?per:0)})); }
   else if(sels.length){
-    const per = kind==='sample'?2:(p.qty||100);
+    const per = kind==='sample'?SQ:(p.qty||100);
     rows=[];
     sels.forEach(s=>{
       const vs = s.variants.length ? s.variants : ['']; // empty = all variants → single "(all variants)" row
@@ -2840,13 +3099,13 @@ function addProductToBasket(p, kind, opt){ opt=opt||{};
       else { rows.push({c:s.colour+((p.sizes||[]).length>1?' · all variants':''),hex:hexOf(s.colour),qty:per}); }
     });
   } else {
-    rows = cols.length ? cols.map((c,i)=>({c:c.c,hex:c.hex,qty:i===0?(kind==='sample'?2:(p.qty||100)):0}))
-                       : [{c:p.variant||'Standard',hex:'',qty:kind==='sample'?2:(p.qty||100)}];
+    rows = cols.length ? cols.map((c,i)=>({c:c.c,hex:c.hex,qty:i===0?(kind==='sample'?SQ:(p.qty||100)):0}))
+                       : [{c:p.variant||'Standard',hex:'',qty:kind==='sample'?SQ:(p.qty||100)}];
   }
   // samples: the type picked on the Sample tab decides it (unbranded samples are never branded, whatever the design says)
   const unbranded = kind==='sample'&&opt.sampleType ? opt.sampleType==='unbranded' : ((ch&&ch.unbranded) || (p.actions && p.actions[0] && p.actions[0].st==='unbranded'));
-  if(kind==='sample'&&opt.sampleType==='unbranded'&&opt.colour){ const per=2; rows=[{c:opt.colour+(opt.variant?' · '+opt.variant:''),hex:hexOf(opt.colour),qty:per}]; }
-  const vimg=(p.design&&p.design.visual&&Array.isArray(p.design.visual.images)&&p.design.visual.images[0])||null; const line = { kind, name:p.name, img:p.img, visual:unbranded?null:vimg, project:'Autumn Giveaways',
+  if(kind==='sample'&&opt.sampleType==='unbranded'&&opt.colour){ const per=SQ; rows=[{c:opt.colour+(opt.variant?' · '+opt.variant:''),hex:hexOf(opt.colour),qty:per}]; }
+  const vimg=(p.design&&p.design.visual&&Array.isArray(p.design.visual.images)&&p.design.visual.images[0])||null; const PM=window.__projMeta||{name:'Autumn Giveaways',customer:'Citrix'}; const line = { kind, name:p.name, img:p.img, visual:unbranded?null:vimg, project:PM.name,
     proof: unbranded?'unbranded':'approved', each:p.each||p.unit||8.45, additional:0,
     rows };
   // Additional charges from the product pop-out's Price section (customer-facing list) travel with the line to basket, pro forma and order
@@ -2856,12 +3115,18 @@ function addProductToBasket(p, kind, opt){ opt=opt||{};
     deliveryDate:(p.delivery&&p.delivery!=='asap')?p.delivery:'ASAP',
     address:(window.MSOrders.ADDR||null) }); }
   else { const sl=window.MSSampleLead&&window.MSModal&&MSModal.data?MSSampleLead(p,MSModal.data(p),unbranded?'unbranded':'branded'):null; line.lead = (sl?sl.cust:(custLeadDays?custLeadDays(p):10))+' working days'; line.address=window.MSOrders.ADDR||null; }
+  // a distributor adds it to their own basket, on behalf of this project's customer (order-data.js fills who added it)
+  if(window.MSOrders.isDistBasket&&MSOrders.isDistBasket()){ let by='Mojo Promotions'; try{ const me=window.MSID&&MSID.get&&MSID.get(); by=(me&&(me.who||me.name))||by; }catch(e){}
+    line.onBehalf={customer:String(PM.customer||'Citrix').toLowerCase().replace(/&/g,'and').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'citrix',customerName:PM.customer||'Citrix',by,org:'Mojo Promotions'};
+    if(line.onBehalf.customer==='citrix') line.onBehalf.customer=window.MSOrders.CUST||'citrix';
+    else line.address=null; // the address book is Citrix's: another customer's address is chosen in the basket
+    if(kind==='sample'){ line.samplePay=line.samplePay||'charge'; if(line.via==null) line.via=true; } }
   window.MSOrders.addToBasket(line);
 }
 function rowIndexOf(el){ const row=el.closest('.row'); return [...document.querySelectorAll('#rows .row')].indexOf(row); }
 document.getElementById('rows').addEventListener('click', e=>{
   const ob=e.target.closest('.orderbtn');
-  if(ob){ e.stopPropagation(); const i=rowIndexOf(ob); const p=ordered[i]; if(p){ addProductToBasket(p,'product'); showAddedToast(p,'product'); } return; }
+  if(ob){ e.stopPropagation(); if(distNoOrder()) return; const i=rowIndexOf(ob); const p=ordered[i]; if(p){ addProductToBasket(p,'product'); showAddedToast(p,'product'); } return; }
 });
 function showAddedToast(p, kind){
   const n = window.MSOrders ? MSOrders.getBasket().length : 1;
@@ -3174,20 +3439,20 @@ window.commentCellHTML = commentCellHTML;
   const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
   const WD=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
   const ord=n=>{const s=['th','st','nd','rd'],v=n%100;return s[(v-20)%10]||s[v]||s[0];};
-  let yr=2025,mo=9,target=null,critMode=false;
+  let yr=NOW.getFullYear(),mo=NOW.getMonth(),target=null,critMode=false;
   const pop=document.createElement('div'); pop.className='datepop'; document.body.appendChild(pop);
   function render(){
     const first=new Date(yr,mo,1).getDay(), days=new Date(yr,mo+1,0).getDate();
     const p = target!=null ? ordered[target] : null;
     const ML = window.MSLead;
     const today = new Date(NOW.getFullYear(),NOW.getMonth(),NOW.getDate());
-    const earliest = (p && ML) ? ML.addWorkingDays(NOW, custLeadDays(p)) : today;
+    const earliest = (p && ML) ? leadFwd(p, NOW).del : today;
     const earlyD = new Date(earliest.getFullYear(),earliest.getMonth(),earliest.getDate());
     let g=WD.map(w=>`<span class="wd">${w[0]}</span>`).join('');
     for(let i=0;i<first;i++) g+='<span class="day empty"></span>';
-    for(let d=1;d<=days;d++){ const cur=new Date(yr,mo,d); let cls='day'; if(cur<=today) cls+=' disabled'; else if(cur<earlyD){ cls += critMode ? ' rush' : ' disabled'; } g+=`<button class="${cls}" data-d="${d}">${d}</button>`; }
-    const toggle=`<div class="dp-mode"><button class="dp-modeopt" data-mode="asap">ASAP</button><button class="dp-modeopt ${critMode?'':'on'}" data-mode="std">Standard</button><button class="dp-modeopt ${critMode?'on':''}" data-mode="crit">Critical</button></div><div class="dp-modehint">${critMode?'Any future date — we’ll ask production to confirm it. Dates inside the lead time are flagged.':'Soonest date is set by the lead time; the order deadline is generated for you.'}</div>`;
-    const legend = critMode ? `<div class="dp-legend"><span class="dot"></span>Earlier than standard lead time</div>` : '';
+    for(let d=1;d<=days;d++){ const cur=new Date(yr,mo,d); let cls='day'; const shut=window.MSCAL?MSCAL.closedWhy(cur,'dist'):''; if(cur<=today) cls+=' disabled'; else if(shut) cls+=' disabled closed'; else if(cur<earlyD){ cls += ' rush'; } g+=`<button class="${cls}" data-d="${d}"${shut&&cur>today?` title="${shut} — no deliveries"`:''}>${d}</button>`; }
+    const toggle=`<div class="dp-mode"><button class="dp-modeopt" data-mode="asap">ASAP</button><button class="dp-modeopt ${critMode?'':'on'}" data-mode="std">Standard</button><button class="dp-modeopt ${critMode?'on':''}" data-mode="crit">No-fail</button></div><div class="dp-modehint">${critMode?'No-fail: this date mustn’t be missed.':'Standard: some slippage can be managed.'} Dates sooner than the lead time are Express — the supplier confirms them.</div>`;
+    const legend = `<div class="dp-legend"><span class="dot"></span>Express: sooner than the lead time (needs supplier confirmation)</div>`;
     pop.innerHTML=`${toggle}<div class="dp-head"><button data-nav="-1"><svg class="icn"><use href="#ic-arrow-l"/></svg></button><span class="dp-title">${MON[mo]} ${yr}</span><button data-nav="1"><svg class="icn"><use href="#ic-arrow"/></svg></button></div><div class="dp-grid">${g}</div>${legend}`;
     pop.querySelectorAll('.dp-modeopt').forEach(b=>b.onclick=e=>{ e.stopPropagation(); const m=b.dataset.mode; if(m==='asap'){ if(target!=null) setAsap(target); close(); return; } critMode = m==='crit'; render(); });
     pop.querySelectorAll('[data-nav]').forEach(b=>b.onclick=e=>{ e.stopPropagation(); mo+=+b.dataset.nav; if(mo<0){mo=11;yr--;} if(mo>11){mo=0;yr++;} render(); });
@@ -3197,72 +3462,338 @@ window.commentCellHTML = commentCellHTML;
       const critical = critMode;
       const pp=ordered[target];
       pp.delivery=`${wd}. ${d}${ord(d)} ${MON[mo]}`; pp.deliveryISO = ML ? ML.isoDate(picked) : '';
-      pp.nofail=critical; pp.sup = critical ? 'none' : undefined; pp.deadlineMissed=false; pp.orderISO=null; pp.orderDisplay=null;
-      if(!critical && ML){ const od=ML.subWorkingDays(picked, custLeadDays(pp)); pp.orderISO=ML.isoDate(od)+'T17:00'; pp.orderDisplay=ML.fmtDate(od); }
-      finishDelivery(target, `set delivery to ${pp.delivery}${critical?' (critical)':''}`);
+      clearAnchor(pp); pp.nofail=critical; pp.dateSetAt=new Date(NOW).toISOString(); pp.critSetAt=null; pp.supManual=null; pp.deadlineMissed=false; pp.orderISO=null; pp.orderDisplay=null;
+      const rush=isRush(pp); pp.sup = rush ? 'none' : undefined;
+      if(!rush && ML){ const od=leadBack(pp,picked).order; pp.orderISO=ML.isoDate(od)+'T17:00'; pp.orderDisplay=ML.fmtDate(od); }
+      finishDelivery(target, `set delivery to ${pp.delivery}${critical?' (no-fail)':''}${rush?' · express':''}`);
       close();
     });
   }
-  function open(i, anchor){ target=i; critMode=false; render(); const r=anchor.getBoundingClientRect(); pop.style.top=(window.scrollY+r.bottom+8)+'px'; pop.style.left=(window.scrollX+Math.min(r.left, window.innerWidth-262))+'px'; pop.classList.add('open'); }
+  function open(i, anchor){ target=i; critMode=!!(ordered[i]&&ordered[i].nofail); render(); const r=anchor.getBoundingClientRect(); pop.style.top=(window.scrollY+r.bottom+8)+'px'; pop.style.left=(window.scrollX+Math.min(r.left, window.innerWidth-262))+'px'; pop.classList.add('open'); }
   function close(){ pop.classList.remove('open'); target=null; }
-  function refreshLead(i){ const row=document.querySelectorAll('#rows .row')[i]; if(row){ const cell=row.querySelector('.leadcell'); if(cell){ cell.innerHTML=leadHTML(ordered[i]); wireRow(cell,i); } if(typeof updateMeta==='function') updateMeta(); } if(window.__afterDelivChange) window.__afterDelivChange(i); }
+  function refreshLead(i){ if(window.MSSnap&&ordered[i]) MSSnap(ordered[i]); const row=document.querySelectorAll('#rows .row')[i]; if(row){ const cell=row.querySelector('.leadcell'); if(cell){ cell.innerHTML=leadHTML(ordered[i]); wireRow(cell,i); } if(typeof updateMeta==='function') updateMeta(); } if(window.__afterDelivChange) window.__afterDelivChange(i); }
   const supPop=document.createElement('div'); supPop.className='suppop'; document.body.appendChild(supPop);
   function closeSup(){ supPop.classList.remove('open'); }
   function refreshOb(i){ const row=document.querySelectorAll('#rows .row')[i]; if(!row)return; const ob=row.querySelector('.orderby'); if(ob) ob.innerHTML=orderByHTML(ordered[i]); const st=row.querySelector('.status'); if(st) st.innerHTML=statusHTML(ordered[i]); }
-  function openSup(i,anchor){ const p=ordered[i];
-    const iso=(p.supManual&&p.supManual.iso)||((p.confirmData&&p.confirmData.supplierDeliveryISO)||'');
-    supPop.innerHTML=`<div class="sp-hd">Supplier delivery date</div>
-      <input type="date" class="sp-date" value="${iso?String(iso).slice(0,10):''}">
-      <input type="text" class="sp-by" placeholder="Agreed with — name / contact" value="${p.supManual&&p.supManual.by?p.supManual.by:''}">
-      <div class="sp-acts"><button class="sp-save">Save</button>${p.supManual?'<button class="sp-clear">Clear manual entry</button>':''}</div>
-      <div class="sp-note">Manual entry — e.g. agreed over the phone. Critical-date requests fill this automatically when the supplier confirms.</div>`;
-    supPop.classList.add('open');
-    const r=anchor.getBoundingClientRect();
-    supPop.style.top=(window.scrollY+r.bottom+8)+'px';
-    supPop.style.left=(window.scrollX+Math.max(10,Math.min(r.left-130,innerWidth-300)))+'px';
-    supPop.onclick=e=>e.stopPropagation();
-    supPop.querySelector('.sp-save').onclick=()=>{ const v=supPop.querySelector('.sp-date').value; if(!v) return;
-      const by=supPop.querySelector('.sp-by').value.trim();
-      const d=new Date(v+'T12:00');
-      p.supManual={iso:v, display:(window.MSLead?MSLead.fmtDate(d):d.toLocaleDateString('en-GB')), by:by};
+  function openSup(i,anchor,O){ const p=ordered[i]; O=O||{}; const H=O.host||supPop, E=!!O.host;
+    const fin=()=>{ if(typeof recomputeProductStatus==='function') recomputeProductStatus(p); if(O.onDone) O.onDone(); else { closeSup(); refreshLead(i); refreshOb(i); } };
+    const iso=(p.supManual&&p.supManual.iso)||((p.confirmData&&p.confirmData.supplierDeliveryISO)||'')||(()=>{ const cd=p.delivery&&p.delivery!=='asap'?parseDelivery(p):null; try{ return cd?MSLead.isoDate(leadBack(p,cd).supDel):''; }catch(e){ return ''; } })();
+    const tw=two2(p), esc1=v=>String(v||'').replace(/&/g,'&amp;').replace(/</g,'&lt;');
+    // two suppliers: the branding supplier delivers to the customer and needs the blank stock by an agreed date
+    const stockDef=()=>{ const sv=H.querySelector('.sp-date').value; let base=sv?new Date(sv+'T00:00'):null; if(!base&&p.deliveryISO) base=leadBack(p,parseDelivery(p)).supDel; return base?MSLead.isoDate(MSCAL?MSCAL.subWD(base,brandLeadOf(p),'sup:'+tw.brand):MSLead.subWorkingDays(base,brandLeadOf(p))):''; };
+    H.innerHTML=`${E?'':`<div class="sp-hd">Supplier delivery date</div>
+      <div class="sp-who">${tw?`<b>${esc1(tw.brand)}</b> · branding supplier, delivers to the customer`:`<b>${esc1(supplierName(p))}</b>`}</div>`}${E&&tw?`<div class="sp-sub">Delivery to the customer from <span class="sp-subn">${esc1(tw.brand)}</span></div>`:''}
+      <input type="date" class="sp-date" min="${MSLead.isoDate(new Date(new Date(NOW).getTime()+86400000))}" data-cal="sup:${esc1(tw?tw.brand:supplierName(p))}" value="${iso?String(iso).slice(0,10):''}">
+      <input type="text" class="sp-by" placeholder="Agreed with — name / contact" value="${esc1((p.supManual&&p.supManual.by)||((p.confirmData&&p.confirmData.contactNames)||[])[0]||'')}">
+      <input type="text" class="sp-notes" placeholder="Note (optional) — e.g. agreed by phone" value="${esc1((p.supManual&&p.supManual.note)||'')}">
+      ${tw?`<div class="sp-sub">Blank stock needed at ${esc1(tw.brand)} by</div>
+      <input type="date" class="sp-stock" min="${MSLead.isoDate(new Date(new Date(NOW).getTime()+86400000))}" data-cal="sup:${esc1(tw.brand)}" value="${(p.supManual&&p.supManual.stockBy)||''}">
+      <div class="sp-sub">Order blank stock from <span class="sp-subn">${esc1(tw.blank)}</span> by</div>`:`<div class="sp-sub">Order must be placed by</div>`}
+      <div class="sp-obrow"><input type="date" class="sp-obd" min="${MSLead.isoDate(new Date(NOW))}" data-cal="dist" value="${(()=>{ const m=manualOB(p); if(m) return m.slice(0,10); let t=null; try{ t=obTs(p); }catch(e){} return t?MSLead.isoDate(new Date(t)):''; })()}"><select class="sp-obt">${(()=>{ const m=manualOB(p); let ct=m?m.slice(11,16):'17:00'; if(!m){ try{ const t=obTs(p); if(t){ const d=new Date(t); ct=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'); } }catch(e){} } let o=''; for(let x=9*60;x<=17*60;x+=30){ const tt=String(Math.floor(x/60)).padStart(2,'0')+':'+String(x%60).padStart(2,'0'); o+=`<option${tt===ct?' selected':''}>${tt}</option>`; } if(!/^(09|1[0-7]):(00|30)$/.test(ct)) o=`<option selected>${ct}</option>`+o; return o; })()}</select></div>
+      <div class="sp-cus" data-spcus></div>
+      ${tw?`<div class="sp-sub">Branding PO &amp; approved artwork to <span class="sp-subn">${esc1(tw.brand)}</span> by</div>
+      <div class="sp-obrow"><input type="date" class="sp-pod" min="${MSLead.isoDate(new Date(NOW))}" data-cal="dist" value="${(p.supManual&&p.supManual.brandPOBy||'').slice(0,10)}"><select class="sp-pot">${(()=>{ const ct=(p.supManual&&p.supManual.brandPOBy||'').slice(11,16)||'17:00'; let o=''; for(let x=9*60;x<=17*60;x+=30){ const tt=String(Math.floor(x/60)).padStart(2,'0')+':'+String(x%60).padStart(2,'0'); o+=`<option${tt===ct?' selected':''}>${tt}</option>`; } return o; })()}</select></div>
+      <div class="sp-cus">Books ${esc1(tw.brand)}’s production slot. Defaults to the blank order deadline, so both POs go out together.</div>`:''}
+      <div class="sp-acts"><button class="sp-save">${O.saveLabel||'Save'}</button>${O.cancel?'<button class="sp-clear sp-cancel">Cancel</button>':(p.supManual&&!E?'<button class="sp-clear">Clear manual entry</button>':'')}</div>
+      <div class="sp-msg"></div>
+      <div class="sp-note">${tw?'Dates agreed with the suppliers, e.g. by phone. ':''}The order-by overrides the worked-out one; the customer’s deadline is set from it.</div>`;
+    if(!E) supPop.classList.add('open');
+    { const od=H.querySelector('.sp-obd'), ot=H.querySelector('.sp-obt'), cu=H.querySelector('[data-spcus]'), sk=H.querySelector('.sp-stock'), sd=H.querySelector('.sp-date');
+      if(sk&&!sk.value) sk.value=stockDef();
+      const pd=H.querySelector('.sp-pod'), pt=H.querySelector('.sp-pot'); let pdTouched=!!(pd&&pd.value);
+      const lim=()=>{ limitTimes(od,ot); limitTimes(pd,pt); }; [od,pd].forEach(x=>x&&(x.addEventListener('input',lim),x.addEventListener('change',lim))); lim();
+      const syncPO=()=>{ if(pd&&!pdTouched&&od.value){ pd.value=od.value; pt.value=ot.value; } }; syncPO(); if(pd){ [pd,pt].forEach(x=>x.addEventListener('change',()=>pdTouched=true)); pd.addEventListener('input',()=>pdTouched=true); [od,ot].forEach(x=>{ x.addEventListener('input',syncPO); x.addEventListener('change',syncPO); }); }
+      const upd=()=>{ let h=''; if(od.value){ const at=new Date(od.value+'T'+ot.value), cd=MSLead.custDeadline?MSLead.custDeadline(at):at; h='Customer order by '+dShort(cd)+', '+String(cd.getHours()).padStart(2,'0')+':'+String(cd.getMinutes()).padStart(2,'0'); }
+        // two suppliers: ordering the blank then — does the stock reach the decorator by the agreed date?
+        if(tw&&sk&&sk.value&&od.value){ const C=window.MSCAL, o=new Date(od.value+'T00:00'); const disp=C?C.addWD(o,blankLead(p),'sup:'+tw.blank):MSLead.addWorkingDays(o,blankLead(p)); const arr=C?C.addWD(disp,transitOf(p),{region:C.regionOf('sup:'+tw.blank)}):MSLead.addWorkingDays(disp,transitOf(p));
+          const late=MSLead.isoDate(arr)>sk.value; h+=`<span class="sp-stockchk${late?' late':''}">${late?'⚠ ':''}Ordering then, stock reaches ${esc1(tw.brand)} ${dShort(arr)} (${blankLead(p)} days ${esc1(tw.blank)} + ${transitOf(p)} transit)${late?' — after the agreed date':''}.</span>`; }
+        cu.innerHTML=h; };
+      [od,sk].forEach(x=>x&&(x.addEventListener('input',upd),x.addEventListener('change',upd))); ot.addEventListener('change',upd);
+      if(sk&&sd) sd.addEventListener('change',()=>{ if(!(p.supManual&&p.supManual.stockBy)){ sk.value=stockDef(); upd(); } });
+      upd(); }
+    if(!E){ placeSup(anchor); }
+    if(O.cancel){ const cx=H.querySelector('.sp-cancel'); if(cx) cx.onclick=O.cancel; }
+    H.querySelector('.sp-save').onclick=()=>{ const v=H.querySelector('.sp-date').value, ob=H.querySelector('.sp-obd').value; if(!v&&!ob) return;
+      if(ob&&new Date(ob+'T'+H.querySelector('.sp-obt').value)<=NOW){ const c=H.querySelector('[data-spcus]'); c.innerHTML='<span class="sp-stockchk late">The order-by time has already gone — pick a later time or date.</span>'; return; }
+      const by=H.querySelector('.sp-by').value.trim(); if(v&&!by){ const m=H.querySelector('.sp-msg'); m.textContent='Add who agreed the date.'; H.querySelector('.sp-by').focus(); return; } const note=(H.querySelector('.sp-notes')||{}).value||'';
+      const d=v?new Date(v+'T12:00'):null;
+      p.supManual={iso:v||'', display:d?(window.MSLead?MSLead.fmtDate(d):d.toLocaleDateString('en-GB')):'', by:by, orderBy:ob?ob+'T'+H.querySelector('.sp-obt').value:null, stockBy:(H.querySelector('.sp-stock')||{}).value||null, note:note.trim(), at:new Date(NOW).toISOString(), brandPOBy:(H.querySelector('.sp-pod')&&H.querySelector('.sp-pod').value)?H.querySelector('.sp-pod').value+'T'+H.querySelector('.sp-pot').value:null};
+      // express (single-supplier) line: a date agreed with a named supplier contact counts as the supplier's confirmation
+      if(needsConf(p)&&!two2(p)&&v&&by){ p.sup='confirmed'; p.supConfManual=true; p.confirmData=Object.assign({},p.confirmData||{},{supplierDeliveryISO:v,supplierDeliveryDisplay:p.supManual.display,contactNames:[by], notes:note.trim(), confirmedAt:new Date(NOW).toISOString()}); }
+      else if(p.supConfManual&&!(v&&by)){ p.sup=null; p.supConfManual=false; p.confirmData=null; }
+      if(p.supManual.orderBy){ p.orderISO=p.supManual.orderBy; p.orderDisplay=MSLead.fmtDate(new Date(p.orderISO)); if(p.deadlineMissed&&new Date(p.orderISO)>NOW) p.deadlineMissed=false; }
       if(window.persist) persist();
-      if(window.MSlog) MSlog(p,{type:'edit',icon:'ic-cal',label:'set supplier delivery date manually'+(by?' — agreed with '+by:''),who:0});
-      closeSup(); refreshLead(i); };
-    const sc=supPop.querySelector('.sp-clear'); if(sc) sc.onclick=()=>{ p.supManual=null; if(window.persist) persist(); closeSup(); refreshLead(i); };
+      if(window.MSlog) MSlog(p,{type:'edit',icon:'ic-cal',label:'set supplier dates manually'+(by?' — agreed with '+by:'')+(p.supManual.stockBy?' · blank stock needed by '+dShort(p.supManual.stockBy+'T00:00'):''),who:0});
+      fin(); };
+    const sc=H.querySelector('.sp-clear:not(.sp-cancel)'); if(sc) sc.onclick=()=>{ p.supManual=null; if(p.supConfManual){ p.sup=null; p.supConfManual=false; p.confirmData=null; } if(!isRush(p)&&p.deliveryISO&&p.anchor!=='order'){ const od=leadBack(p,parseDelivery(p)).order; p.orderISO=MSLead.isoDate(od)+'T17:00'; p.orderDisplay=MSLead.fmtDate(od); } else if(isRush(p)&&p.sup!=='confirmed'){ p.orderISO=null; p.orderDisplay=null; } if(window.persist) persist(); fin(); };
   }
-  function openConfSummary(i,anchor){ const p=ordered[i]; const cd=p.confirmData||{};
-    const row=(k,v)=>v?`<div class="sp-row"><b>${k}</b><span>${v}</span></div>`:'';
-    supPop.innerHTML=`<div class="sp-hd">Supplier confirmation</div>
-      ${row('Agreed with',(cd.contactNames||[]).join(', '))}
-      ${row('Supplier delivery',cd.supplierDeliveryDisplay)}
-      ${row('Courier',cd.courier)}
-      ${row('Order by',cd.orderRequiredDisplay)}
-      ${row('Proof by',cd.proofDisplay)}
-      ${cd.notes?`<div class="sp-note">“${cd.notes}”</div>`:''}
-      <div class="sp-acts" style="margin-top:10px"><button class="sp-save sp-edit">Review / edit request</button></div>`;
-    supPop.classList.add('open');
-    const r=anchor.getBoundingClientRect();
+  function placeSup(anchor){ supPop.classList.add('open'); supPop.onclick=e=>e.stopPropagation(); if(!anchor) return; const r=anchor.getBoundingClientRect();
     supPop.style.top=(window.scrollY+r.bottom+8)+'px';
-    supPop.style.left=(window.scrollX+Math.max(10,Math.min(r.left-130,innerWidth-300)))+'px';
-    supPop.onclick=e=>e.stopPropagation();
-    supPop.querySelector('.sp-edit').onclick=()=>{ closeSup(); openReq(i); };
+    supPop.style.left=(window.scrollX+Math.max(10,Math.min(r.left-130,innerWidth-(supPop.offsetWidth||330)-10)))+'px';
+    supPop.onclick=e=>e.stopPropagation(); }
+  // remove a supplier agreement (manual or replied): back to "Ask sup" / the worked-out dates
+  function clearAgreement(p){ p.supManual=null; p.supConfManual=false; p.sup=needsConf(p)?'none':null; p.confirmData=null;
+    if(!isRush(p)&&p.deliveryISO&&p.anchor!=='order'){ const od=leadBack(p,parseDelivery(p)).order; p.orderISO=MSLead.isoDate(od)+'T17:00'; p.orderDisplay=MSLead.fmtDate(od); } else if(isRush(p)){ p.orderISO=null; p.orderDisplay=null; } }
+  // ---- one "Supplier date" window (single-supplier lines): opened from the Sup calendar and from the supplier chip; shows the step the line is at ----
+  function supState(p){ if(p.sup==='confirmed') return 'agreed'; if(p.sup==='sent') return 'sent'; if(p.sup==='rejected') return 'cant'; if(p.supManual&&p.supManual.iso&&p.supManual.by) return 'agreed'; return 'none'; }
+  function openHub(i,anchor,view){ const p=ordered[i]; if(!p) return; if(two2(p)){ openTwoConf(i,anchor); return; }
+    const e1=v=>String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;'), cd=p.confirmData||{}, sm=p.supManual||{}, isDate=p.delivery&&p.delivery!=='asap';
+    const st=supState(p), when=x=>{ if(!x) return ''; const d=new Date(x); return isNaN(d)?'':d.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})+', '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'); };
+    const row=(k,v)=>v?`<div class="sp-row"><b>${k}</b><span>${v}</span></div>`:'';
+    const pillOf={none:needsConf(p)?['ask','Ask sup']:['', 'Not agreed'],sent:['wait','Awaiting sup'],agreed:['ok','Sup agreed'],cant:['bad','Sup can’t']}[st];
+    const hd=`<div class="sp-hd hub-hd">Supplier date<span class="supchip ${pillOf[0]}${needsConf(p)&&(st==='none'||st==='agreed')?' xp':''}">${pillOf[1]}</span></div>
+      <div class="sp-who"><b>${e1(supplierName(p))}</b>${isDate?` · customer delivery ${e1(p.delivery)}`:''}</div>`;
+    view=view||(st==='none'?(needsConf(p)?'ask':'record'):st);
+    const tabs=st==='none'?`<div class="hub-tabs"><button data-hv="ask" class="${view==='ask'?'on':''}">Ask the supplier</button><button data-hv="record" class="${view==='record'?'on':''}">Record an agreed date</button></div>`:'';
+    let body='';
+    if(view==='ask') body=`<div class="sp-note" style="margin-top:0">Send ${e1(supplierName(p))} the date, quantity, colours and branding. They reply with the delivery date they can do and when the order must be placed.${needsConf(p)?' This is an Express date, so the supplier needs to confirm it.':''}</div>
+      <div class="sp-acts" style="margin-top:10px"><button class="sp-save" data-h="req">Write request</button></div>`;
+    else if(view==='record') body=`<div class="hub-form"></div>`;
+    else if(view==='sent') body=`${row('Sent',when(cd.sentAt)||'Yes')}${row('To',e1((cd.contactNames||[]).join(', ')))}${row('Date asked for',e1(cd.supplierDeliveryDisplay||p.delivery))}
+      <div class="sp-acts hub-acts"><button class="sp-save" data-h="reply">Record their reply</button><button class="sp-clear" data-h="req">Edit / resend</button><button class="sp-clear" data-h="cancel">Cancel request</button></div>
+      <div class="sp-note">Agreed by phone or email instead? <button class="sp-clear" data-hv="record">Record an agreed date</button></div>`;
+    else if(view==='agreed'){ const manual=p.supConfManual||(!cd.supplierDeliveryDisplay&&sm.iso);
+      const ob=(sm.orderBy&&when(sm.orderBy))||cd.orderRequiredDisplay||p.orderDisplay||'';
+      body=`${row('Supplier delivery',e1(cd.supplierDeliveryDisplay||sm.display))}${row('Order by',e1(ob))}${row('Agreed with',e1(((cd.contactNames||[])[0])||sm.by))}
+      ${row('How',manual?'Recorded manually':'Supplier replied')}${row('When',when(manual?(sm.at||cd.confirmedAt):(cd.confirmedAt)))}${row('Courier',e1(cd.courier))}${row('Proof by',e1(cd.proofDisplay))}
+      ${(sm.note||cd.notes)?`<div class="sp-note" style="margin-top:2px">“${e1(sm.note||cd.notes)}”</div>`:''}
+      <div class="sp-acts hub-acts"><button class="sp-save" data-hv="record">Edit</button><button class="sp-clear" data-h="remove">Remove agreement</button></div>`; }
+    else if(view==='cant') body=`<div class="sp-note" style="margin-top:0">${e1(supplierName(p))} can’t deliver for ${e1(p.delivery)}.${cd.notes?` “${e1(cd.notes)}”`:''}</div>
+      <div class="sp-acts hub-acts"><button class="sp-save" data-h="req">Ask again</button><button class="sp-clear" data-hv="record">Record an agreed date</button><button class="sp-clear" data-h="cust">Change customer date</button></div>`;
+    supPop.innerHTML=hd+tabs+body; supPop.classList.add('hub');
+    if(!supPop.classList.contains('open')||anchor) placeSup(anchor);
+    const go=v=>openHub(i,null,v), after=()=>{ refreshLead(i); refreshOb(i); };
+    supPop.querySelectorAll('[data-hv]').forEach(b=>b.onclick=e=>{ e.stopPropagation(); go(b.dataset.hv); });
+    const A=k=>supPop.querySelector(`[data-h="${k}"]`);
+    if(A('req')) A('req').onclick=()=>{ closeSup(); openReq(i); };
+    if(A('reply')) A('reply').onclick=()=>{ closeSup(); openRep(i); };
+    if(A('cancel')) A('cancel').onclick=()=>{ p.sup='none'; if(isRush(p)){ p.orderISO=null; p.orderDisplay=null; } finishDelivery(i,'cancelled the supplier request'); refreshOb(i); go(); };
+    if(A('remove')) A('remove').onclick=()=>{ clearAgreement(p); if(window.persist) persist(); if(window.MSlog) MSlog(p,{type:'edit',icon:'ic-cal',label:'removed the supplier agreement',who:0}); if(typeof recomputeProductStatus==='function') recomputeProductStatus(p); after(); go(); };
+    if(A('cust')) A('cust').onclick=()=>{ closeSup(); const c=document.querySelectorAll('#rows .row')[i]; const cp=c&&c.querySelector('.cust-pick'); if(cp) open(i,cp); };
+    const hf=supPop.querySelector('.hub-form'); if(hf) openSup(i,null,{host:hf, saveLabel:st==='agreed'?'Save changes':'Save as agreed', cancel:st!=='none'?()=>go(st):null, onDone:()=>{ after(); const now=supState(ordered[i]); go(now==='none'?'record':now); }});
   }
-  function toggleCrit(i){ const p=ordered[i]; p.nofail=!p.nofail;
+  // ---- Re-order (a line that has been ordered): price still valid? delivery Standard / ASAP? → straight to the basket; otherwise back into progress ----
+  const roPop=document.createElement('div'); roPop.className='suppop hub ropop'; document.body.appendChild(roPop);
+  const closeRO=()=>roPop.classList.remove('open');
+  document.addEventListener('click', e=>{ const b=e.target.closest('.statreorder'); if(b){ const row=b.closest('#rows .row'); const i=row?[...document.querySelectorAll('#rows .row')].indexOf(row):-1; if(i<0) return; e.stopPropagation(); e.preventDefault(); const was=roPop.classList.contains('open'); closeRO(); if(!was) openReorder(i,b); return; }
+    if(roPop.classList.contains('open')&&!roPop.contains(e.target)&&!e.target.closest('.msdp')) closeRO(); }, true);
+  function priceValidity(p){ try{ const d=window.MSModal&&MSModal.data?MSModal.data(p):null, pr=d&&d.price; if(!pr) return {ok:false,why:'No agreed price on record'};
+      const days=pr.expiryDays||30; if(!pr._approvedAt||pr._expired) return {ok:false,days,why:'The price isn’t current'+(pr._expired?' (expired)':'')};
+      const until=new Date(+new Date(pr._approvedAt)+days*86400000); return until>NOW?{ok:true,days,until}:{ok:false,days,until,why:'Expired '+dShort(until)}; }catch(e){ return {ok:false,why:'No agreed price on record'}; } }
+  // stock on a re-order: made to order, or enough on the supplier's live feed → no check needed; otherwise it must be confirmed
+  function stockCheck(p){ try{ const d=window.MSModal&&MSModal.data?MSModal.data(p):null; if(!d) return {ok:false,why:'No stock information'};
+      if(d.stockSource==='mto') return {ok:true,txt:'Made to order'};
+      if(d.stockSource!=='api') return {ok:false,why:'Not on a live supplier feed'};
+      let cols=(window.PMStock&&PMStock.chosen(p))||[]; if(!cols.length) cols=(d.colours||[]).map(c=>c.name);
+      const n=cols.reduce((a,c)=>a+Object.values((d.stock&&d.stock[c])||{}).reduce((x,v)=>x+(+v||0),0),0);
+      return n>=(p.qty||0)?{ok:true,txt:'In stock: live supplier feed ('+n.toLocaleString('en-GB')+' available)'}:{ok:false,why:'Live feed shows only '+n.toLocaleString('en-GB')+' available'}; }catch(e){ return {ok:false,why:'No stock information'}; } }
+  function openReorder(i,anchor){ const p=ordered[i]; if(!p) return; const e1=v=>String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;');
+    const lo=p.lastOrder, pv=priceValidity(p), sc=stockCheck(p), ML=window.MSLead;
+    const earliest=leadFwd(p,asapOrderDate(p)).del, eISO=ML.isoDate(earliest), tmr=ML.isoDate(new Date(new Date(NOW).getTime()+86400000));
+    let mode=p.nofail?'nofail':(isAsap(p)?'asap':'std'), dateISO=(!isAsap(p)&&p.deliveryISO&&p.deliveryISO>=eISO)?p.deliveryISO:eISO;
+    const draw=()=>{ const express=mode!=='asap'&&dateISO<eISO, needDate=mode==='nofail'||express, needs=[];
+      if(!pv.ok) needs.push(`Price to be reconfirmed: ${e1(pv.why)}.`);
+      if(!sc.ok) needs.push(`Stock to be confirmed: ${e1(sc.why)}.`);
+      if(needDate) needs.push(express?`Express date (sooner than the ${custLeadDays(p)}-day lead time): the supplier must confirm it.`:'No-fail date: the supplier must confirm it.');
+      roPop.innerHTML=`<div class="sp-hd hub-hd">Re-order</div>
+      <div class="sp-who"><b>${e1(p.name)}</b> · ${(p.qty||0).toLocaleString('en-GB')} units</div>
+      ${lo?`<div class="sp-row"><b>Last ordered</b><span>${e1(lo.ref)} · ${dShort(lo.at)} · ${(lo.qty||0).toLocaleString('en-GB')}</span></div>`:`<div class="sp-row"><b>Last ordered</b><span>Delivered ${e1(p.delivery&&p.delivery!=='asap'?p.delivery:'')}</span></div>`}
+      <div class="sp-row"><b>Price</b><span>${pv.ok?`✓ Valid until ${dShort(pv.until)}`:`<em class="ro-bad">${e1(pv.why)}</em>`}</span></div>
+      <div class="sp-row"><b>Stock</b><span>${sc.ok?`✓ ${e1(sc.txt)}`:`<em class="ro-bad">${e1(sc.why)}: to be confirmed</em>`}</span></div>
+      <div class="sp-sub" style="margin-top:8px">Delivery</div>
+      <div class="hub-tabs ro-mode"><button data-m="asap" class="${mode==='asap'?'on':''}">ASAP</button><button data-m="std" class="${mode==='std'?'on':''}">Standard</button><button data-m="nofail" class="${mode==='nofail'?'on':''}">No-fail</button></div>
+      ${mode==='asap'?`<div class="sp-cus">Ordered today, estimated delivery ${dShort(earliest)}.</div>`:`<input type="date" class="ro-date" data-cal="dist" min="${mode==='std'?eISO:tmr}" value="${dateISO}"><div class="sp-cus">${mode==='std'?`Earliest standard date ${dShort(earliest)} (${custLeadDays(p)} working days).`:`Earlier than ${dShort(earliest)} is Express.`}</div>`}
+      <div class="ro-out ${needs.length?'wait':'ok'}">${needs.length?'<b>Needs confirming before it can be ordered</b>'+needs.map(n=>`<span>${n}</span>`).join(''):(distNoOrder()?'<b>Ready to order</b><span>Same artwork, price and supplier as last time. The line goes back to Ready to order for the customer to order (ordering products for customers is turned off in Settings).</span>':'<b>Ready to order</b><span>Same artwork, price and supplier as last time. It goes straight into the basket; change the quantity on the line, in Prices or in the basket.</span>')}</div>
+      <div class="sp-acts" style="margin-top:10px"><button class="sp-save" data-go>${needs.length?'Start re-order':(distNoOrder()?'Set up re-order':'Re-order now')}</button><button class="sp-clear" data-x>Cancel</button></div>
+      ${needs.length?`<div class="sp-note">The line goes back to In progress: ${[!pv.ok?'Mojo re-quotes the price for approval':'',!sc.ok?'stock is checked with the supplier':'',needDate?'the delivery date is confirmed with the supplier (Ask sup)':''].filter(Boolean).join(', ')}. The Order button comes back once that’s done.</div>`:''}`;
+      roPop.querySelectorAll('[data-m]').forEach(b=>b.onclick=ev=>{ ev.stopPropagation(); mode=b.dataset.m; if(mode==='std'&&dateISO<eISO) dateISO=eISO; draw(); });
+      const di=roPop.querySelector('.ro-date'); if(di){ const ch=()=>{ if(di.value){ dateISO=di.value<(mode==='std'?eISO:tmr)?(mode==='std'?eISO:tmr):di.value; draw(); } }; di.addEventListener('change',ch); }
+      roPop.querySelector('[data-x]').onclick=closeRO;
+      roPop.querySelector('[data-go]').onclick=()=>{ applyReorder(i,{mode,dateISO,priceOk:pv.ok,stockOk:sc.ok}); if(!needs.length){ recomputeProductStatus(p); if(p.status.type==='order'&&!distNoOrder()){ addProductToBasket(p,'product'); showAddedToast(p,'product'); } } closeRO(); refreshLead(i); refreshOb(i); };
+    };
+    draw(); roPop.classList.add('open'); const r=anchor.getBoundingClientRect(); roPop.style.top=(window.scrollY+r.bottom+8)+'px'; roPop.style.left=(window.scrollX+Math.max(10,Math.min(r.left-200,innerWidth-350)))+'px'; roPop.onclick=ev=>ev.stopPropagation();
+  }
+  function applyReorder(i,o){ const p=ordered[i], ML=window.MSLead, now=new Date(NOW).toISOString();
+    if(p.lastOrder) p.orderHistory=(p.orderHistory||[]).concat([p.lastOrder]);
+    p.reorderAt=now; p.status={type:'clock',label:'In Progress'};
+    // what was agreed last time is carried over (artwork, sample); the supplier agreement and dates start again
+    clearAnchor(p); p.sup=null; p.supManual=null; p.confirmData=null; p.supConfManual=false; p.twoConf=null; p.deadlineMissed=false; p.custNotified=false; p.orderISO=null; p.orderDisplay=null; p.flag=p.flag||false;
+    if(o.mode==='asap'){ p.delivery='asap'; p.deliveryISO=''; p.nofail=false; }
+    else { const d=new Date(o.dateISO+'T00:00'); p.deliveryISO=o.dateISO; p.delivery=ML.fmtDate(d); p.nofail=o.mode==='nofail'; }
+    p.dateSetAt=now; p.critSetAt=null; if(needsConf(p)) p.sup='none';
+    if(p.actions[2]&&p.actions[2].st==='ordered'){ p.actions[2].st='approved'; syncActionSub(p,2,'sample'); }
+    if(p.actions[3]){ if(o.stockOk){ p.actions[3].st='instock'; } else { p.actions[3].st='withacm'; try{ const d=MSModal.data(p); if(d) d.stockOk={}; }catch(e){} } syncActionSub(p,3,'stock'); }
+    if(!o.priceOk){ try{ const d=MSModal.data(p); d.price._expired=true; d.price._approvedAt=null; }catch(e){} p.actions[1].st='withacm'; syncActionSub(p,1,'price'); }
+    if(!isAsap(p)&&!needsConf(p)){ try{ const od=leadBack(p,parseDelivery(p)).order; p.orderISO=ML.isoDate(od)+'T17:00'; p.orderDisplay=ML.fmtDate(od); }catch(e){} }
+    finishDelivery(i,'started a re-order'+(p.lastOrder?' (last order '+p.lastOrder.ref+')':'')+' · '+(isAsap(p)?'ASAP':(p.nofail?'No-fail ':'Standard ')+p.delivery)+(o.priceOk?'':' · price to reconfirm')+(o.stockOk?'':' · stock to confirm'));
+  }
+  function toggleCrit(i){ const p=ordered[i]; p.nofail=!p.nofail; // No-fail is importance only: Express and supplier confirmation don't change
     if(typeof recomputeProductStatus==='function') recomputeProductStatus(p);
     if(window.persist) persist();
-    if(window.MSlog) MSlog(p,{type:'edit',icon:'ic-cal',label:p.nofail?'marked delivery as Critical (no-fail)':'set delivery to Standard',who:0});
+    if(window.MSlog) MSlog(p,{type:'edit',icon:'ic-cal',label:p.nofail?'marked delivery as No-fail':'set delivery to Standard',who:0});
     refreshLead(i); refreshOb(i); }
+  // production lead time — per project line (supplier parts + customer lead)
+  const plPop=document.createElement('div'); plPop.className='suppop plpop'; document.body.appendChild(plPop);
+  const plEsc=v=>String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  function closePL(){ plPop.classList.remove('open'); }
+  // ---- two-supplier confirmations: blank supplier confirms stock + dispatch; branding supplier confirms delivery given stock by X ----
+  const twPop=document.createElement('div'); twPop.className='suppop plpop twpop'; document.body.appendChild(twPop);
+  const closeTW=()=>twPop.classList.remove('open');
+  document.addEventListener('click', e=>{ if(twPop.classList.contains('open')&&!twPop.contains(e.target)&&!e.target.closest('[data-twconf]')) closeTW(); });
+  document.addEventListener('click', e=>{ const b=e.target.closest('[data-twconf]'); if(!b) return; let i=-1; const row=b.closest('#rows .row'); if(row) i=[...document.querySelectorAll('#rows .row')].indexOf(row); else if(b.closest('#pmodal')) i=pmIndex;
+    if(i<0) return; e.stopPropagation(); e.preventDefault(); const was=twPop.classList.contains('open'); closeTW(); if(!was) openTwoConf(i,b); }, true);
+  function openTwoConf(i,anchor){ const p=ordered[i], t=two2(p); if(!t) return; p.twoConf=p.twoConf||{blank:{st:'none'},brand:{st:'none'}};
+    const C=p.twoConf, e1=v=>String(v||'').replace(/&/g,'&amp;').replace(/</g,'&lt;'), sb=stockByISO(p);
+    const supDelISO=(C.brand&&C.brand.deliveryISO)||(p.supManual&&p.supManual.iso)||(!isAsap(p)?MSLead.isoDate(leadBack(p,parseDelivery(p)).supDel):MSLead.isoDate(leadFwd(p,asapOrderDate(p)).supDel));
+    const pill=x=>x.st==='confirmed'?'<span class="tw-pill ok">Confirmed</span>':x.st==='problem'?'<span class="tw-pill bad">Problem</span>':x.st==='requested'?`<span class="tw-pill wait">Requested ${x.at?dShort(x.at):''}</span>`:'<span class="tw-pill">Not requested</span>';
+    const draw=()=>{ const b=C.blank, r=C.brand, arr=stockArrives(p), slip=stockSlip(p);
+      twPop.innerHTML=`<div class="sp-hd">Supplier dates</div><div class="pl-sub">Two suppliers: both need to confirm for this delivery to hold.</div>
+      <div class="tw-blk"><div class="tw-h"><b>${e1(t.blank)}</b><small>blank supplier</small>${pill(b)}</div>
+        <div class="tw-q">Confirm stock for ${p.qty.toLocaleString()} + overs and the dispatch date to ${e1(t.brand)}’s goods-in.${sb?` Needed there by <b>${dShort(sb+'T00:00')}</b>.`:''}</div>
+        ${b.st==='confirmed'||b.st==='problem'?`<div class="tw-ans">Stock: <b>${b.stock==='yes'?'Available':b.stock==='part'?'Part available':'Not available'}</b>${b.dispatchISO?` · dispatch <b>${dShort(b.dispatchISO+'T00:00')}</b> → arrives <b>${dShort(arr)}</b>`:''}${b.ref?' · '+e1(b.ref):''}</div>`:''}
+        ${slip?`<div class="tw-warn">Arrives ${slip} working day${slip===1?'':'s'} after the agreed stock date. Ask ${e1(t.blank)} for an earlier dispatch or agree a later date with ${e1(t.brand)}.</div>`:''}
+        <div class="tw-form" data-f="blank" hidden><label>Stock<select data-bst><option value="yes">Available</option><option value="part">Part available</option><option value="no">Not available</option></select></label><label>Dispatch<input type="date" data-bdis min="${MSLead.isoDate(new Date(NOW))}" data-cal="sup:${e1(t.blank)}" value="${b.dispatchISO||''}"></label><label>Ref / note<input data-bref value="${e1(b.ref||'')}" placeholder="e.g. their order ack no."></label><button class="sp-save" data-bsave>Save reply</button></div>
+        <div class="tw-acts">${b.st!=='confirmed'?`<button class="sp-clear" data-breq>${b.st==='requested'?'Send again':'Request confirmation'}</button>`:''}<button class="sp-clear" data-bopen>${b.st==='confirmed'?'Edit reply':'Record reply'}</button></div></div>
+      <div class="tw-blk"><div class="tw-h"><b>${e1(t.brand)}</b><small>branding supplier</small>${pill(r)}</div>
+        <div class="tw-q">Confirm delivery to the customer on <b>${dShort(supDelISO+'T00:00')}</b>${sb?`, given the blank stock arrives by <b>${dShort(sb+'T00:00')}</b>`:''}.</div>
+        ${r.st==='confirmed'?`<div class="tw-ans">Delivers <b>${dShort(r.deliveryISO+'T00:00')}</b>${r.by?' · agreed with '+e1(r.by):''}</div>`:''}
+        <div class="tw-form" data-f="brand" hidden><label>Delivery<input type="date" data-rdel min="${MSLead.isoDate(new Date(new Date(NOW).getTime()+86400000))}" data-cal="sup:${e1(t.brand)}" value="${r.deliveryISO||supDelISO}"></label><label>Agreed with<input data-rby value="${e1(r.by||'')}" placeholder="name / contact"></label><button class="sp-save" data-rsave>Save reply</button></div>
+        <div class="tw-acts">${r.st!=='confirmed'?`<button class="sp-clear" data-rreq>${r.st==='requested'?'Send again':'Request confirmation'}</button>`:''}<button class="sp-clear" data-ropen>${r.st==='confirmed'?'Edit reply':'Record reply'}</button></div></div>
+      ${(()=>{ const sm=p.supManual, fmtT=x=>x?dShort(x)+', '+x.slice(11,16):''; let ob=''; const m=manualOB(p); if(m) ob=fmtT(m); else { try{ const t=obTs(p); if(t){ const d=new Date(t); ob=dShort(d)+', '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'); } }catch(e){} }
+        const rw=(k,v)=>v?`<div class="sp-row"><b>${k}</b><span>${v}</span></div>`:'';
+        return `<div class="tw-blk"><div class="tw-h"><b>Dates &amp; order deadlines</b>${sm?'<span class="tw-pill ok">Set by you</span>':'<span class="tw-pill">Worked out</span>'}</div>
+        ${rw('Delivery to customer',sm&&sm.display?e1(sm.display)+(sm.by?' · '+e1(sm.by):''):dShort(supDelISO+'T00:00'))}${rw('Stock at '+e1(t.brand)+' by',sb?dShort(sb+'T00:00'):'')}${rw('Order blank by',ob)}${rw('Branding PO by',sm&&sm.brandPOBy?fmtT(sm.brandPOBy):'')}
+        <div data-dform></div><div class="tw-acts" data-dacts><button class="sp-clear" data-dopen>Edit dates</button>${sm?'<button class="sp-clear" data-dclr>Reset to worked-out</button>':''}</div></div>`; })()}
+      <div class="sp-note">Requests go to each supplier’s preferred contact. ${e1(t.blank)} never sees the customer’s name — it delivers to ${e1(t.brand)}’s goods-in.</div>`;
+      const q=x=>twPop.querySelector(x), done=(msg)=>{ syncCrit(); if(window.MSlog) MSlog(p,{type:'status',icon:'ic-check',label:msg,who:0}); finishDelivery(i,null); refreshOb(i); draw(); };
+      q('[data-bopen]').onclick=()=>{ q('[data-f="blank"]').hidden=false; };
+      q('[data-dopen]').onclick=()=>{ q('[data-dacts]').hidden=true; openSup(i,null,{host:q('[data-dform]'), saveLabel:'Save dates', cancel:()=>draw(), onDone:()=>{ syncCrit(); refreshLead(i); refreshOb(i); draw(); }}); };
+      const dc=q('[data-dclr]'); if(dc) dc.onclick=()=>{ p.supManual=null; if(!isRush(p)&&p.deliveryISO&&p.anchor!=='order'){ const od=leadBack(p,parseDelivery(p)).order; p.orderISO=MSLead.isoDate(od)+'T17:00'; p.orderDisplay=MSLead.fmtDate(od); } if(window.persist) persist(); refreshLead(i); refreshOb(i); draw(); };
+      q('[data-ropen]').onclick=()=>{ q('[data-f="brand"]').hidden=false; };
+      const br=q('[data-breq]'); if(br) br.onclick=()=>{ C.blank=Object.assign({},C.blank,{st:'requested',at:new Date(NOW).toISOString()}); done('asked '+t.blank+' to confirm stock and dispatch'); };
+      const rr=q('[data-rreq]'); if(rr) rr.onclick=()=>{ C.brand=Object.assign({},C.brand,{st:'requested',at:new Date(NOW).toISOString()}); done('asked '+t.brand+' to confirm delivery'); };
+      q('[data-bsave]').onclick=()=>{ const st=q('[data-bst]').value; C.blank={st:st==='no'?'problem':'confirmed',stock:st,dispatchISO:q('[data-bdis]').value||null,ref:q('[data-bref]').value.trim(),at:new Date(NOW).toISOString()}; done(t.blank+(st==='no'?' can’t supply the stock':' confirmed stock'+(C.blank.dispatchISO?' · dispatch '+dShort(C.blank.dispatchISO+'T00:00'):''))); const sl=stockSlip(p); if(sl||st==='no') msToast(st==='no'?`${t.blank} can’t supply the stock for ${p.name}.`:`${p.name}: blank stock reaches ${t.brand} ${sl} working day${sl===1?'':'s'} after the agreed date.`); };
+      q('[data-rsave]').onclick=()=>{ const v=q('[data-rdel]').value; if(!v) return; C.brand={st:'confirmed',deliveryISO:v,by:q('[data-rby]').value.trim(),at:new Date(NOW).toISOString()}; done(t.brand+' confirmed delivery '+dShort(v+'T00:00')); };
+    };
+    // critical lines: both confirmed = the date is confirmed (supplier delivery from the decorator, order-by from the blank order)
+    const syncCrit=()=>{ if(!needsConf(p)) return; const both=twoConfCount(p)===2;
+      if(both){ let ob=null; try{ ob=obTs(p); }catch(e){} p.sup='confirmed'; p.confirmData=Object.assign({},p.confirmData||{},{supplierDeliveryISO:C.brand.deliveryISO,supplierDeliveryDisplay:MSLead.fmtDate(new Date(C.brand.deliveryISO+'T00:00')),contactNames:[C.brand.by||t.brand],orderRequiredISO:ob?MSLead.isoDate(new Date(ob))+'T'+String(new Date(ob).getHours()).padStart(2,'0')+':'+String(new Date(ob).getMinutes()).padStart(2,'0'):'',orderRequiredDisplay:ob?MSLead.fmtDateTime(new Date(ob),NOW):''}); if(p.confirmData.orderRequiredISO){ p.orderISO=p.confirmData.orderRequiredISO; p.orderDisplay=p.confirmData.orderRequiredDisplay; } p.deadlineMissed=false; }
+      else if(C.blank.st==='requested'||C.brand.st==='requested'||C.blank.st==='confirmed'||C.brand.st==='confirmed') p.sup='sent'; };
+    draw(); twPop.classList.add('open'); const r=anchor.getBoundingClientRect();
+    twPop.style.top=(window.scrollY+r.bottom+8)+'px'; twPop.style.left=(window.scrollX+Math.max(10,Math.min(r.left-160,innerWidth-390)))+'px'; twPop.onclick=e=>e.stopPropagation();
+  }
+  // every minute: move the clock on, run the deadline checks, redraw the date cells (colours / chips), tell the distributor about passed customer deadlines
+  const msToast=t=>{ let el=document.getElementById('msDlToast'); if(!el){ el=document.createElement('div'); el.id='msDlToast'; document.body.appendChild(el); } el.textContent=t; el.classList.add('on'); clearTimeout(el._t); el._t=setTimeout(()=>el.classList.remove('on'),6000); };
+  function deadlineTick(){ if(EMBED) return; if(!(NOW_FIXED&&!isNaN(NOW_FIXED))) NOW.setTime(clockNow().getTime());
+    const ch=deadlineScan().concat(window.__dlInitial||[]); window.__dlInitial=null;
+    ordered.forEach((p,i)=>{ try{ refreshOb(i); if(ch.some(c=>c[0]===p)||isAsap(p)) refreshLead(i); }catch(e){} });
+    ch.filter(c=>c[1]!=='unmissed').forEach(([p,k])=>{ if(window.MSlog) MSlog(p,{type:'status',icon:k==='missed'?'ic-cross':'ic-clock',label:k==='missed'?'supplier order deadline passed — deadline missed':'customer order deadline passed',who:0});
+    });
+    if(ROLE==='dist'&&ch.some(c=>c[1]!=='unmissed')){ const m=ch.filter(c=>c[1]==='missed').map(c=>c[0].name), c2=ch.filter(c=>c[1]==='cust').map(c=>c[0].name), L=a=>a.length===1?a[0]:a.length+' lines';
+      msToast([m.length?`Deadline missed: ${L(m)}.`:'', c2.length?`Customer deadline passed: ${L(c2)}. You can still order until the supplier’s deadline.`:''].filter(Boolean).join(' ')); }
+    if(ch.length && window.persist) persist(); }
+  setInterval(deadlineTick, 60000); setTimeout(deadlineTick, 1500);
+  if(NOW_FIXED&&!isNaN(NOW_FIXED)&&!EMBED){ const b=document.createElement('div'); b.id='msClockBadge'; b.textContent='Clock frozen: '+NOW_FIXED.toLocaleString('en-GB',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+' (?now= in the address)'; document.body.appendChild(b); }
+  // ---- plan the order date (distributor): the line then works from this date and the delivery date follows ----
+  const obPop=document.createElement('div'); obPop.className='suppop plpop obpop'; document.body.appendChild(obPop);
+  function closeOB(){ obPop.classList.remove('open'); }
+  document.addEventListener('click', e=>{ if(obPop.classList.contains('open') && !obPop.contains(e.target) && !e.target.closest('[data-obpick]')) closeOB(); });
+  document.addEventListener('click', e=>{ const b=e.target.closest('[data-obpick]'); if(!b) return;
+    let i=-1; const row=b.closest('#rows .row'); if(row) i=[...document.querySelectorAll('#rows .row')].indexOf(row); else if(b.closest('#pmodal')) i=pmIndex;
+    if(i<0) return; e.stopPropagation(); e.preventDefault(); const was=obPop.classList.contains('open'); closeOB(); closePL(); if(!was) openOB(i,b); }, true);
+  function openOB(i,anchor){ const p=ordered[i], ML=window.MSLead, C=window.MSCAL, asap=isAsap(p);
+    const today=new Date(NOW); today.setHours(0,0,0,0); const tISO=ML.isoDate(today);
+    const cur=(p.anchor==='order'&&p.orderPlanISO)||(p.orderISO?String(p.orderISO).slice(0,10):tISO);
+    const askISO=asap?'':(p.anchor==='order'?(p.custAskISO||''):p.deliveryISO), ask=asap?'':(p.anchor==='order'?(p.custAsk||''):p.delivery);
+    obPop.innerHTML=`<div class="sp-hd">Order date</div><div class="pl-sub">${asap?'ASAP line: the estimated delivery follows the day you order.':'Work from the day you’ll place the order — the delivery date follows.'}</div>
+      <label class="pl-f"><span>Place the order on</span><input type="date" data-obd min="${tISO}" data-cal="dist" value="${cur<tISO?tISO:cur}" style="width:150px"></label>
+      <label class="pl-f"><span>By<small>supplier order deadline</small></span><select data-obt class="ob-time">${(()=>{ const ct=(p.anchor==='order'&&p.orderPlanTime)||(p.orderISO&&String(p.orderISO).slice(11,16))||'17:00'; let o=''; for(let m=9*60;m<=17*60;m+=30){ const t=String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0'); o+=`<option${t===ct?' selected':''}>${t}</option>`; } return o; })()}</select></label>
+      <div class="pl-row"><span>Customer order by<small>${(MSLead.custOrderGap?MSLead.custOrderGap():4)} working hours earlier (Settings › Lead times)</small></span><b data-obcus>—</b></div>
+      <div class="pl-row"><span>Lead time<small>${custLeadDays(p)} working days, holidays and closures skipped</small></span><b></b></div>
+      <div class="pl-row"><span>${asap?'Estimated delivery':'Delivers'}</span><b data-obres></b></div>
+      <div class="ob-why" data-obwhy></div>
+      ${ask?`<div class="pl-row"><span>Customer asked for</span><b>${dShort(askISO+'T00:00')}</b></div>`:''}
+      <div class="pl-warn" data-obwarn></div>
+      <div class="sp-acts"><button class="sp-save" data-obsave>Use this order date</button>${p.anchor==='order'?`<button class="sp-clear" data-obback>${asap?'Order today':'Back to the customer’s date'}</button>`:''}</div>
+      <div class="sp-note">${asap?'':'The customer’s date is kept, so you can go back to it. Changing the delivery date from the Delivery calendar also switches back.'}</div>`;
+    const tim=obPop.querySelector('[data-obt]'), cusEl=obPop.querySelector('[data-obcus]');
+    const inp=obPop.querySelector('[data-obd]'), res=obPop.querySelector('[data-obres]'), warn=obPop.querySelector('[data-obwarn]'), save=obPop.querySelector('[data-obsave]');
+    const calc=()=>{ const v=inp.value; obPop.querySelector('[data-obwhy]').innerHTML=''; if(!v){ res.textContent='—'; save.disabled=true; return; } const od=new Date(v+'T00:00');
+      const shut=C?C.closedWhy(od,'dist'):''; if(v<tISO){ warn.textContent='That’s in the past.'; save.disabled=true; res.textContent='—'; return; }
+      if(shut){ warn.textContent='Closed that day: '+shut+'.'; save.disabled=true; res.textContent='—'; return; }
+      const at=new Date(v+'T'+tim.value); if(at<=NOW){ warn.textContent='That time has already passed today.'; save.disabled=true; res.textContent='—'; cusEl.textContent='—'; return; }
+      const cd=MSLead.custDeadline?MSLead.custDeadline(at):at; cusEl.textContent=dShort(cd)+', '+String(cd.getHours()).padStart(2,'0')+':'+String(cd.getMinutes()).padStart(2,'0'); cusEl.style.whiteSpace='nowrap';
+      const f=leadFwd(p,od); res.textContent=dShort(f.del); save.disabled=false;
+      // what pushed it back, one line per reason
+      const g={}; (f.skipped||[]).forEach(x=>{ (g[x.why]=g[x.why]||[]).push(x.iso); });
+      const wl=Object.entries(g); obPop.querySelector('[data-obwhy]').innerHTML=wl.length?`<div class="ob-why-h">+${f.skipped.length} day${f.skipped.length===1?'':'s'} skipped</div>`+wl.map(([w,ds])=>`<div class="ob-why-l"><span>${w}</span><em>${ds.length===1?dShort(ds[0]+'T00:00'):ds.length+' days · '+dShort(ds[0]+'T00:00')+' – '+dShort(ds[ds.length-1]+'T00:00')}</em></div>`).join(''):'';
+      const lateBy=askISO&&ML.isoDate(f.del)>askISO; warn.textContent=lateBy?'Later than the customer asked — saving moves their delivery date; let them know.':''; };
+    const lim2=()=>limitTimes(inp,tim); inp.addEventListener('input',()=>{ lim2(); calc(); }); inp.addEventListener('change',()=>{ lim2(); calc(); }); tim.addEventListener('change',calc); lim2(); calc();
+    obPop.classList.add('open'); const r=anchor.getBoundingClientRect();
+    obPop.style.top=(window.scrollY+r.bottom+8)+'px'; obPop.style.left=(window.scrollX+Math.max(10,Math.min(r.left-130,innerWidth-350)))+'px';
+    obPop.onclick=e=>e.stopPropagation();
+    save.onclick=()=>{ const v=inp.value; if(!v||save.disabled) return;
+      if(!asap && p.anchor!=='order'){ p.custAskISO=p.deliveryISO; p.custAsk=p.delivery; }
+      if(p.supManual) p.supManual.orderBy=null; p.anchor='order'; p.orderPlanISO=v; p.orderPlanTime=tim.value; if(asap){ p.orderISO=null; p.orderDisplay=null; } else applyOrderAnchor(p);
+      closeOB(); finishDelivery(i,'planned the order for '+dShort(v+'T00:00')+', '+tim.value+(asap?'':' — delivery now '+dShort(p.deliveryISO+'T00:00'))); refreshOb(i); };
+    const bk=obPop.querySelector('[data-obback]'); if(bk) bk.onclick=()=>{ const had=p.custAskISO, hadD=p.custAsk; clearAnchor(p);
+      if(!asap&&had){ p.deliveryISO=had; p.delivery=hadD; const od=leadBack(p,parseDelivery(p)).order; p.orderISO=ML.isoDate(od)+'T17:00'; p.orderDisplay=ML.fmtDate(od); }
+      closeOB(); finishDelivery(i,asap?'set the ASAP line to order today':'went back to the customer’s delivery date'); refreshOb(i); };
+  }
+  // delegated (capture) so it survives the Order by / delivery cells being redrawn, and never opens the product window
+  document.addEventListener('click', e=>{ const b=e.target.closest('[data-pledit]'); if(!b) return;
+    let i=-1; const row=b.closest('#rows .row'); if(row) i=[...document.querySelectorAll('#rows .row')].indexOf(row); else if(b.closest('#pmodal')) i=pmIndex;
+    if(i<0) return; e.stopPropagation(); e.preventDefault(); const was=plPop.classList.contains('open'); closePL(); if(!was) openPL(i,b); }, true);
+  document.addEventListener('click', e=>{ if(plPop.classList.contains('open') && !plPop.contains(e.target) && !e.target.closest('[data-pledit]')) closePL(); });
+  function plApply(i,msg){ const p=ordered[i], ML=window.MSLead;
+    if(p.anchor==='order' && !isAsap(p)) applyOrderAnchor(p);
+    else if(p.delivery && p.delivery!=='asap' && p.deliveryISO && !isRush(p) && ML){ const od=leadBack(p,parseDelivery(p)).order; p.orderISO=ML.isoDate(od)+'T17:00'; p.orderDisplay=ML.fmtDate(od); }
+    finishDelivery(i,msg); refreshOb(i); }
+  function openPL(i,anchor){ const p=ordered[i], t=two2(p), o=pLeadOv(p), ML=window.MSLead;
+    const lieu=ML?ML.lieuFor(supplierName(p)):3;
+    const num=(k,v,def,lbl,sub)=>`<label class="pl-f"><span>${lbl}${sub?`<small>${sub}</small>`:''}</span><input type="number" min="0" max="120" data-pl="${k}" data-def="${def}" value="${v}"></label>`;
+    const parts=t ? num('blank',blankLead(p),blankLeadDef(p),'Blank stock',plEsc(t.blank))+num('transit',transitOf(p),t.transit,'Transit to decorator','')+num('brandLead',brandLeadOf(p),t.brandLead,'Branding',plEsc(t.brand))
+                  : num('sup',supLead(p),prodLead(p),'Supplier',plEsc(supplierName(p)));
+    plPop.innerHTML=`<div class="sp-hd">Production lead time</div><div class="pl-sub">Working days · this project only</div>
+      ${parts}
+      <div class="pl-row"><span>Supplier total</span><b data-pltot></b></div>
+      <div class="pl-row"><span>Days in lieu<small>${plEsc(supplierName(p))}</small></span><b>+${lieu}</b></div>
+      ${num('cust',custLeadDays(p),'','Customer lead time','What the customer sees')}
+      <div class="pl-warn" data-plwarn></div>
+      <div class="sp-acts"><button class="sp-save">Save</button>${leadEdited(p)?'<button class="sp-clear">Reset to product lead times</button>':''}</div>
+      <div class="sp-note">${t?'Two suppliers: blank stock + transit + branding are added together, then one set of days in lieu (the decorator’s) goes on top.':'Starts from the product’s lead time (the store’s override, if set) plus your days in lieu.'} Saving moves the order-by date on Standard deliveries.</div>`;
+    const ins=[...plPop.querySelectorAll('[data-pl]')], cust=plPop.querySelector('[data-pl="cust"]');
+    let custTouched=o.cust!=null;
+    const total=()=>ins.filter(x=>x!==cust).reduce((a,x)=>a+(Math.max(0,parseInt(x.value,10)||0)),0);
+    const sync=()=>{ const tot=total(); plPop.querySelector('[data-pltot]').textContent=tot+' days';
+      if(!custTouched) cust.value=tot+lieu;
+      cust.dataset.def=tot+lieu;
+      ins.forEach(x=>x.classList.toggle('ov', String(parseInt(x.value,10))!==String(x.dataset.def)));
+      const c=parseInt(cust.value,10)||0; plPop.querySelector('[data-plwarn]').textContent=c<tot?`Shorter than the suppliers need (${tot} days) — no room for days in lieu.`:''; };
+    ins.forEach(x=>x.addEventListener('input',()=>{ if(x===cust) custTouched=true; sync(); }));
+    sync();
+    plPop.classList.add('open');
+    const r=anchor.getBoundingClientRect();
+    plPop.style.top=(window.scrollY+r.bottom+8)+'px';
+    plPop.style.left=(window.scrollX+Math.max(10,Math.min(r.left-130,innerWidth-310)))+'px';
+    plPop.onclick=e=>e.stopPropagation();
+    plPop.querySelector('.sp-save').onclick=()=>{ const v={}, val=k=>{ const x=plPop.querySelector(`[data-pl="${k}"]`); return x?Math.max(0,parseInt(x.value,10)||0):null; };
+      if(t){ if(val('blank')!==blankLeadDef(p)) v.blank=val('blank'); if(val('transit')!==t.transit) v.transit=val('transit'); if(val('brandLead')!==t.brandLead) v.brandLead=val('brandLead');
+        if(v.blank!=null||v.transit!=null||v.brandLead!=null){ v.blankWho=t.blank; v.brandWho=t.brand; } }
+      else if(val('sup')!==prodLead(p)){ v.sup=val('sup'); v.supWho=supplierName(p); }
+      if(custTouched && val('cust')!==total()+lieu) v.cust=val('cust');
+      pLeadSave(p.name,v); closePL(); plApply(i,'set production lead time to '+custLeadDays(p)+' working days'); };
+    const rs=plPop.querySelector('.sp-clear'); if(rs) rs.onclick=()=>{ pLeadSave(p.name,null); closePL(); plApply(i,'reset production lead time to the product’s ('+custLeadDays(p)+' working days)'); };
+  }
   function wireRow(row,i){
     const dp=row.querySelector('.cust-pick')||row.querySelector('.daypick:not(.sup-pick)'); if(dp) dp.addEventListener('click', e=>{ e.stopPropagation(); open(i, dp); });
-    const sp2=row.querySelector('.sup-pick'); if(sp2) sp2.addEventListener('click', e=>{ e.stopPropagation(); const wasOpen=supPop.classList.contains('open'); closeSup(); if(!wasOpen) openSup(i,sp2); });
+    const sp2=row.querySelector('.sup-pick'); if(sp2) sp2.addEventListener('click', e=>{ e.stopPropagation(); if(two2(ordered[i])){ const tb=document.querySelector('.twpop'); const was=tb&&tb.classList.contains('open'); if(tb) tb.classList.remove('open'); if(!was) openTwoConf(i,sp2); return; } const wasOpen=supPop.classList.contains('open'); closeSup(); if(!wasOpen) openHub(i,sp2); });
     const cbt=row.querySelector('.critbtn'); if(cbt) cbt.addEventListener('click', e=>{ e.stopPropagation(); toggleCrit(i); });
     const ca=row.querySelector('.choose-action'); if(ca) ca.addEventListener('click', e=>{ e.stopPropagation(); open(i, ca); });
     const aa=row.querySelector('.asap-action'); if(aa) aa.addEventListener('click', e=>{ e.stopPropagation(); setAsap(i); });
-    const rq=row.querySelector('.reqstart, .reqedit'); if(rq) rq.addEventListener('click', e=>{ e.stopPropagation(); openReq(i); });
-    const cp=row.querySelector('.confirmedpick'); if(cp) cp.addEventListener('click', e=>{ e.stopPropagation(); const wasOpen=supPop.classList.contains('open'); closeSup(); if(!wasOpen) openConfSummary(i,cp); });
-    const rv=row.querySelector('.reqview'); if(rv) rv.addEventListener('click', e=>{ e.stopPropagation(); openRep(i); });
+    const hubBtn=row.querySelector('.reqstart, .reqedit, .reqview, .confirmedpick'); if(hubBtn) hubBtn.addEventListener('click', e=>{ e.stopPropagation(); if(two2(ordered[i])){ openTwoConf(i,hubBtn); return; } const wasOpen=supPop.classList.contains('open'); closeSup(); if(!wasOpen) openHub(i,hubBtn); });
   }
-  function setAsap(i){ const p=ordered[i]; if(!p)return; p.delivery='asap'; p.deliveryISO=''; p.nofail=false; p.sup=undefined; p.orderISO=null; p.orderDisplay=null; p.deadlineMissed=false; finishDelivery(i, 'switched delivery to ASAP (no deadline)'); }
+  function setAsap(i){ const p=ordered[i]; if(!p)return; clearAnchor(p); p.delivery='asap'; p.deliveryISO=''; p.nofail=false; p.sup=null; p.orderISO=null; p.orderDisplay=null; p.deadlineMissed=false; finishDelivery(i, 'switched delivery to ASAP (no deadline)'); }
   function finishDelivery(i, msg){ const p=ordered[i]; refreshLead(i); if(typeof recomputeProductStatus==='function') recomputeProductStatus(p); if(typeof updateUnderlyingRow==='function') updateUnderlyingRow(p); if(window.MSlog && msg) window.MSlog(p,{type:'status',icon:'ic-check',label:msg,who:0}); if(window.persist)persist(); }
   function dtl(d,h,m){ d=new Date(d); d.setHours(h,m,0,0); const z=n=>String(n).padStart(2,'0'); return d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate())+'T'+z(d.getHours())+':'+z(d.getMinutes()); }
   function brandingSummaryHTML(p){
@@ -3272,18 +3803,18 @@ window.commentCellHTML = commentCellHTML;
     const M=MSModal.METHODS||{};
     return ch.positions.map(pos=>{ const meta=(d.branding.positions||[]).find(x=>x.code===pos.code)||{name:pos.code}; const m=M[pos.method]||{}; const cols=(pos.colours||[]).map(c=>`<span class="bsw" style="background:${c.hex||'#ccc'}"></span>${c.label||''}`).join(', '); return `<span class="bpos"><b>${meta.name}</b> · ${m.name||pos.method} · ${cols||((pos.numColours||1)+' colour'+((pos.numColours||1)>1?'s':''))}</span>`; }).join('');
   }
-  function openReq(i){ const p=ordered[i]; if(!p||!window.MSConfirm)return; MSConfirm.openRequest({ productName:p.name, supplierName:supplierName(p), customerDate:p.delivery, customerDateObj:parseDelivery(p), data:p.confirmData||{}, sent:(p.sup==='sent'||p.sup==='confirmed'), now:NOW, leadDays:supLead(p), colours:coloursOf(p), sizes:sizesOf(p), qty:p.qty, brandingSummary:brandingSummaryHTML(p), onAddBranding:()=>openModal(i,'design'),
-    onSend:(d)=>{ p.confirmData=Object.assign({}, p.confirmData||{}, d); p.sup='sent'; p.deadlineMissed=false; p.stockReq=Object.assign({}, p.stockReq||{}, {colour:d.colour, size:d.size, contacts:d.contacts, contactNames:d.contactNames}); if(p.actions[3] && (p.actions[3].st==='withacm'||p.actions[3].st==='notinstock')){ p.actions[3].st='awaiting'; syncActionSub(p,3,'stock'); } finishDelivery(i, `sent confirmation request to ${(d.contactNames||[]).join(', ')||'supplier'}`); },
+  function openReq(i){ const p=ordered[i]; if(!p||!window.MSConfirm)return; MSConfirm.openRequest({ productName:p.name, supplierName:supplierName(p), customerDate:p.delivery, customerDateObj:parseDelivery(p), data:(()=>{ const d=Object.assign({},p.confirmData||{}); if(!d.supplierDeliveryISO&&parseDelivery(p)){ try{ d.supplierDeliveryISO=MSLead.isoDate(leadBack(p,parseDelivery(p)).supDel); }catch(e){} } return d; })(), sent:(p.sup==='sent'||p.sup==='confirmed'), now:NOW, leadDays:supLead(p), colours:coloursOf(p), sizes:sizesOf(p), qty:p.qty, brandingSummary:brandingSummaryHTML(p), onAddBranding:()=>openModal(i,'design'),
+    onSend:(d)=>{ p.confirmData=Object.assign({}, p.confirmData||{}, d, {sentAt:new Date(NOW).toISOString()}); p.sup='sent'; p.supConfManual=false; p.deadlineMissed=false; p.stockReq=Object.assign({}, p.stockReq||{}, {colour:d.colour, size:d.size, contacts:d.contacts, contactNames:d.contactNames}); if(p.actions[3] && (p.actions[3].st==='withacm'||p.actions[3].st==='notinstock')){ p.actions[3].st='awaiting'; syncActionSub(p,3,'stock'); } finishDelivery(i, `sent confirmation request to ${(d.contactNames||[]).join(', ')||'supplier'}`); },
     onWithdraw:()=>{ p.sup='none'; finishDelivery(i, 'withdrew supplier request'); } }); }
   function openRep(i){ const p=ordered[i]; if(!p||!window.MSConfirm)return; const ML=window.MSLead; const dObj=parseDelivery(p)||NOW; const cl=custLeadDays(p);
     MSConfirm.openReply({ productName:p.name, supplierName:supplierName(p), supplierDeliveryDisplay:(p.confirmData&&p.confirmData.supplierDeliveryDisplay)||p.delivery, now:NOW,
-      suggestOrderISO: ML?dtl(ML.subWorkingDays(dObj, cl),12,0):'', suggestProofISO: ML?dtl(ML.subWorkingDays(dObj, cl+1),12,0):'', suggestReserveISO: ML?ML.isoDate(ML.addWorkingDays(NOW,10))+'T17:00':'',
-      onReply:(r)=>{ if(r.stockAvailable===true){ p.actions[3].st='instock'; p.stockReservedUntilISO=r.reservedUntilISO; p.stockReservedUntilDisplay=r.reservedUntilDisplay; syncActionSub(p,3,'stock'); } else if(r.stockAvailable===false){ p.actions[3].st='notinstock'; p.stockReservedUntilISO=null; p.stockReservedUntilDisplay=null; syncActionSub(p,3,'stock'); } if(r.achievable){ p.sup='confirmed'; p.deadlineMissed=false; p.orderISO=r.orderRequiredISO; p.orderDisplay=r.orderRequiredDisplay; p.confirmData=Object.assign({}, p.confirmData||{}, {orderRequiredISO:r.orderRequiredISO, orderRequiredDisplay:r.orderRequiredDisplay, proofISO:r.proofISO, proofDisplay:r.proofDisplay}); finishDelivery(i, `supplier confirmed delivery ${p.delivery}`); }
+      suggestOrderISO: ML?dtl(leadBack(p,dObj).order,12,0):'', suggestProofISO: ML?dtl(ML.subWorkingDays(leadBack(p,dObj).order,1),12,0):'', suggestReserveISO: ML?ML.isoDate(ML.addWorkingDays(NOW,10))+'T17:00':'',
+      onReply:(r)=>{ if(r.stockAvailable===true){ p.actions[3].st='instock'; p.stockReservedUntilISO=r.reservedUntilISO; p.stockReservedUntilDisplay=r.reservedUntilDisplay; syncActionSub(p,3,'stock'); } else if(r.stockAvailable===false){ p.actions[3].st='notinstock'; p.stockReservedUntilISO=null; p.stockReservedUntilDisplay=null; syncActionSub(p,3,'stock'); } if(r.achievable){ p.sup='confirmed'; p.deadlineMissed=false; p.orderISO=r.orderRequiredISO; p.orderDisplay=r.orderRequiredDisplay; p.confirmData=Object.assign({}, p.confirmData||{}, {confirmedAt:new Date(NOW).toISOString(), orderRequiredISO:r.orderRequiredISO, orderRequiredDisplay:r.orderRequiredDisplay, proofISO:r.proofISO, proofDisplay:r.proofDisplay}); finishDelivery(i, `supplier confirmed delivery ${p.delivery}`); }
         else { p.sup='rejected'; finishDelivery(i, 'supplier cannot meet the date — flagged for review'); } } }); }
   document.querySelectorAll('#rows .row').forEach((row,i)=>wireRow(row,i));
   window.__wireDeliv = wireRow;
   document.addEventListener('click', e=>{ if(pop.classList.contains('open') && !pop.contains(e.target) && !e.target.closest('.daypick, .choose-action')) close(); });
-  document.addEventListener('click', e=>{ if(supPop.classList.contains('open') && !supPop.contains(e.target) && !e.target.closest('.sup-pick')) closeSup(); });
+  document.addEventListener('click', e=>{ if(supPop.classList.contains('open') && !supPop.contains(e.target) && !e.target.closest('.sup-pick, .supchip') && !e.target.closest('.dp-pop, .msdp, [class*="msdp"]')) closeSup(); });
 })();
 window.__currentModalProduct = () => (typeof pmIndex!=='undefined' ? ordered[pmIndex] : null);
 // modal "more" actions dropdown
@@ -3306,7 +3837,7 @@ window.__currentModalProduct = () => (typeof pmIndex!=='undefined' ? ordered[pmI
 </script>
 <script src="logos.js"></script>
 <script src="identity.js?v=2"></script>
-<script src="sidebar.js?v=37"></script>
+<script src="sidebar.js?v=38"></script>
 <script src="chrome.js?v=7"></script>
 <script src="avatars.js"></script>
 <script src="comments.js"></script>
@@ -3316,16 +3847,15 @@ window.__currentModalProduct = () => (typeof pmIndex!=='undefined' ? ordered[pmI
 <script src="cust-lead.js?v=13"></script>
 <script src="saved-replies.js?v=1"></script>
 <script src="erasure.js?v=1"></script>
-<script src="leads.js?v=39"></script>
+<script src="leads.js?v=40"></script>
 <script src="org-data.js?v=13"></script>
 <script src="cust-brand.js?v=1"></script>
 <script>/* the customer's own brand (Organisations › Brand, read through cust-brand.js): their logo by the name in the
-   breadcrumb and a customer tag under the title, coloured with their primary colour */
+   breadcrumb */
 (function(){ if(!window.MSCBRAND) return; const pid=EMBED_PID||'autumn', P=window.DPROJ&&(DPROJ.raw||DPROJ.all)().find(x=>x.id===pid), cn=P?P.customer:'Citrix';
   const b=MSCBRAND.of(cn), e=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
   const co=document.querySelector('.crumb-org'); if(co){ co.innerHTML=MSCBRAND.mark(cn,20)+'<span>'+e(cn)+'</span>'; co.style.cssText='display:inline-flex;align-items:center;gap:7px'; }
-  const tw=document.querySelector('.ptwrap'); if(tw&&!EMBED){ const t=document.createElement('span'); t.className='cb-cust'; t.innerHTML=MSCBRAND.mark(cn,22)+'<span>'+e(cn)+'</span>';
-    t.style.cssText='display:inline-flex;align-items:center;gap:7px;font-size:12.5px;font-weight:700;color:var(--ink-2);'+(b.colours.primary?'border-left:3px solid '+b.colours.primary+';padding-left:8px;':''); tw.appendChild(t); } })();</script>
+  /* (27 Nov) no customer tag under the title: the breadcrumb already shows the customer */ })();</script>
 <script>/* Draft → Live (proj-state.js): status chip, the draft bar (Share your draft / Add collaborators / Make live), locked areas */
 (function(){ if(!window.MSPSTATE) return; MSPSTATE.mountProject({pid:EMBED_PID||'autumn',side:ROLE==='cust'?'cust':'dist',embed:EMBED}); 
   window.addEventListener('hashchange',()=>{ const n=decodeURIComponent((location.hash.match(/[#&]pid=([^&]+)/)||[])[1]||''); if(n&&n!==EMBED_PID) location.reload(); }); })();</script>

@@ -79,11 +79,27 @@ window.MSCAT = (function(){
       p.usage={ projects, orders, units, lastUsed: projects?['this week','2 weeks ago','last month','3 months ago'][Math.floor(r()*4)]:'never' }; });
     // 4) operator-ingested products (real imported feeds) — persisted
     ingestedStore().forEach(p=>{ if(!DB.find(x=>x.id===p.id)){ p.usage=p.usage||{projects:0,orders:0,units:0,lastUsed:'never'}; if(!p.created) p.created=dateFromSeed(p._seed||p.id,400,150); if(!p.imported) p.imported=dateFromSeed('imp-'+(p._seed||p.id),120,90); DB.push(p); } });
+    // 5) the distributor's own products, added by hand (Add product manually) — private to their store
+    ownStore().forEach(p=>{ if(!DB.find(x=>x.id===p.id)){ p.usage=p.usage||{projects:0,orders:0,units:0,lastUsed:'never'}; DB.push(p); } });
     // admin department overrides win over feed-mapped departments
     { const dov=deptOverrides(); DB.forEach(p=>{ if(dov[p.id]) p.dept=dov[p.id]; }); }
     applyCurated();
     return DB;
   }
+
+  /* ---------- distributor's own products (Add product manually; persisted) ----------
+     Only the distributor who adds one sees it — it is not shared with other distributors
+     and never enters the Merchsmith Recommended range. A Draft is kept out of the store. */
+  const OKEY='ms-dist-own-products';
+  function ownStore(){ try{ return JSON.parse(localStorage.getItem(OKEY)||'[]')||[]; }catch(e){ return []; } }
+  function ownProducts(){ return ownStore(); }
+  function saveOwnProduct(p){ const l=ownStore(); const i=l.findIndex(x=>x.id===p.id);
+    const today=new Date().toISOString().slice(0,10);
+    const rec=Object.assign({ real:false, own:true, created:today, _seed:p.id }, i>=0?l[i]:{}, p, { own:true, imported:today });
+    if(i>=0) l[i]=rec; else l.push(rec);
+    try{ localStorage.setItem(OKEY, JSON.stringify(l)); }catch(e){ return null; }
+    DB=null; return rec; }
+  function removeOwnProduct(id){ try{ localStorage.setItem(OKEY, JSON.stringify(ownStore().filter(p=>p.id!==id))); }catch(e){} DB=null; }
 
   /* ---------- operator-ingested products (real imported feeds, persisted) ---------- */
   const IKEY='ms-ingested-products';
@@ -156,7 +172,7 @@ window.MSCAT = (function(){
   function setDistSuppliers(list){ try{ localStorage.setItem(DSKEY,JSON.stringify(list||[])); }catch(e){} }
   function distSupplierOk(name){ return distSuppliers().indexOf(name)>-1; }
   // the only pool a distributor can add from
-  function distCatalogue(){ const ok=distSuppliers(); return all().filter(p=>ok.indexOf(p.supplier)>-1); }
+  function distCatalogue(){ const ok=distSuppliers(); return build().filter(p=>ok.indexOf(p.supplier)>-1); }   // includes their own products
 
   /* ---------- placement pricing ----------
      ONE fee per product per month, set by its tier. The tier rates are global and
@@ -223,9 +239,10 @@ window.MSCAT = (function(){
     // only an approved placement earns promoted treatment in the store
     p.promoted=!!(m&&m.tier!=='standard'&&m.approval==='approved'); }); }
 
-  function all(){ return build(); }
+  // the Merchsmith master database — a distributor's own products are private to them, so they are left out
+  function all(){ return build().filter(p=>!p.own); }
   function get(id){ return build().find(p=>p.id===id); }
-  function suppliers(){ build(); const m={}; DB.forEach(p=>m[p.supplier]=(m[p.supplier]||0)+1); return Object.keys(m).sort().map(name=>({name,count:m[name]})); }
+  function suppliers(){ build(); const m={}; DB.forEach(p=>{ if(!p.own) m[p.supplier]=(m[p.supplier]||0)+1; }); return Object.keys(m).sort().map(name=>({name,count:m[name]})); }
   function depts(){ return DEPTS.slice(); }
   function curated(){ return build().filter(p=>p.curated); }
   function setCurated(id,opts,replace){ build(); const c=curatedStore();
@@ -300,7 +317,7 @@ window.MSCAT = (function(){
   const DOKEY='ms-dept-overrides';
   function deptOverrides(){ try{ return JSON.parse(localStorage.getItem(DOKEY)||'{}')||{}; }catch(e){ return {}; } }
   function setDeptBulk(ids,dept){ if(!DEPTS.includes(dept)) return 0; const o=deptOverrides(); (ids||[]).forEach(id=>{ o[id]=dept; }); try{ localStorage.setItem(DOKEY, JSON.stringify(o)); }catch(e){} DB=null; return (ids||[]).length; }
-  function stats(){ build(); return { products:DB.length, suppliers:suppliers().length, curated:DB.filter(p=>p.curated).length, promoted:DB.filter(p=>p.promoted).length }; }
+  function stats(){ build(); return { products:DB.filter(p=>!p.own).length, suppliers:suppliers().length, curated:DB.filter(p=>p.curated).length, promoted:DB.filter(p=>p.promoted).length }; }
   // monthly placement revenue, split by tier
   function curatedRevenue(){ build(); let std=0,feat=0;
     DB.forEach(p=>{ if(!p.curation||p.curation.approval!=='approved') return;
@@ -343,5 +360,6 @@ window.MSCAT = (function(){
     distSuppliers, setDistSuppliers, distSupplierOk, distCatalogue,
     ingest, clearIngested, logImport, importLog, noImageCount, removeUnimaged, removeProducts,
     archiveProducts, restoreProducts, archivedProducts, archivedIds, isArchived,
+    ownProducts, saveOwnProduct, removeOwnProduct,
     source:srcMode, setSource, breakdown, importedSuppliers };
 })();
