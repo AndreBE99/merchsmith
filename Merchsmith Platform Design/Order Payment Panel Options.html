@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en"><head><script src="./_runtime/open-from-disk.js" data-key="5442e177-d817-4fa3-a986-9781b8b5921a"></script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Order payment panel · design options</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:wght@400;500;600&family=Mulish:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="tokens.css">
+<style>
+:root{--pw:var(--periwinkle-deep,#5860A6);--ink:#1e2033;--ink2:#475467;--mu:#667085;--ln:#e4e7ec;--ln2:#eef0f4;--bg:#f4f5f8;
+  --amb:#b54708;--ambbg:#fef6e7;--grn:#2e7d4f;--grnbg:#ecf7f0;--red:#b42318;--redbg:#fef3f2;--blu:#3f4a8f;--blubg:#eef0fa}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);font:14px/1.5 Mulish,Arial,sans-serif;color:var(--ink)}
+.top{max-width:1500px;margin:0 auto;padding:34px 28px 10px}
+h1{font:500 38px "EB Garamond",Georgia,serif;margin:0 0 6px}
+.lede{color:var(--ink2);max-width:900px;margin:0 0 6px}
+.data{font-size:12.5px;color:var(--mu)}
+.grid{max-width:1500px;margin:0 auto;padding:18px 28px 60px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px;align-items:start}
+@media(max-width:1250px){.grid{grid-template-columns:1fr 1fr}} @media(max-width:860px){.grid{grid-template-columns:1fr}}
+.opt>header{margin:0 0 12px} .opt>header b{display:block;font:600 22px "EB Garamond",Georgia,serif} .opt>header span{color:var(--ink2);font-size:13px}
+.why{margin:12px 0 0;padding:12px 14px;border-radius:12px;background:#fff;border:1px dashed #cfd4dc;font-size:12.5px;color:var(--ink2)} .why b{color:var(--ink)} .why ul{margin:6px 0 0;padding-left:18px}
+/* the panel */
+.pn{background:#fff;border:1px solid var(--ln);border-radius:20px;padding:22px 22px 18px;box-shadow:0 1px 2px rgba(16,24,40,.04)}
+.pn h2{font:500 28px "EB Garamond",Georgia,serif;margin:0 0 10px}
+.kv{display:flex;justify-content:space-between;gap:10px;padding:4px 0;color:var(--ink2)} .kv b{color:var(--ink);font-weight:600} .kv.t{color:var(--ink);font-weight:600}
+.sec{border-top:1px solid var(--ln2);margin-top:14px;padding-top:14px}
+.eyb{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--mu);margin:0 0 8px;display:flex;align-items:center;gap:8px} .eyb em{font-style:normal;font-weight:700;letter-spacing:0;text-transform:none;font-size:12px;color:var(--mu);margin-left:auto}
+.muted{color:var(--mu)} .sm{font-size:12.5px}
+.pill{display:inline-flex;align-items:center;gap:5px;border-radius:999px;padding:2px 9px;font-size:11.5px;font-weight:700;white-space:nowrap}
+.pill.amb{background:var(--ambbg);color:var(--amb)} .pill.grn{background:var(--grnbg);color:var(--grn)} .pill.gry{background:#f2f4f7;color:var(--ink2)} .pill.blu{background:var(--blubg);color:var(--blu)} .pill.red{background:var(--redbg);color:var(--red)}
+.pill i{width:6px;height:6px;border-radius:50%;background:currentColor}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border-radius:10px;border:1px solid #d0d5dd;background:#fff;font:600 13px Mulish,Arial,sans-serif;color:var(--ink);padding:7px 12px;cursor:pointer;white-space:nowrap}
+.btn.pri{background:var(--pw);border-color:var(--pw);color:#fff} .btn.sm{padding:5px 10px;font-size:12.5px} .btn.lk{border:0;background:none;color:var(--pw);padding:4px 0} .btn.dng{color:var(--red)}
+.btn svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.costs{opacity:.55}
+.dt{display:inline-grid;place-items:center;min-width:30px;height:22px;border-radius:6px;font-size:10px;font-weight:800;letter-spacing:.04em;padding:0 5px}
+.dt.pf{background:#fff4e5;color:#b54708} .dt.inv{background:var(--blubg);color:var(--blu)} .dt.cn{background:var(--grnbg);color:var(--grn)}
+/* A */
+.due{border-radius:14px;padding:14px 16px;background:var(--ambbg);border:1px solid #fbd9a5;margin:2px 0 4px}
+.due .l{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--amb)} .due .v{font:600 30px "EB Garamond",Georgia,serif;line-height:1.15;margin:2px 0} .due .s{font-size:12.5px;color:#7a2e0e}
+.due .a{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.led .kv{padding:3px 0} .led .kv.tot{border-top:1px solid var(--ln);margin-top:4px;padding-top:7px}
+.bar{height:6px;border-radius:99px;background:#eef0f4;overflow:hidden;margin:6px 0 4px} .bar i{display:block;height:100%;background:var(--pw)}
+.docs{display:flex;flex-direction:column}
+.doc{display:grid;grid-template-columns:auto 1fr auto;gap:4px 10px;align-items:center;padding:10px 0;border-top:1px solid var(--ln2)} .doc:first-child{border-top:0}
+.doc .n b{display:block;font-size:13.5px} .doc .n span{font-size:12px;color:var(--mu)} .doc .r{text-align:right} .doc .r b{display:block;font-size:13.5px}
+.doc .act{grid-column:2 / 4;display:flex;gap:6px;align-items:center}
+.adds{display:grid;grid-template-columns:1fr 1fr;gap:8px} .adds .btn{width:100%}
+.more{display:flex;justify-content:space-between;align-items:center;margin-top:10px}
+/* B */
+.hero{display:grid;grid-template-columns:1fr auto;gap:6px 12px;align-items:end;margin-bottom:4px}
+.hero .l{font-size:12px;color:var(--mu)} .hero .v{font:600 34px "EB Garamond",Georgia,serif;line-height:1} .hero .p{grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap}
+.stmt{width:100%;border-collapse:collapse;font-size:12.5px} .stmt th{font-size:10.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--mu);text-align:left;padding:6px 4px;border-bottom:1px solid var(--ln)}
+.stmt td{padding:9px 4px;border-bottom:1px solid var(--ln2);vertical-align:top} .stmt .r{text-align:right;white-space:nowrap} .stmt td small{display:block;color:var(--mu);font-size:11.5px}
+.stmt tfoot td{font-weight:700;border-bottom:0;padding-top:10px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+/* C */
+.tabs{display:flex;gap:4px;background:#f2f4f7;border-radius:10px;padding:3px;margin:4px 0 12px} .tabs button{flex:1;border:0;background:none;border-radius:8px;padding:6px 4px;font:700 12.5px Mulish,Arial,sans-serif;color:var(--ink2);cursor:pointer} .tabs button.on{background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(16,24,40,.08)}
+.tabs button em{font-style:normal;font-weight:800;font-size:11px;background:var(--ambbg);color:var(--amb);border-radius:99px;padding:0 6px;margin-left:4px}
+.sticky{position:relative;border-radius:14px;border:1px solid var(--ln);padding:12px 14px;display:flex;align-items:center;gap:10px;background:#fcfcfd}
+.sticky .v{font:600 24px "EB Garamond",Georgia,serif;line-height:1} .sticky .s{font-size:12px;color:var(--mu)} .sticky .sp{flex:1}
+.three{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:12px 0}
+.three div{border:1px solid var(--ln2);border-radius:12px;padding:9px 10px} .three span{display:block;font-size:11px;color:var(--mu);font-weight:700} .three b{font-size:14px}
+.card{border:1px solid var(--ln);border-radius:12px;padding:10px 12px;margin-bottom:8px}
+.card .h{display:flex;align-items:center;gap:8px} .card .h b{font-size:13.5px} .card .h .sp{flex:1} .card .m{font-size:12px;color:var(--mu);margin:3px 0 8px}
+.card .a{display:flex;gap:6px;flex-wrap:wrap}
+.sec .menu{display:flex;flex-direction:column;border:1px solid var(--ln);border-radius:12px;overflow:hidden} .menu a{padding:9px 12px;border-top:1px solid var(--ln2);font-weight:600;font-size:13px;color:var(--ink);text-decoration:none;display:flex;justify-content:space-between} .menu a:first-child{border-top:0} .menu a span{color:var(--mu);font-weight:500;font-size:12px}
+.tabpane[hidden]{display:none}
+.g3{grid-template-columns:repeat(3,minmax(0,460px));justify-content:start} @media(max-width:1450px){.g3{grid-template-columns:repeat(2,minmax(0,460px))}} @media(max-width:1000px){.g3{grid-template-columns:1fr}}
+.sc{width:100%;border-collapse:collapse;font-size:13px} .sc td{padding:4px 0;color:var(--ink2);vertical-align:top} .sc td.r{text-align:right;white-space:nowrap;padding-left:12px;color:var(--ink)} .sc a{color:var(--pw);font-weight:700;cursor:pointer}
+.sc tr.hd td{font-size:10.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--mu);padding-top:10px} .sc tr.hd:first-child td{padding-top:0} .sc tr.none td{color:var(--mu);font-size:12.5px} .sc tr.none td.r{color:var(--mu)}
+.sc tr.st td{border-top:1px solid var(--ln2);font-weight:700;color:var(--ink);padding-top:6px} .sc tr.pr td{border-top:2px solid var(--ink);font-weight:800;color:var(--ink);padding-top:8px;font-size:14px} .sc tr.pr td.r{color:var(--grn)} .sc .ic-c{width:22px;text-align:center} .sc .pc{width:38px;text-align:right} .ic{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;font-size:11px;font-weight:800} .ic.no{background:#fef3f2;color:#b42318} .ic.ok{background:#ecf7f0;color:#1d7c4d} .ic.na{background:#f2f4f7;color:#98a2b3} .py{font-size:12px;font-weight:700;color:var(--pw);border:1px solid #d0d5dd;border-radius:7px;padding:1px 6px} .sc td{white-space:nowrap} .sc .rs{display:flex;gap:6px;align-items:center;margin-top:4px} .sc .rs .btn{padding:3px 10px;font-size:12px} .sc small{display:block;font-size:11.5px;font-weight:600;color:var(--grn)}
+.pft .eyb em{font-weight:600}
+.cm{width:100%;border-collapse:collapse;font-size:13px} .cm th{font-size:10.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--mu);padding:0 0 4px} .cm td{padding:4px 0;color:var(--ink2)} .cm td.r,.cm th.r{text-align:right;padding-left:12px;white-space:nowrap} .cm td b{color:var(--ink)}
+.cm tr.sub td{font-size:12px;color:var(--mu);padding:1px 0} .cm tr.sub td:first-child{padding-left:12px} .cm tr.pr td{border-top:1px solid var(--ln);padding-top:7px;color:var(--ink);font-weight:600} .cm small{display:block;font-size:11.5px;font-weight:600;color:var(--grn)} .cm tr.pr td:nth-child(2) small{color:var(--mu)}
+.up{color:var(--grn);font-weight:700} .kv small{font-size:11px;color:var(--mu);font-weight:600;margin-left:4px}
+.fpro{margin-top:10px;border-top:1px dashed var(--ln);padding-top:8px}
+.doc.nodt{grid-template-columns:1fr auto} .doc.nodt .act{grid-column:1 / 3}
+
+.notes{max-width:1500px;margin:0 auto;padding:0 28px 50px}
+.notes .card{background:#fff;padding:16px 18px;border-radius:16px} .notes h3{font:600 20px "EB Garamond",Georgia,serif;margin:0 0 6px}
+.notes ol{margin:6px 0 0;padding-left:20px;color:var(--ink2)} .notes li{margin:3px 0}
+</style></head><body>
+<div class="top">
+  <h1>Order payment panel · option A, revised</h1><p class="lede"><b>A3 is now built into the order page.</b></p>
+  <p class="lede">Option A was chosen (balance first, then the money summary, invoicing and documents). Two ways to show profit once additional invoices or credit notes change the order: <b>A1</b> keeps both profits in Costs &amp; margin, <b>A2</b> puts the final profit under Balance due. PF badges are removed from the documents list in both. <b>A3</b> replaces the table with an itemised Sales &amp; costs list. Options B (statement) and C (tabs) are no longer shown.</p>
+  <p class="data">Example: order MS-1044 for Citrix, bank transfer, 2 items not yet dispatched. Main pro forma PF-53001 £2,628.00 unpaid, plus additional pro forma PF-1044-A01 £1,200.00 unpaid. Profit example assumes no extra supplier PO yet; additional invoice £1,200.00 inc VAT = £1,000.00 ex VAT.</p>
+</div>
+
+
+<div class="grid g3">
+<!-- ================= OPTION A ================= -->
+<section class="opt"><header><b>A1 · Profit in Costs &amp; margin: Order vs Now</b><span>Both profits side by side at the top, with what changed between them. Customer money (inc VAT) stays in the Payment block.</span></header>
+<div class="pn">
+  <div class="costs"><h2>Summary</h2><div class="kv"><span>Subtotal</span><span>£2,190.00</span></div><div class="kv"><span>VAT</span><span>£438.00</span></div><div class="kv t"><span>Total</span><span>£2,628.00</span></div></div>
+  <div class="sec pft"><p class="eyb">Costs &amp; margin</p>
+    <table class="cm"><thead><tr><th></th><th class="r">Order</th><th class="r">Now</th></tr></thead><tbody>
+      <tr><td>Sell (ex VAT)</td><td class="r">£2,150.00</td><td class="r"><b>£3,150.00</b></td></tr>
+      <tr class="sub"><td>Additional invoices</td><td class="r">—</td><td class="r">+£1,000.00</td></tr>
+      <tr class="sub"><td>Credit notes</td><td class="r">—</td><td class="r">£0.00</td></tr>
+      <tr><td>Supplier cost</td><td class="r">£1,512.00</td><td class="r"><b>£1,512.00</b></td></tr>
+      <tr class="sub"><td>Supplier POs / credits</td><td class="r">—</td><td class="r">£0.00</td></tr>
+      <tr class="pr"><td>Profit</td><td class="r">£638.00<small>30%</small></td><td class="r"><b>£1,638.00</b><small>52% · <span class="up">+£1,000.00</span></small></td></tr>
+    </tbody></table>
+    <p class="sm muted" style="margin:6px 0 0">All ex VAT. “Now” includes additional invoices, credit notes, extra supplier POs and supplier credits on this order.</p></div>
+
+  <div class="sec"><p class="eyb">Payment <span class="pill amb"><i></i>Awaiting payment</span></p>
+    <div class="due"><div class="l">Balance due</div><div class="v">£3,828.00</div><div class="s">2 pro formas unpaid · bank transfer before production</div>
+      <div class="a"><button class="btn pri sm">Take payment</button><button class="btn sm">Record a payment</button></div></div>
+    <div class="led" style="margin-top:10px">
+      <div class="kv"><span>Order</span><b>£2,628.00</b></div>
+      <div class="kv"><span>Additional invoices</span><b>+£1,200.00</b></div>
+      <div class="kv"><span>Credit notes</span><b>£0.00</b></div>
+      <div class="kv tot"><span>Order total now</span><b>£3,828.00</b></div>
+      <div class="kv"><span>Paid</span><b>£0.00</b></div>
+    </div></div>
+
+  <div class="sec"><p class="eyb">Invoicing <em>0 of 2 items dispatched</em></p>
+    <div class="bar"><i style="width:0%"></i></div>
+    <div class="kv sm"><span>VAT invoiced</span><b>£0.00 of £3,828.00</b></div>
+    <p class="sm muted" style="margin:2px 0 0">Each item gets its VAT invoice when it’s dispatched. A paid additional pro forma gets its VAT invoice when it’s paid.</p></div>
+
+  <div class="sec"><p class="eyb">Documents <em>2</em></p>
+    <div class="docs">
+      <div class="doc nodt"><div class="n"><b>Pro forma PF-53001</b><span>Order · Tue 20 Oct</span></div><div class="r"><b>£2,628.00</b><span class="pill amb">Unpaid</span></div>
+        <div class="act"><button class="btn sm">Pay</button><button class="btn sm lk">View</button></div></div>
+      <div class="doc nodt"><div class="n"><b>Pro forma PF-1044-A01</b><span>Additional · Tue 1 Dec</span></div><div class="r"><b>+£1,200.00</b><span class="pill amb">Unpaid</span></div>
+        <div class="act"><button class="btn sm">Pay</button><button class="btn sm lk">View</button></div></div>
+    </div></div>
+
+  <div class="sec"><p class="eyb">Add</p>
+    <div class="adds"><button class="btn sm">Invoice</button><button class="btn sm">Credit note</button><button class="btn sm">Supplier PO</button><button class="btn sm">Supplier credit</button></div>
+    <div class="more"><button class="btn lk sm">Mark whole order as paid</button><button class="btn lk sm dng">Cancel order</button></div></div>
+</div>
+<div class="why"><b>Recommended.</b><ul><li>Profit stays in one place, ex VAT, so it’s never added up against the customer’s inc-VAT balance.</li><li>“Now” updates as soon as an additional invoice, credit note, extra supplier PO or supplier credit is added; the difference shows in green or red.</li><li>Documents list: the PF badges are gone; the title already says Pro forma.</li></ul></div>
+</section>
+
+
+<!-- ================= OPTION A ================= -->
+<section class="opt"><header><b>A2 · Order profit at the top, Profit now under the balance</b><span>Costs &amp; margin keeps the original order; the final profit sits with the running totals below Balance due.</span></header>
+<div class="pn">
+  <div class="costs"><h2>Summary</h2><div class="kv"><span>Subtotal</span><span>£2,190.00</span></div><div class="kv"><span>VAT</span><span>£438.00</span></div><div class="kv t"><span>Total</span><span>£2,628.00</span></div></div>
+  <div class="sec pft"><p class="eyb">Costs &amp; margin <em>original order</em></p><div class="kv"><span>Sell (ex VAT)</span><b>£2,150.00</b></div><div class="kv"><span>Supplier cost</span><b>£1,512.00</b></div><div class="kv"><span>Order profit</span><b style="color:var(--grn)">£638.00 · 30%</b></div></div>
+
+  <div class="sec"><p class="eyb">Payment <span class="pill amb"><i></i>Awaiting payment</span></p>
+    <div class="due"><div class="l">Balance due</div><div class="v">£3,828.00</div><div class="s">2 pro formas unpaid · bank transfer before production</div>
+      <div class="a"><button class="btn pri sm">Take payment</button><button class="btn sm">Record a payment</button></div></div>
+    <div class="led" style="margin-top:10px">
+      <div class="kv"><span>Order</span><b>£2,628.00</b></div>
+      <div class="kv"><span>Additional invoices</span><b>+£1,200.00</b></div>
+      <div class="kv"><span>Credit notes</span><b>£0.00</b></div>
+      <div class="kv tot"><span>Order total now</span><b>£3,828.00</b></div>
+      <div class="kv"><span>Paid</span><b>£0.00</b></div>
+    </div>
+    <div class="fpro"><div class="kv"><span>Profit now <small>ex VAT</small></span><b style="color:var(--grn)">£1,638.00 · 52%</b></div><div class="kv sm"><span>vs order profit £638.00</span><span class="up">+£1,000.00 from additional invoices</span></div></div></div>
+
+  <div class="sec"><p class="eyb">Invoicing <em>0 of 2 items dispatched</em></p>
+    <div class="bar"><i style="width:0%"></i></div>
+    <div class="kv sm"><span>VAT invoiced</span><b>£0.00 of £3,828.00</b></div>
+    <p class="sm muted" style="margin:2px 0 0">Each item gets its VAT invoice when it’s dispatched. A paid additional pro forma gets its VAT invoice when it’s paid.</p></div>
+
+  <div class="sec"><p class="eyb">Documents <em>2</em></p>
+    <div class="docs">
+      <div class="doc nodt"><div class="n"><b>Pro forma PF-53001</b><span>Order · Tue 20 Oct</span></div><div class="r"><b>£2,628.00</b><span class="pill amb">Unpaid</span></div>
+        <div class="act"><button class="btn sm">Pay</button><button class="btn sm lk">View</button></div></div>
+      <div class="doc nodt"><div class="n"><b>Pro forma PF-1044-A01</b><span>Additional · Tue 1 Dec</span></div><div class="r"><b>+£1,200.00</b><span class="pill amb">Unpaid</span></div>
+        <div class="act"><button class="btn sm">Pay</button><button class="btn sm lk">View</button></div></div>
+    </div></div>
+
+  <div class="sec"><p class="eyb">Add</p>
+    <div class="adds"><button class="btn sm">Invoice</button><button class="btn sm">Credit note</button><button class="btn sm">Supplier PO</button><button class="btn sm">Supplier credit</button></div>
+    <div class="more"><button class="btn lk sm">Mark whole order as paid</button><button class="btn lk sm dng">Cancel order</button></div></div>
+</div>
+<div class="why"><b>Trade-off.</b><ul><li>Final profit sits next to the running totals, so the effect of an additional invoice is seen where it’s added.</li><li>But it mixes an internal, ex-VAT figure into the customer money block (inc VAT), which is easy to misread, and profit is split across two places.</li><li>Documents list: PF badges removed, as in A1.</li></ul></div>
+</section>
+
+<section class="opt"><header><b>A3 · Sales &amp; costs, itemised</b><span>One amount column. Every financial document is its own line under Sales or Costs, with its payment status and a Pay button; profit at the bottom. The separate Documents list is gone.</span></header>
+<div class="pn">
+  <div class="costs"><h2>Summary</h2><div class="kv"><span>Subtotal</span><span>£2,190.00</span></div><div class="kv"><span>VAT</span><span>£438.00</span></div><div class="kv t"><span>Total</span><span>£2,628.00</span></div></div>
+  <div class="sec pft"><p class="eyb">Sales &amp; costs <em>ex VAT</em></p>
+    <table class="sc"><tbody>
+      <tr class="hd"><td colspan="4">Sales</td></tr>
+      <tr><td>Order sale <a>PF-53001</a></td><td class="ic-c"><span class="ic no" title="Unpaid">✕</span></td><td class="r">£2,190.00</td><td class="pc"><a class="py">Pay</a></td></tr>
+      <tr><td>Additional invoice <a>PF-1044-A01</a></td><td class="ic-c"><span class="ic no" title="Unpaid">✕</span></td><td class="r">£1,000.00</td><td class="pc"><a class="py">Pay</a></td></tr>
+      <tr class="none"><td>Credit notes</td><td></td><td class="r">None</td><td></td></tr>
+      <tr class="st"><td>Total sales</td><td></td><td class="r">£3,190.00</td><td></td></tr>
+      <tr class="hd"><td colspan="4">Costs</td></tr>
+      <tr><td>Supplier PO <a>PO-1044-01</a> – Veloce Print</td><td class="ic-c"><span class="ic na" title="Supplier invoice not received yet">–</span></td><td class="r">£956.00</td><td></td></tr>
+      <tr><td>Supplier PO <a>PO-1044-02</a> – Lumen Goods</td><td class="ic-c"><span class="ic na" title="Supplier invoice not received yet">–</span></td><td class="r">£556.00</td><td></td></tr>
+      <tr class="none"><td>Supplier credits</td><td></td><td class="r">None</td><td></td></tr>
+      <tr class="st"><td>Total costs</td><td></td><td class="r">£1,512.00</td><td></td></tr>
+      <tr class="pr"><td>Profit</td><td></td><td class="r">£1,678.00<small>53% margin</small></td><td></td></tr>
+    </tbody></table>
+    <p class="sm muted" style="margin:6px 0 0">Ex VAT. ✓ paid, ✕ unpaid (with a Pay link); on cost lines ✓ means the supplier’s invoice is in and – that it isn’t yet. Document numbers open the document.</p></div>
+  <div class="sec"><p class="eyb">Payment <span class="pill amb"><i></i>Awaiting payment</span></p>
+    <div class="due"><div class="l">Balance due</div><div class="v">£3,828.00</div><div class="s">2 pro formas unpaid · bank transfer before production</div>
+      <div class="a"><button class="btn pri sm">Take payment</button><button class="btn sm">Record a payment</button></div></div>
+    <div class="led" style="margin-top:10px">
+      <div class="kv"><span>Order</span><b>£2,628.00</b></div>
+      <div class="kv"><span>Additional invoices</span><b>+£1,200.00</b></div>
+      <div class="kv"><span>Credit notes</span><b>£0.00</b></div>
+      <div class="kv tot"><span>Order total now</span><b>£3,828.00</b></div>
+      <div class="kv"><span>Paid</span><b>£0.00</b></div>
+    </div></div>
+
+  <div class="sec"><p class="eyb">Invoicing <em>0 of 2 items dispatched</em></p>
+    <div class="bar"><i style="width:0%"></i></div>
+    <div class="kv sm"><span>VAT invoiced</span><b>£0.00 of £3,828.00</b></div>
+    <p class="sm muted" style="margin:2px 0 0">Each item gets its VAT invoice when it’s dispatched. A paid additional pro forma gets its VAT invoice when it’s paid.</p></div>
+
+  <div class="sec"><p class="eyb">Add</p>
+    <div class="adds"><button class="btn sm">Invoice</button><button class="btn sm">Credit note</button><button class="btn sm">Supplier PO</button><button class="btn sm">Supplier credit</button></div>
+    <div class="more"><button class="btn lk sm">Mark whole order as paid</button><button class="btn lk sm dng">Cancel order</button></div></div>
+</div>
+<div class="why"><b>How it works</b><ul><li>One line per financial document, ex VAT. Sales: the order (its pro forma, then the item VAT invoices once dispatched), each additional invoice, each credit note as a minus. Costs: each supplier PO by number and supplier (including additional and blank-stock POs), each supplier credit as a minus.</li><li><b>Order sale is £2,190.00</b>: products £2,150.00 plus the £40.00 delivery charged in the basket, the same net amount as pro forma PF-53001 (£2,628.00 inc VAT). Profit is £1,678.00.</li><li>Each sales line has its own status chip and, while unpaid, a Pay button, so the Documents section further down is no longer needed. Paid lines show “Paid”, and a paid additional pro forma shows its VAT invoice number next to it.</li><li>Profit = total sales − total costs, updating as documents are added, changed or deleted. Card fee invoices and cancellation charges kept would appear under Sales when they exist.</li></ul></div>
+</section>
+</div>
+<div class="notes"><div class="card"><h3>Common to all</h3>
+<ol>
+  <li><b>Three kinds of status, three places.</b> The order’s payment status sits with the balance; each document carries its own Unpaid / Part paid / Paid / Superseded pill; invoicing progress (VAT invoices issued) is a separate bar, not a payment status.</li>
+  <li><b>Balance due is everything owed</b> (pro formas and invoices, less credits and payments), shown at the top. Today the bottom “Balance due £1,200.00” only counts the additional invoice.</li>
+  <li><b>One way to record money:</b> “Record a payment” replaces “Mark as paid” and “Mark balance as paid”, and lets you tick which documents it covers.</li>
+  <li><b>Pay buttons</b> open the payment page with that document ticked, as now. “Take payment” opens it with every unpaid document ticked.</li>
+</ol></div></div>
+
+<script>
+document.querySelectorAll('.tabs').forEach(t=>t.addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; t.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b)); const sec=t.parentElement; sec.querySelectorAll('.tabpane').forEach(p=>p.hidden=p.dataset.p!==b.dataset.t); }));
+</script>
+</body></html>

@@ -1,6 +1,6 @@
 /* Polished look, platform-wide (was the "Polish trial"): ui-polish.css is scoped to html.ui-polish */
 (function(){ const d=document, h=d.documentElement; h.classList.add('ui-polish');
-  if(!d.querySelector('link[href*="ui-polish.css"]')){ const l=d.createElement('link'); l.rel='stylesheet'; l.href='ui-polish.css?v=50'; (d.head||h).appendChild(l); }
+  if(!d.querySelector('link[href*="ui-polish.css"]')){ const l=d.createElement('link'); l.rel='stylesheet'; l.href='ui-polish.css?v=51'; (d.head||h).appendChild(l); }
   if(!d.querySelector('script[src*="ui-polish-icons.js?v=2"]')){ const s=d.createElement('script'); s.src='ui-polish-icons.js?v=2'; (d.head||h).appendChild(s); }
   /* platform search (header search, results panel, list boxes) on every page */
   if(!d.querySelector('script[src*="search.js"]')){ const s=d.createElement('script'); s.src='search.js?v=11'; (d.head||h).appendChild(s); }

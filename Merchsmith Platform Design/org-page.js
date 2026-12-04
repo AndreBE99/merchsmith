@@ -842,6 +842,8 @@
     return out.sort((a,b)=>(b.dom-a.dom)||(b.score-a.score)); }
 
   // deep link from Product range → "Connect a supplier"
+  // the left menu's Supplier › Add supplier action asks for “Invite supplier” (ms-do): open Connect a supplier for it
+  (function(){ if(/[#&?]ms-do=Invite(%20|\+| )supplier/i.test(location.hash)){ history.replaceState(null,'',location.href.replace(/&?ms-do=[^&]+/,'')); setTimeout(()=>{ try{ openConnect(); }catch(e){} },600); } })();
   (function(){ if(/[#&?]connect=1/.test(location.hash+location.search))
     setTimeout(()=>{ try{ openConnect(); }catch(e){} },600); })();
   function openConnect(){

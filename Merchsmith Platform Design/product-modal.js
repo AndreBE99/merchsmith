@@ -720,7 +720,9 @@
             courier:cd.courier||'',supNotes:cd.notes||sm.note||'',
             orderBy:cd.orderRequiredDisplay||fdt(sm.orderBy)||'',orderByISO:cd.orderRequiredISO||sm.orderBy||'',
             stockBy:sm.stockBy||'',brandPOBy:sm.brandPOBy||'',
-            blankConf:tbk.st==='confirmed'?{stock:tbk.stock||'',dispatchISO:tbk.dispatchISO||'',ref:tbk.ref||''}:null}; })(),
+            blankConf:tbk.st==='confirmed'?{stock:tbk.stock||'',dispatchISO:tbk.dispatchISO||'',ref:tbk.ref||''}:null,
+            // lead times as shown on the project's LT chips (working days), so the Orders table can show the same chips
+            ...(()=>{ try{ const E=typeof effLeads==='function'?(effLeads(p)||{}):{}; return {supLead:E.sup!=null?E.sup:(typeof supLead==='function'?supLead(p):null),custLead:E.cust!=null?E.cust:(typeof custLeadDays==='function'?custLeadDays(p):null)}; }catch(e){ return {}; } })()}; })(),
         costs:(()=>{ try{ const q=qtyOf(p), c=priceCalc(d,q); return {qty:q,blank:+c.blank||0,run:+(c.dec&&c.dec.run)||0,setup:+(c.dec&&c.dec.setupTotal)||0,carriage:+c.carriage||0,delivery:+c.delivery||0}; }catch(e){ return null; } })(),
         sampleSt:(p.actions&&p.actions[2]&&p.actions[2].st)||'',
         notes:(typeof pNotes==='function'?pNotes(p,d):'')||'', warnings:(typeof pWarn==='function'?pWarn(p,d):'')||'',

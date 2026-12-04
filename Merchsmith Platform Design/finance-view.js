@@ -11,7 +11,8 @@
   // card fee: Finance → Integrations → Stripe (pass on / absorb, % per card type); no Stripe = no card option
   const FEEP=m=>{ const s=window.MSINT&&MSINT.stripe(); if(!s) return ({uk:0.015,noneu:0.03,bacs:0})[m]||0; if(m==='bacs'||!s.connected||s.fee.mode==='absorb') return 0; return (m==='noneu'?s.fee.intl:s.fee.uk)/100; };
   const FEE=new Proxy({},{get:(_,m)=>FEEP(m)});
-  const CARDS=()=>!window.MSINT||MSINT.cardMethods();
+  // card at checkout: Stripe connected and the distributor accepts card payments (Finance › Integrations), up to their maximum amount
+  const CARDS=amt=>!window.MSINT||(MSINT.cardMethods()&&(!MSINT.cardOnInvoices||MSINT.cardOnInvoices(amt)));
   const BANK=window.MSFIN?MSFIN.bank():{name:'Mojo Promotions Ltd',bank:'Barclays Bank UK PLC',sort:'20-45-77',acc:'43218765',iban:'GB29 BARC 2045 7743 2187 65',bic:'BARCGB22'};
   const org=()=>((window.ORG_DATA&&ORG_DATA.customers)||[]).find(c=>c.id===CUST)||{name:'Citrix'};
   const acctOf=()=>window.MSCUSTACCT?MSCUSTACCT.get(CUST):Object.assign({terms:'30 days from delivery',creditLimit:0,creditUsed:0,poRequired:false},O.account?O.account():{});
@@ -34,7 +35,7 @@
     if(!checkout.billing) checkout.billing=orgBilling();
     const FIN=window.MSCUSTACCT&&MSCUSTACCT.financeUsers?MSCUSTACCT.financeUsers(CUST):[];
     if(!checkout.invoice){ const ic=window.MSCUSTACCT&&MSCUSTACCT.invoiceContact?MSCUSTACCT.invoiceContact(CUST):{name:acct.invoiceName||'Accounts payable',email:acct.invoiceEmail||'',user:'manual'}; checkout.invoice={name:ic.name,email:ic.email,user:ic.user}; }
-    if(!CARDS()&&checkout.method!=='bacs') checkout.method='bacs';
+    if(!CARDS(t.dTot)&&checkout.method!=='bacs') checkout.method='bacs';
     // placed by the distributor for the customer (their own basket): who it's for, whether the customer is told, and no payment when it's all no-charge samples
     const OBL=O.getBasket().filter(l=>l.onBehalf), OB=OBL.length?OBL[0].onBehalf:null, FREE=!!OB&&t.dTot<=0.004;
     // lines for more than one customer: one order each, on that customer's own account (billing, invoice contact and terms from their account)
@@ -86,8 +87,9 @@
             <label class="fn-opt${payNow?' on':''}"><input type="radio" name="fpay" data-fpay="now"${payNow?' checked':''}><span class="fn-radio"></span><div><b>Pay now</b><span>${upfront?esc(acct.terms)+'. Your account pays when you order.':'By card or bank transfer.'}</span></div></label>
           </div>
           ${over&&!upfront?`<div class="fn-warn"><b>This order is over your available credit</b><span>${gbp(t.dTot)} is more than the ${gbp(avail)} left on your account. Pay now, or send it to Mojo Promotions to approve.</span><button class="fn-ghost sm" data-fask>Send for approval</button></div>`:''}
+          ${payNow&&!CARDS(t.dTot)&&window.MSINT&&MSINT.cardMethods()&&MSINT.stripe().links!==false&&MSINT.maxCard&&MSINT.maxCard()?`<p class="fn-anote" style="margin:0 0 8px;font-size:12.5px;color:var(--g600,#475467)">Card payment is available for orders up to ${gbp(MSINT.maxCard())}. Please pay by bank transfer.</p>`:''}
           ${payNow?`<div class="fn-methods">
-            ${[...(CARDS()?[['uk','UK / European card',window.MSINT?MSINT.feeLabel('uk'):'1.5% card fee'],['noneu','Non UK / European card',window.MSINT?MSINT.feeLabel('noneu'):'3% card fee']]:[]),['bacs','Bank transfer','No fee']].map(([k,l,f])=>`<button class="fn-meth${checkout.method===k?' on':''}" data-fmeth="${k}"><span class="fn-radio"></span><div><b>${l}</b><span>${f}</span></div>${k!=='bacs'?'<span class="fn-cards"><i>VISA</i><i>MC</i><i>AMEX</i></span>':''}</button>`).join('')}</div>
+            ${[...(CARDS(t.dTot)?[['uk','UK / European card',window.MSINT?MSINT.feeLabel('uk'):'1.5% card fee'],['noneu','Non UK / European card',window.MSINT?MSINT.feeLabel('noneu'):'3% card fee']]:[]),['bacs','Bank transfer','No fee']].map(([k,l,f])=>`<button class="fn-meth${checkout.method===k?' on':''}" data-fmeth="${k}"><span class="fn-radio"></span><div><b>${l}</b><span>${f}</span></div>${k!=='bacs'?'<span class="fn-cards"><i>VISA</i><i>MC</i><i>AMEX</i></span>':''}</button>`).join('')}</div>
             ${checkout.method==='bacs'?`<div class="fn-bank"><div class="fn-bgrid">${[['Account name',BANK.name],['Bank',BANK.bank],['Sort code',BANK.sort],['Account number',BANK.acc],['IBAN',BANK.iban],['BIC / SWIFT',BANK.bic],['Reference',window.MSFIN?MSFIN.refFor('',checkout.po):(checkout.po||'Your order reference')]].map(([k,v])=>`<div><span>${k}</span><b>${esc(v)}</b></div>`).join('')}</div>${BANK.note?`<p class="fn-muted">${esc(BANK.note)}</p>`:''}
                 ${(()=>{ const B=window.MSBACS; if(!B) return '<p class="fn-muted">Production starts once payment has cleared.</p>'; const crit=B.critical(O.getBasket()), dl=B.deadline(); return `<div class="fn-warn${crit?' crit':''}" style="margin:12px 0 8px"><b>Pay by ${esc(B.label(dl))}${crit?' · Critical':''}</b><span>${crit?'Your order has a specified or no-fail delivery date.':''} Payment must clear within ${B.hours()} hour${B.hours()>1?'s':''} to keep the delivery dates agreed on your project. Production starts once payment has cleared.</span></div>`; })()}<button class="fn-ghost sm" data-fproforma>${I('dl')}Download pro-forma invoice</button></div>`
             :`<div class="fn-cardform"><p class="fn-sec">${I('check')}Business (commercial) cards only. Personal debit and credit cards are declined.</p><p class="fn-sec">${I('check')}Your bank may ask you to confirm the payment with a code. They’ll never ask you to share it.</p>

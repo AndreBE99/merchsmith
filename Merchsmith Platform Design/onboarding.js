@@ -49,9 +49,9 @@ window.MSONB=window.MSONB||(function(){
     // [key, label, org-only, required]
     const STEPS=[['welcome','Welcome',0,0],['you','Your details',0,1],['notify','Notifications',0,0],
       ...(isOrg?[['org','Organisation',1,1],['brand','Brand',1,1],['delivery','Delivery addresses',1,1],['billing','Billing & invoices',1,1],['terms','Account terms',1,1],['team','Your team',1,1]]:[]),
-      ['tour','Store tour',0,0],['finish','Done',0,0]];
+      ['finish','Done',0,0]];
     let i=Math.max(0,STEPS.findIndex(s=>s[0]!=='welcome'&&s[0]!=='finish'&&!done(s[0],s[2]))); if(i<0) i=0; if(!done('welcome',0)&&!done('you',0)) i=0;
-    let W={}, tourI=0;
+    let W={}, tourI=0, dir=1, prevI=-1;
     const addrs=()=>P&&P.addrBook?P.addrBook(c):(c.addresses||[]);
     const fld=(id,l,v,o)=>`<label class="ob-f${o&&o.w?' w':''}"><span>${l}${o&&o.req?' <em>*</em>':''}</span>${o&&o.area?`<textarea data-o="${id}" rows="3" placeholder="${esc(o.ph||'')}">${esc(v)}</textarea>`:`<input data-o="${id}" value="${esc(v)}"${o&&o.type?` type="${o.type}"`:''} placeholder="${esc((o&&o.ph)||'')}">`}</label>`;
     const sel=(id,l,v,L)=>`<label class="ob-f"><span>${l}</span><select data-o="${id}">${L.map(x=>`<option${x===v?' selected':''}>${esc(x)}</option>`).join('')}</select></label>`;
@@ -104,10 +104,10 @@ window.MSONB=window.MSONB||(function(){
       if(k==='project') return `<h2>Start your first project</h2><p class="ob-lede">Tell ${AM?esc(AM.n.split(' ')[0]):'Mojo'} what you’re after and they’ll come back with options. Or skip this for now.</p>
         <div class="ob-grid">${fld('pw','What do you need?',W.pw||'',{req:1,w:1,ph:'e.g. Welcome packs for new starters: tote, mug, notebook'})}${fld('pq','Roughly how many?',W.pq||'',{ph:'e.g. 250'})}${fld('pd','Needed by',W.pd||'',{type:'date'})}${fld('pb','Budget (optional)',W.pb||'',{ph:'e.g. £5,000'})}</div>`;
       const st=state(c.id).steps, ready=orgReady(c.id), skipped=STEPS.filter(s=>s[2]&&st[s[0]]&&st[s[0]].skipped);
-      return `<div class="ob-hero"><span class="ob-kick">All set</span><h1>${ready?'You’re ready to order.':'You’re nearly there.'}</h1>
+      return `<div class="ob-hero"><div class="ob-done-ic" aria-hidden="true"><svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="24"/><path d="M15 27l7 7 15-15"/></svg></div><span class="ob-kick">All set</span><h1>${ready?'You’re ready to order.':'You’re nearly there.'}</h1>
         <p>${ready?esc(c.name)+'’s store is set up. Your team can start ordering.':'Your details are saved. '+esc((mainOf(c)||{}).n||'Your main contact')+' still needs to finish setting up '+esc(c.name)+' before anyone can order.'}</p>
         <ul class="ob-sum">${STEPS.filter(s=>!['welcome','finish'].includes(s[0])).map(s=>{ const d=s[2]?st[s[0]]:(db().users[ukey]||{steps:{}}).steps[s[0]]; return `<li class="${d?(d.skipped?'sk':'ok'):''}"><i>${d&&!d.skipped?'✓':''}</i>${esc(s[1])}${d&&d.skipped?' <small>skipped</small>':''}</li>`; }).join('')}</ul>
-        <div class="ob-row"><a class="ob-btn" href="Merchsmith Store.html">Go to your store</a><a class="ob-btn ghost" href="Merchsmith Home.html">Your dashboard</a></div>
+        <div class="ob-tourcta"><div><b>Take a 1-minute tour?</b><span>We’ll show you around ${esc(c.name)}’s platform: your dashboard, store, projects, orders, chat and invoices.</span></div><div class="ob-row"><button class="ob-btn" data-tour>Show me around<svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button><a class="ob-btn ghost" href="Merchsmith Home.html" data-skiptour>Skip, go to my dashboard</a></div></div>
         ${AM?`<div class="ob-note big"><span class="ob-kick">Next: meet your account manager</span>${amCard()}<p>“Hi ${esc(N?N.greet(user):'')}, I’m your main contact at Mojo Promotions for quotes, proofs, orders and anything else. A short intro call helps me understand what ${esc(c.name)} needs.”</p><div class="ob-row"><button class="ob-btn" data-ammeet>Book an intro call</button><button class="ob-btn ghost" data-amchat>Send a message</button>${AM.email?`<a class="ob-btn ghost" href="mailto:${esc(AM.email)}">Email</a>`:''}</div></div>`:''}</div>`; }
     function pv(){ const L=logo(); return `<div class="pvh" style="background:${esc(brand.primary)}">${L?`<img src="${esc(L)}" alt="">`:`<b>${esc(c.name)}</b>`}<i></i><i></i></div><div class="pvb" style="background:${esc(brand.secondary)};color:${esc(brand.ink)}"><span class="pvbd" style="background:${esc(brand.accent)}">New</span><h5 style="color:${esc(brand.ink)}">Welcome to your store</h5><p>Branded merchandise for ${esc(c.name)}.</p><span class="pvbt" style="background:${esc(brand.primary)}">Browse products</span></div>`; }
 
@@ -129,15 +129,25 @@ window.MSONB=window.MSONB||(function(){
     function brandChanged(){ c.brand=Object.assign({},c.brand||{},{colours:Object.assign({},brand)}); persistBrand(); }
     function persistBrand(){ try{ const k='ms-cust-new', s=JSON.parse(localStorage.getItem(k)||'{}'); const r=(s.items||[]).find(x=>x.id===c.id); if(r){ r.brand=c.brand; localStorage.setItem(k,JSON.stringify(s)); } }catch(e){} if(P&&P.saveOrg) try{ P.saveOrg(c.id,c,{brand:c.brand}); }catch(e){} W.brandTouched=true; }
 
+    // stepper: every step between Welcome and Done, like Create Project (dot + label, line fills as you go)
+    const SHORT={you:'Your details',notify:'Notifications',org:'Organisation',brand:'Brand',delivery:'Delivery',billing:'Billing',terms:'Terms',team:'Team'};
+    function stepper(){ const L=STEPS.filter(s=>s[0]!=='welcome'&&s[0]!=='finish'), cur=STEPS[i][0], ci=L.findIndex(s=>s[0]===cur), pct=ci<0?(cur==='finish'?100:0):Math.round(ci/Math.max(1,L.length-1)*100);
+      return `<nav class="ob-stp" aria-label="Setup steps"><div class="ob-stp-line"><i style="width:${pct}%"></i></div>${L.map((s,n)=>{ const dn=ci>n||cur==='finish'||(ci<0&&done(s[0],s[2])&&cur!=='welcome'), on=n===ci;
+        return `<div class="ob-stp-i${dn?' done':''}${on?' on':''}${prevI>=0&&dn&&STEPS[prevI]&&STEPS[prevI][0]===s[0]?' just':''}" style="--n:${n}"><span class="ob-stp-d">${dn?'<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></svg>':n+1}</span><span class="ob-stp-l">${esc(SHORT[s[0]]||s[1])}</span></div>`; }).join('')}</nav>`; }
     function draw(){ const [k,label,org,req]=STEPS[i], n=STEPS.length-1, pct=Math.round(i/n*100), first=i===0, last=k==='finish';
       document.documentElement.style.setProperty('--ob-p',brand.primary); document.documentElement.style.setProperty('--ob-s',brand.secondary);
-      root.innerHTML=`<header class="ob-top"><div class="ob-brand-l">${logo()?`<img src="${esc(logo())}" alt="${esc(c.name)}">`:`<b>${esc(c.name)}</b>`}</div>
-          ${last?'':`<div class="ob-steps"><span>${first?'Getting started':'Step '+i+' of '+(n-1)+' · '+esc(label)}</span><div class="ob-bar"><i style="width:${pct}%"></i></div></div>`}<span class="ob-by">with Mojo Promotions</span></header>
-        <main class="ob-main"><section class="ob-card${first||last?' hero':''}">${org&&!first?'<span class="ob-tag">For '+esc(c.name)+'</span>':''}${body(k)}<p class="ob-err" data-err hidden></p></section></main>
-        ${last?'':`<footer class="ob-foot"><div class="ob-foot-in">${first?'<span></span>':'<button class="ob-btn ghost" data-back>Back</button>'}<span class="ob-fill"></span>${!req&&!first&&!last?'<button class="ob-link" data-skip>Skip for now</button>':''}<button class="ob-btn" data-next>${first?(done('you',0)?'Continue':'Accept invitation'):k==='project'?'Send to '+(AM?esc(AM.n.split(' ')[0]):'Mojo'):k==='terms'?'Looks right':'Continue'}</button></div></footer>`}`;
+      root.innerHTML=`<div class="ob-shell${first?' welcome':''}${last?' finish':''}">${first||last?`<div class="ob-glow" aria-hidden="true"><i></i><i></i><i></i></div>`:''}
+        ${first?'':`<div class="ob-head"><span class="ob-kick2">${last?'Setup complete':'Setting up '+esc(c.name)}</span>${stepper()}</div>`}
+        <main class="ob-main"><section class="ob-card${first||last?' hero':''} ${dir<0?'back':''}" style="--d:${dir}">${org&&!first?'<span class="ob-tag">For '+esc(c.name)+'</span>':''}${body(k)}<p class="ob-err" data-err hidden></p></section></main>
+        ${last?'':`<footer class="ob-foot"><div class="ob-foot-in">${first?'<span class="ob-foot-t">About '+(isOrg?'10':'2')+' minutes</span>':'<button class="ob-btn ghost" data-back><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>Back</button>'}<span class="ob-fill"></span>${!req&&!first&&!last?'<button class="ob-link" data-skip>Skip for now</button>':''}<button class="ob-btn" data-next>${first?(done('you',0)?'Continue':'Accept invitation'):k==='project'?'Send to '+(AM?esc(AM.n.split(' ')[0]):'Mojo'):k==='terms'?'Looks right':'Continue'}<svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button></div></footer>`}</div>`;
+      prevI=i;
       wire(k); window.scrollTo(0,0); }
     function err(t){ const e=root.querySelector('[data-err]'); e.hidden=!t; e.textContent=t||''; }
-    function go(d){ i=Math.max(0,Math.min(STEPS.length-1,i+d)); draw(); if(STEPS[i][0]==='finish') finish(); }
+    function go(d){ dir=d<0?-1:1; i=Math.max(0,Math.min(STEPS.length-1,i+d)); draw(); if(STEPS[i][0]==='finish'){ finish(); confetti(); } }
+    // celebration in the distributor's colours
+    function confetti(){ if(matchMedia('(prefers-reduced-motion: reduce)').matches) return; const cs=getComputedStyle(document.documentElement), C=[brand.primary,brand.accent||'#FF6A4D',cs.getPropertyValue('--periwinkle').trim()||'#8b8fe0','#ffd166','#7ef0b0'], w=document.createElement('div'); w.className='ob-conf';
+      for(let n=0;n<90;n++){ const p=document.createElement('i'); p.style.cssText=`left:${50+(Math.random()-.5)*30}%;background:${C[n%C.length]};--dx:${(Math.random()-.5)*900}px;--dy:${-200-Math.random()*380}px;--r:${Math.random()*900-450}deg;animation-delay:${Math.random()*.25}s;width:${6+Math.random()*6}px;height:${8+Math.random()*8}px;border-radius:${Math.random()<.3?'50%':'2px'}`; w.appendChild(p); }
+      document.body.appendChild(w); setTimeout(()=>w.remove(),3200); }
     function finish(){ const o=db(), s=o.orgs[c.id]; if(orgReady(c.id)&&!s.finished&&isOrg){ s.finished=new Date().toISOString(); s.finishedBy=user.n; save(o);
         notifyAM(c.name+' finished setting up','Their store is ready to order. Set up by '+user.n+'.'); try{ if(window.MSNOTES) MSNOTES.log('org:'+c.id,'onboarding','Onboarding complete. Set up by '+user.n+'.'); }catch(e){} } }
     function wire(k){ const $=s=>root.querySelector(s);
@@ -158,15 +168,70 @@ window.MSONB=window.MSONB||(function(){
       root.querySelectorAll('[data-rpick]').forEach(b=>b.onclick=()=>{ W.ir=b.dataset.rpick; const s=$('[data-o="ir"]'); if(s) s.value=W.ir; root.querySelectorAll('[data-rpick]').forEach(x=>x.classList.toggle('on',x===b)); });
       const irs=$('[data-o="ir"]'); if(irs) irs.addEventListener('change',()=>root.querySelectorAll('[data-rpick]').forEach(x=>x.classList.toggle('on',x.dataset.rpick===irs.value)));
       const tp=$('[data-tprev]'), tn=$('[data-tnext]'); if(tp) tp.onclick=()=>{ tourI--; draw(); }; if(tn) tn.onclick=()=>{ tourI++; draw(); };
+      const tb=$('[data-tour]'), st=$('[data-skiptour]'), enter=t=>{ try{ if(window.MSID&&MSID.set) MSID.set('customer'); localStorage.setItem('ms-tour-pending',JSON.stringify({org:c.id,user:user.n,at:Date.now(),go:t})); }catch(e){} };
+      if(tb) tb.onclick=()=>{ enter(1); document.documentElement.classList.add('ob-unlock'); setTimeout(()=>{ location.href='Merchsmith Home.html#tour=1'; },450); };
+      if(st) st.onclick=()=>{ enter(0); };
       const bk=$('[data-back]'); if(bk) bk.onclick=()=>go(-1);
       const sk=$('[data-skip]'); if(sk) sk.onclick=()=>{ mark(k,STEPS[i][2],true); go(1); };
       const nx=$('[data-next]'); if(nx) nx.onclick=()=>{ const e=val(k); if(e) return err(e); saveStep(k);
         if(k==='brand'&&W.brandDirty){ brandChanged(); notifyAM(c.name+' changed their brand',user.n+' updated their logo or colours during setup.'); W.brandDirty=false; }
         mark(k,STEPS[i][2],false); go(1); }; }
-    draw(); }
+    lockChrome(); draw(); }
+  function lockChrome(){ const go=()=>{ const H=document.querySelector('.header'), S=document.querySelector('.ms-side'); if(!S||!S.isConnected) return false;
+      document.documentElement.classList.add('ob-lock'); [H,S].forEach(e=>{ if(e){ e.setAttribute('inert',''); e.setAttribute('aria-hidden','true'); } });
+      if(S&&!document.querySelector('.ob-lockcap')){ const cap=document.createElement('div'); cap.className='ob-lockcap'; cap.innerHTML='<span class="ob-lk"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span><span class="ob-lkt"><b>Your menu</b>Dashboard, store, projects, orders, chat and invoices unlock as soon as you’ve finished setting up.</span>'; document.body.appendChild(cap); }
+      return true; };
+    if(!go()){ let n=0; const iv=setInterval(()=>{ if(go()||++n>40) clearInterval(iv); },100); } }
 
   const css=`
   body.ob{margin:0;min-height:100vh;background:var(--ob-s,#eef0f8);font-family:var(--sans);color:var(--ink);-webkit-font-smoothing:antialiased;display:flex;flex-direction:column;}
+  body.ob .ms-content{background:var(--ob-s,#eef0f8);min-height:calc(100vh - var(--ms-headh,64px));}
+  .ob-shell{position:relative;min-height:calc(100vh - var(--ms-headh,64px));display:flex;flex-direction:column;overflow:hidden;}
+  .ob-head{display:flex;flex-direction:column;align-items:center;gap:14px;padding:34px 24px 0;position:relative;z-index:1;}
+  .ob-kick2{font-size:12px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--ob-p,var(--periwinkle-deep));animation:obFade .5s ease both;}
+  .ob-stp{position:relative;display:flex;justify-content:space-between;width:min(820px,100%);padding:0 6px;}
+  .ob-stp-line{position:absolute;left:24px;right:24px;top:15px;height:3px;border-radius:3px;background:color-mix(in srgb,var(--ob-p,#4E5BA6) 16%,#fff);}
+  .ob-stp-line i{position:absolute;inset:0 auto 0 0;border-radius:3px;background:var(--ob-p,var(--periwinkle-deep));transition:width .7s cubic-bezier(.22,.61,.36,1);}
+  .ob-stp-i{position:relative;display:flex;flex-direction:column;align-items:center;gap:7px;min-width:0;flex:0 0 auto;width:72px;animation:obRise .45s cubic-bezier(.22,.61,.36,1) both;animation-delay:calc(var(--n)*40ms);}
+  .ob-stp-d{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:#fff;color:var(--ink-3);font-size:13px;font-weight:800;box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--ob-p,#4E5BA6) 22%,#fff);transition:background .3s,color .3s,box-shadow .3s,transform .3s;}
+  .ob-stp-d svg{width:16px;height:16px;fill:none;stroke:#fff;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:24;stroke-dashoffset:0;}
+  .ob-stp-i.done .ob-stp-d{background:var(--ob-p,var(--periwinkle-deep));box-shadow:none;}
+  .ob-stp-i.just .ob-stp-d{animation:obPop .5s cubic-bezier(.34,1.56,.64,1);} .ob-stp-i.just .ob-stp-d svg{animation:obTick .45s .15s ease both;}
+  .ob-stp-i.on .ob-stp-d{background:var(--ob-p,var(--periwinkle-deep));color:#fff;box-shadow:0 0 0 5px color-mix(in srgb,var(--ob-p,#4E5BA6) 20%,transparent);animation:obPulse 1.8s ease-out 2;transform:scale(1.08);}
+  .ob-stp-l{font-size:11.5px;font-weight:700;color:var(--ink-3);text-align:center;white-space:nowrap;} .ob-stp-i.on .ob-stp-l,.ob-stp-i.done .ob-stp-l{color:var(--ink);}
+  @media(max-width:760px){ .ob-stp-l{display:none;} .ob-stp-i.on .ob-stp-l{display:block;position:absolute;top:40px;} .ob-stp-i{width:auto;} }
+  .ob-card{animation:obIn .55s cubic-bezier(.22,.61,.36,1) both;} .ob-card.back{animation-name:obInB;}
+  .ob-card>*{animation:obRise .5s cubic-bezier(.22,.61,.36,1) both;} ${[1,2,3,4,5,6,7,8].map(n=>`.ob-card>*:nth-child(${n}){animation-delay:${60+n*45}ms;}`).join('')}
+  .ob-hero h1{animation:obRise .7s .1s cubic-bezier(.22,.61,.36,1) both;}
+  .ob-glow{position:absolute;inset:0;pointer-events:none;z-index:0;} .ob-glow i{position:absolute;border-radius:50%;filter:blur(60px);opacity:.45;animation:obFloat 14s ease-in-out infinite alternate;}
+  .ob-glow i:nth-child(1){width:420px;height:420px;left:-120px;top:-80px;background:color-mix(in srgb,var(--ob-p,#4E5BA6) 55%,#fff);}
+  .ob-glow i:nth-child(2){width:360px;height:360px;right:-100px;top:120px;background:color-mix(in srgb,var(--flare,#FF6A4D) 45%,#fff);animation-duration:18s;animation-delay:-4s;}
+  .ob-glow i:nth-child(3){width:300px;height:300px;left:40%;bottom:-140px;background:color-mix(in srgb,var(--periwinkle,#8b8fe0) 60%,#fff);animation-duration:16s;animation-delay:-8s;}
+  .ob-shell .ob-main{position:relative;z-index:1;}
+  .ob-done-ic{width:76px;height:76px;margin-bottom:-4px;} .ob-done-ic svg{width:100%;height:100%;fill:none;stroke-linecap:round;stroke-linejoin:round;}
+  .ob-done-ic circle{stroke:var(--ob-p,var(--periwinkle-deep));stroke-width:3;fill:color-mix(in srgb,var(--ob-p,#4E5BA6) 10%,#fff);stroke-dasharray:151;stroke-dashoffset:151;animation:obDraw .8s .1s ease forwards;}
+  .ob-done-ic path{stroke:var(--ob-p,var(--periwinkle-deep));stroke-width:4;stroke-dasharray:36;stroke-dashoffset:36;animation:obDraw .45s .75s ease forwards;}
+  .ob-tourcta{display:flex;flex-direction:column;gap:12px;background:linear-gradient(135deg,color-mix(in srgb,var(--ob-p,#4E5BA6) 12%,#fff),#fff);border:1.5px solid color-mix(in srgb,var(--ob-p,#4E5BA6) 25%,#fff);border-radius:18px;padding:18px 20px;}
+  .ob-tourcta b{display:block;font-family:var(--serif);font-weight:500;font-size:22px;} .ob-tourcta span{font-size:14px;color:var(--ink-2);line-height:1.5;}
+  .ob-btn svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s;} .ob-btn:hover svg{transform:translateX(3px);} .ob-btn.ghost:hover svg{transform:translateX(-3px);} .ob-btn{gap:8px;} .ob-btn:hover{transform:translateY(-1px);}
+  .ob-foot-t{font-size:13px;color:var(--muted);}
+  .ob-conf{position:fixed;inset:0;pointer-events:none;z-index:4000;} .ob-conf i{position:absolute;top:42%;animation:obBurst 2.6s cubic-bezier(.15,.7,.35,1) forwards;}
+  @keyframes obBurst{0%{transform:translate(0,0) rotate(0);opacity:1;}35%{transform:translate(calc(var(--dx)*.6),var(--dy)) rotate(calc(var(--r)*.5));}100%{transform:translate(var(--dx),70vh) rotate(var(--r));opacity:0;}}
+  @keyframes obIn{from{opacity:0;transform:translateX(40px) scale(.985);}to{opacity:1;transform:none;}} @keyframes obInB{from{opacity:0;transform:translateX(-40px) scale(.985);}to{opacity:1;transform:none;}}
+  @keyframes obRise{from{opacity:0;transform:translateY(12px);}to{opacity:1;transform:none;}} @keyframes obFade{from{opacity:0;}to{opacity:1;}}
+  @keyframes obPop{0%{transform:scale(.55);}100%{transform:scale(1);}} @keyframes obTick{from{stroke-dashoffset:24;}to{stroke-dashoffset:0;}} @keyframes obDraw{to{stroke-dashoffset:0;}}
+  @keyframes obPulse{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--ob-p,#4E5BA6) 45%,transparent);}100%{box-shadow:0 0 0 14px transparent;}}
+  @keyframes obFloat{from{transform:translate(0,0) scale(1);}to{transform:translate(40px,30px) scale(1.12);}}
+  /* the platform around it: faded and locked until setup is done */
+  html.ob-lock .header,html.ob-lock .ms-side{opacity:.32;filter:grayscale(.4);pointer-events:none;user-select:none;transition:opacity .6s,filter .6s;}
+  html.ob-lock.ob-unlock .header,html.ob-lock.ob-unlock .ms-side{opacity:1;filter:none;}
+  .ob-lockcap{position:fixed;left:10px;bottom:18px;z-index:60;display:flex;align-items:flex-end;gap:10px;animation:obRise .6s .6s both;}
+  .ob-lk{width:46px;height:46px;border-radius:14px;background:#fff;display:grid;place-items:center;color:var(--ob-p,var(--periwinkle-deep));box-shadow:0 6px 18px rgba(20,22,45,.14);cursor:help;}
+  .ob-lk svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;}
+  .ob-lkt{display:none;width:250px;background:#1e2033;color:#fff;font-size:12.5px;line-height:1.45;border-radius:12px;padding:10px 12px;box-shadow:0 10px 30px rgba(0,0,0,.2);} .ob-lkt b{display:block;font-size:13px;margin-bottom:2px;}
+  .ob-lockcap:hover .ob-lkt,.ob-lk:focus+.ob-lkt{display:block;animation:obRise .2s both;}
+  html.ob-unlock .ob-lockcap{opacity:0;transition:opacity .3s;}
+  @media(prefers-reduced-motion:reduce){ .ob-card,.ob-card>*,.ob-stp-i,.ob-hero h1,.ob-glow i,.ob-lockcap{animation:none!important;} .ob-done-ic circle,.ob-done-ic path{stroke-dashoffset:0;animation:none;} }
   .ob-top{display:flex;align-items:center;gap:22px;padding:16px clamp(18px,4vw,40px);background:#fff;border-bottom:1px solid var(--line-soft);position:sticky;top:0;z-index:5;}
   .ob-brand-l{flex:none;min-width:120px;} .ob-brand-l img{height:30px;max-width:170px;object-fit:contain;display:block;} .ob-brand-l b{font-family:var(--serif);font-weight:500;font-size:20px;}
   .ob-steps{flex:1;display:flex;flex-direction:column;gap:6px;max-width:560px;margin:0 auto;} .ob-steps span{font-size:12.5px;font-weight:700;color:var(--ink-3);text-align:center;} .ob-bar{height:6px;border-radius:6px;background:var(--paper-2);overflow:hidden;} .ob-bar i{display:block;height:100%;background:var(--ob-p,var(--periwinkle-deep));border-radius:6px;transition:width .35s;}
@@ -185,7 +250,7 @@ window.MSONB=window.MSONB||(function(){
   .ob-link{border:0;background:none;font:inherit;font-size:14px;font-weight:700;color:var(--ink-3);cursor:pointer;white-space:nowrap;} .ob-link:hover{color:var(--ink);}
   .ob-row{display:flex;gap:10px;flex-wrap:wrap;}
   body.ob .msid-switch{bottom:86px!important;left:auto!important;right:18px!important;transform:none!important;}
-  .ob-foot{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line-soft);padding:14px 16px;z-index:5;} .ob-foot-in{width:min(720px,100%);margin:0 auto;display:flex;align-items:center;gap:14px;} .ob-fill{flex:1;}
+  .ob-foot{position:fixed;left:var(--sb-w,68px);right:0;bottom:0;background:#fff;border-top:1px solid var(--line-soft);padding:14px 16px;z-index:5;} .ob-foot-in{width:min(720px,100%);margin:0 auto;display:flex;align-items:center;gap:14px;} .ob-fill{flex:1;}
   .ob-err{margin:0;color:#b4232c;font-size:13.5px;font-weight:600;background:var(--tint-red);border-radius:10px;padding:10px 12px;} .ob-err[hidden]{display:none;}
   .ob-note{display:flex;flex-direction:column;gap:10px;background:var(--paper);border-radius:16px;padding:16px 18px;} .ob-note p{margin:0;font-size:14.5px;line-height:1.6;color:var(--ink-2);font-style:italic;} .ob-note.big{padding:20px 22px;}
   .ob-am{display:flex;align-items:center;gap:12px;} .ob-am b{display:block;font-size:15px;} .ob-am small{font-size:12.5px;color:var(--muted);white-space:nowrap;} .ob-am>div{flex:1;min-width:0;}

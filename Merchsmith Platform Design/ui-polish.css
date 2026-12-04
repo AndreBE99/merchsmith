@@ -36,10 +36,13 @@ html.ui-polish :is(.btn,.pp-btn,.am-btn,button):focus-visible{outline:0;box-shad
 html.ui-polish :is(.btn,.pp-btn):disabled{opacity:1;background:var(--g100)!important;border-color:var(--g200)!important;color:var(--g500)!important;box-shadow:none;}
 
 /* ---------- inputs ---------- */
-html.ui-polish :is(input[type=text],input[type=email],input[type=search],input[type=number],input[type=tel],input[type=url],input[type=password],input:not([type]),select,textarea):not(.pb-hex):not([hidden]):not(:is(.header,.ms-htools,.search,.searchbox,.em-addr,.cw-bulkr) *){
+html.ui-polish :is(input[type=text],input[type=email],input[type=search],input[type=number],input[type=tel],input[type=url],input[type=password],input:not([type]),select,textarea):not(.pb-hex):not([hidden]):not(:is(.header,.ms-htools,.search,.searchbox,.em-addr,.cw-bulkr,.fx-search,.ox-search,.findq,.hsearch,.em-chips,.dcm-in,.disc-in,.in-money,.mp-in,.pt-inw,.unitwrap,.cr-sw,.hm-newsform,.ui-bare) *){
   border:1px solid var(--g300)!important;border-radius:var(--ctl-r)!important;box-shadow:var(--sh-xs);color:var(--g900);background-color:#fff;
 }
-html.ui-polish :is(input,select,textarea):focus{outline:0!important;border-color:var(--periwinkle)!important;box-shadow:var(--sh-xs),var(--ring)!important;}
+html.ui-polish :is(input,select,textarea):focus:not(:is(.search,.searchbox,.em-addr,.cw-bulkr,.fx-search,.ox-search,.findq,.hsearch,.em-chips,.dcm-in,.disc-in,.in-money,.mp-in,.pt-inw,.unitwrap,.cr-sw,.hm-newsform,.ui-bare) *){outline:0!important;border-color:var(--periwinkle)!important;box-shadow:var(--sh-xs),var(--ring)!important;}
+/* fields drawn as a box by their wrapper (search bars, money / unit inputs, chip boxes): the input inside has no border or ring of its own; the wrapper shows focus. Add .ui-bare to a new wrapper to opt in. */
+html.ui-polish :is(.fx-search,.ox-search,.findq,.hsearch,.em-chips,.dcm-in,.disc-in,.in-money,.mp-in,.pt-inw,.unitwrap,.cr-sw,.hm-newsform,.ui-bare) :is(input,select,textarea){border:0!important;box-shadow:none!important;outline:0!important;background-color:transparent;}
+html.ui-polish :is(.fx-search,.ox-search,.findq,.hsearch,.ui-bare):focus-within{border-color:var(--periwinkle)!important;box-shadow:var(--sh-xs),var(--ring)!important;}
 html.ui-polish ::placeholder{color:var(--g500);opacity:1;}
 html.ui-polish .search{border-radius:var(--ctl-r)!important;}
 html.ui-polish .search input{box-shadow:none;}

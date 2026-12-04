@@ -58,18 +58,22 @@ window.MSFIN=window.MSFIN||(function(){
         :'<div class="fi-empty">No purchase orders sent yet. They appear here once you Check &amp; send an order to a supplier.</div>'}`); }
 
   function panel(root,me,sub){ if(!root) return; sub=sub||(location.hash.match(/sub=(\w+)/)||[])[1]||'dash';
-    const TABS=[['dash','Dashboard'],['plan','Subscription'],['cust','Customer invoices'],['sup','Supplier invoices'],['bank','Bank details'],['int','Integrations']];
+    const TABS=[['dash','Dashboard'],['cust','Customer invoices'],['recv','Receive payment'],['sup','Supplier invoices'],['bank','Bank details'],['int','Integrations'],['access','Access'],['plan','Subscription']];
+    if(window.MSFINACC&&MSFINACC.viewOnly()&&sub==='recv') sub='dash';   // view-only users can't take or record payments
     root.innerHTML=`<div class="settabs fi-tabs">${TABS.map(([k,l])=>`<button class="settab${sub===k?' active':''}" data-fisub="${k}">${l}</button>`).join('')}</div><div class="fi-body" data-fibody></div>`;
     const body=root.querySelector('[data-fibody]');
     if(sub==='dash'){ if(window.MSDASH) MSDASH.mount(body,{page:'finance',role:window.MS_SCOPE==='platform'?'admin':((window.MSID&&MSID.current&&MSID.current())||'distributor'),me:'BagWorks UK'}); else body.innerHTML='<div class="fi-empty">Dashboard isn’t available.</div>'; }
     else if(sub==='plan'){ if(window.MSBILL&&me) MSBILL.panel(body,me); else body.innerHTML='<div class="fi-empty">Subscription details aren’t available.</div>'; }
     else if(sub==='cust'){ if(window.MSFINT) MSFINT.cust(body); else body.innerHTML='<div class="fi-empty">Invoices aren’t available.</div>'; }
+    else if(sub==='recv'){ const hc=(location.hash.match(/[&#]c=([^&]+)/)||[])[1], hd=(location.hash.match(/[&#]d=([^&]+)/)||[])[1], hm=(location.hash.match(/[&#]m=([^&]+)/)||[])[1]; if(window.MSRECV) MSRECV.mount(body,{c:hc&&decodeURIComponent(hc),d:hd&&decodeURIComponent(hd),m:hm}); else body.innerHTML='<div class="fi-empty">Receive payment isn’t available.</div>'; }
     else if(sub==='sup'){ if(window.MSFINT) MSFINT.sup(body); else body.innerHTML=supHTML(); }
+    else if(sub==='access'){ if(window.MSFINACC) MSFINACC.tab(body); else body.innerHTML='<div class="fi-empty">Finance access settings aren’t available.</div>'; }
     else if(sub==='int'){ if(window.MSINT) MSINT.tab(body); else body.innerHTML='<div class="fi-empty">Integrations aren’t available.</div>'; }
     else if(sub==='bank'){ body.innerHTML=bankHTML();
       if(window.MSBACS) MSBACS.wireSettings(body);
       const pre=body.querySelector('[data-bkpre]'), rs=body.querySelector('select[data-bk="ref"]'); rs.onchange=()=>{ pre.hidden=rs.value!=='prefix'; };
       body.querySelector('[data-bksave]').onclick=()=>{ const v=bank(); body.querySelectorAll('[data-bk]').forEach(i=>v[i.dataset.bk]=i.value.trim()); setBank(v); panel(root,me,'bank'); const ok=root.querySelector('[data-bkok]'); if(ok){ ok.hidden=false; setTimeout(()=>ok.hidden=true,1800); } }; }
+    if(window.MSFINACC) MSFINACC.applyRO(root,sub);
     root.querySelectorAll('[data-fisub]').forEach(b=>b.onclick=()=>{ history.replaceState(null,'','#tab=billing&sub='+b.dataset.fisub); panel(root,me,b.dataset.fisub); });
   }
   window.addEventListener('hashchange',()=>{ const m=location.hash.match(/tab=billing&sub=(\w+)/); const r=document.getElementById('billingMount'); if(m&&r&&r.querySelector('.fi-tabs')){ const me=window.ADMIN&&(ADMIN.distributors.find(d=>d.id==='acme')||ADMIN.distributors[0]); panel(r,me,m[1]); } });

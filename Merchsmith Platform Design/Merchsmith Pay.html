@@ -1,23 +1,23 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Pay invoices · Mojo Promotions</title>
+<html lang="en"><head><script src="./_runtime/open-from-disk.js" data-key="5442e177-d817-4fa3-a986-9781b8b5921a"></script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Make a payment · Mojo Promotions</title>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
 <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:wght@400;500&family=Mulish:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="tokens.css">
 <link rel="stylesheet" href="components.css">
 <script>if(/[?&]guest=1/.test(location.search)) document.documentElement.classList.add("pyp-guest");</script>
-<script src="theme.js?v=15"></script>
+<script src="theme.js?v=16"></script>
 <script src="org-data.js?v=13"></script>
 <script src="cust-account.js?v=6"></script>
 <script src="store-feed.js?v=2"></script>
 <script src="sus-data.js?v=3"></script>
 <script src="sus-score.js?v=21"></script>
-<script src="finance-integrations.js"></script>
+<script src="finance-integrations.js?v=9"></script>
 <script src="project-ref.js?v=1"></script>
-<script src="proforma-doc.js?v=108"></script>
+<script src="proforma-doc.js?v=110"></script>
 <script src="order-data.js?v=15"></script>
 <script src="demo-orders.js?v=2"></script>
-<script src="payments.js?v=4"></script>
+<script src="payments.js?v=12"></script>
 <style>
 *{box-sizing:border-box} body{margin:0;background:var(--paper);font-family:var(--sans);color:var(--ink);-webkit-font-smoothing:antialiased;}
 .icn{width:20px;height:20px;display:inline-block;vertical-align:middle;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;}
@@ -36,7 +36,7 @@ a{color:var(--periwinkle-deep,#5860a6)} a:hover{color:var(--periwinkle-ink,#2b2e
 .pyp-card{background:#fff;border:1px solid var(--line-soft);border-radius:16px;padding:22px 24px;box-shadow:0 1px 3px rgba(20,22,45,.04);}
 .pyp-card h2{font-family:'EB Garamond',Georgia,serif;font-weight:500;font-size:22px;margin:0 0 4px} .pyp-card .s{font-size:13px;color:#667085;margin:0 0 12px}
 .pyp-t{width:100%;border-collapse:collapse;font-size:14px} .pyp-t th{font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#77767f;text-align:left;padding:8px 8px;border-bottom:1.5px solid #23232a;white-space:nowrap} .pyp-t td{padding:11px 8px;border-bottom:1px solid #eeede9;vertical-align:middle} .pyp-t .r{text-align:right;white-space:nowrap}
-.pyp-t tr.off td{color:#98a2b3} .pyp-doc b{display:block;font-size:14px} .pyp-doc span{font-size:12.5px;color:#667085}
+.pyp-t tr.off td{color:#98a2b3} .pyp-sort{cursor:pointer;user-select:none} .pyp-sort i{font-style:normal;margin-left:5px;color:#b0b0b8;font-size:10px} .pyp-sort.on i,.pyp-sort:hover i{color:#23232a} .pyp-dy{font-size:13px;color:#667085;white-space:nowrap} .pyp-dy.over{color:#b42318;font-weight:700} .pyp-dy.soon{color:#b54708;font-weight:700} .pyp-doc b{display:block;font-size:14px} .pyp-doc span{font-size:12.5px;color:#667085}
 .pyp-st{font-size:11.5px;font-weight:800;border-radius:999px;padding:3px 9px;white-space:nowrap} .pyp-st.overdue{background:#fee4e2;color:#b42318} .pyp-st.due{background:#f2f4f7;color:#344054} .pyp-st.part{background:#fef0c7;color:#93370d}
 .pyp-amt{width:100px;font:inherit;font-size:14px;text-align:right;border:1.5px solid #e4e7ec;border-radius:9px;padding:7px 9px} .pyp-amt:focus{outline:2px solid var(--periwinkle,#7b85c5);border-color:transparent}
 .pyp-chk{width:20px;height:20px;accent-color:var(--periwinkle-deep,#5860a6)}
@@ -59,9 +59,9 @@ a{color:var(--periwinkle-deep,#5860a6)} a:hover{color:var(--periwinkle-ink,#2b2e
   <div class="headtools"><button class="account it" title="Account"><span class="av">SK</span></button></div>
   <a class="pyp-signin" id="ppSignin" href="Merchsmith Customer Finance.html#tab=invoices" hidden>Sign in to your account</a>
 </header>
-<div class="crumbband"><div class="crumb" id="ppCrumb"><span>Citrix</span><span class="sep">›</span><a href="Merchsmith Customer Finance.html#tab=invoices">Finance</a><span class="sep">›</span><span class="here">Pay invoices</span></div></div>
+<div class="crumbband"><div class="crumb" id="ppCrumb"><span>Citrix</span><span class="sep">›</span><a href="Merchsmith Customer Finance.html#tab=invoices">Finance</a><span class="sep">›</span><span class="here">Make a payment</span></div></div>
 <main class="main">
-  <div class="pyp-tophd"><div><h1 class="ptitle">Pay invoices</h1><p class="psub">Outstanding pro formas and invoices. Tick what you’d like to pay. You can pay part of an invoice by changing the amount.</p></div><span class="pyp-sec"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span id="ppSecTxt">Secure payment</span></span></div>
+  <div class="pyp-tophd"><div><h1 class="ptitle">Make a payment</h1><p class="psub">Outstanding pro formas and invoices. Tick what you’d like to pay. You can pay part of an invoice by changing the amount.</p></div><span class="pyp-sec"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span id="ppSecTxt">Secure payment</span></span></div>
   <div id="root"></div>
 </main>
 <script>
@@ -69,17 +69,21 @@ a{color:var(--periwinkle-deep,#5860a6)} a:hover{color:var(--periwinkle-ink,#2b2e
   const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
   const gbp=n=>'£'+(+n||0).toLocaleString('en-GB',{minimumFractionDigits:2,maximumFractionDigits:2});
   const fD=d=>d?new Date(d).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}):'';
-  const q=new URLSearchParams(location.search), CUST=q.get('a')||'citrix', TOK=q.get('k')||'', PRE=q.get('d')||'';
+  // the documents to pre-select arrive in the link (?d=), or, when the viewer drops the query string, in the hash or a short-lived hand-off from the order page
+  const q=new URLSearchParams(location.search), qh=new URLSearchParams(location.hash.replace(/^#/,'')), HO=(()=>{ try{ const h=JSON.parse(localStorage.getItem('ms-pay-handoff')||'null'); localStorage.removeItem('ms-pay-handoff'); return h&&Date.now()-h.t<10*60*1000?h:null; }catch(e){ return null; } })();
+  const CUST=q.get('a')||qh.get('a')||(HO&&HO.a)||'citrix', TOK=q.get('k')||qh.get('k')||(HO&&HO.k)||'', PRE=q.get('d')||qh.get('d')||(HO&&HO.d)||'';
   const dist=MSPRO.dist(), root=document.getElementById('root');
   const cust=((window.ORG_DATA&&ORG_DATA.customers)||[]).find(c=>c.id===CUST)||{name:'Citrix'};
   const WHO=(window.MSID&&MSID.current&&MSID.current())||(()=>{ try{ return localStorage.getItem('ms-identity')||'customer'; }catch(e){ return 'customer'; } })(), STAFF=!document.documentElement.classList.contains('pyp-guest')&&(WHO==='distributor'||WHO==='admin');
+  // staff taking a card payment: retired here, done in Finance › Receive payment (Card)
+  if(STAFF){ location.replace('Merchsmith Finance.html#tab=billing&sub=recv&c='+encodeURIComponent(CUST)+(PRE?'&d='+encodeURIComponent(PRE):'')+'&m=card'); return; }
   const ME=(window.MSID&&MSID.get&&MSID.get().who)||({distributor:'Jess Doyle',admin:'Morgan Slade',customer:'Sara Kemp'})[WHO]||'';
   const GUEST=document.documentElement.classList.contains('pyp-guest'), exp=new Date(Date.now()+30*864e5);
   document.getElementById('ppSecTxt').textContent=GUEST?'Secure link for '+cust.name+' · expires '+fD(exp):'Secure payment · '+cust.name;
   const cr=document.getElementById('ppCrumb'); cr.querySelector('span').textContent=cust.name;
-  if(STAFF){ document.title='Take a card payment · '+dist.name; document.querySelector('.ptitle').textContent='Take a card payment';
+  if(STAFF){ document.title='Receive payment · card · '+dist.name; document.querySelector('.ptitle').textContent='Receive payment · card';
     document.querySelector('.psub').textContent='Pay a customer’s pro formas and invoices with the business card details they give you, or send them their secure pay link.';
-    cr.innerHTML='<span>'+esc(dist.name)+'</span><span class="sep">›</span><a href="Merchsmith Finance.html#tab=billing&sub=cust">Finance</a><span class="sep">›</span><a href="Merchsmith Finance.html#tab=billing&sub=cust">Customer invoices</a><span class="sep">›</span><span class="here">Take a card payment</span>';
+    cr.innerHTML='<span>'+esc(dist.name)+'</span><span class="sep">›</span><a href="Merchsmith Finance.html#tab=billing&sub=cust">Finance</a><span class="sep">›</span><a href="Merchsmith Finance.html#tab=billing&sub=recv">Receive payment</a><span class="sep">›</span><span class="here">Card payment</span>';
     document.getElementById('ppSecTxt').textContent='Secure payment · taken by '+(ME||'you');
     const tops=document.querySelector('.pyp-tophd>div'), CS=((window.ORG_DATA&&ORG_DATA.customers)||[]).filter(c=>c.status!=='draft').map(c=>({c,n:MSPAY.outstanding(c.id).length})).filter(x=>x.n||x.c.id===CUST);
     const sel=document.createElement('label'); sel.className='pyp-f pyp-cust'; sel.innerHTML='Customer<select>'+CS.map(x=>'<option value="'+esc(x.c.id)+'"'+(x.c.id===CUST?' selected':'')+'>'+esc(x.c.name)+' · '+x.n+' to pay</option>').join('')+'</select>'; tops.appendChild(sel);
@@ -89,21 +93,29 @@ a{color:var(--periwinkle-deep,#5860a6)} a:hover{color:var(--periwinkle-ink,#2b2e
   const tokenBad=TOK&&!MSPAY.tokenOk(CUST,TOK);
   const B=(window.MSFIN&&MSFIN.bank&&MSFIN.bank())||{name:'Mojo Promotions Ltd',bank:'Barclays Bank UK PLC',sort:'20-45-77',acc:'43218765',iban:'GB29 BARC 2045 7743 2187 65'};
   let S={sel:{},amt:{},method:'card',region:'uk',err:'',done:null};
-  function list(){ return MSPAY.outstanding(CUST); }
+  // days past (+) or before (−) the due date; pro formas (paid before production) have none
+  const daysOf=d=>{ if(!d.due) return null; const a=new Date(); a.setHours(0,0,0,0); const b=new Date(d.due); b.setHours(0,0,0,0); return Math.round((a-b)/864e5); };
+  const SORT={doc:d=>d.doc,due:d=>d.due?+new Date(d.due):9e15,days:d=>{ const n=daysOf(d); return n==null?-9e9:n; },status:d=>({overdue:0,part:1,due:2})[d.status]??3,bal:d=>d.balance};
+  let SO=null;
+  function list(){ const L=MSPAY.outstanding(CUST); if(!SO) return L; const f=SORT[SO.k]; return L.slice().sort((a,b)=>{ const x=f(a), y=f(b); return (x<y?-1:x>y?1:0)*SO.d; }); }
   function init(){ const L=list(); L.forEach(d=>{ S.amt[d.doc]=d.balance; S.sel[d.doc]=PRE?PRE.split(',').includes(d.doc):d.status==='overdue'; }); if(!PRE&&!L.some(d=>S.sel[d.doc])&&L[0]) S.sel[L[0].doc]=true; }
   function totals(L){ const T=L.filter(d=>S.sel[d.doc]).reduce((a,d)=>a+Math.min(+S.amt[d.doc]||0,d.balance),0), fee=S.method==='card'?MSPAY.feeFor(T,S.region):0; return {T:Math.round(T*100)/100,fee,G:Math.round((T+fee)*100)/100}; }
-  function draw(){ if(S.done) return drawDone(); const L=list(), t=totals(L);
+  // card only when the distributor accepts card payments on invoices (Finance › Integrations) and the amount is within their maximum
+  const cardOK=T=>!window.MSINT||!MSINT.cardOnInvoices||MSINT.cardOnInvoices(T);
+  function draw(){ if(S.done) return drawDone(); const L=list(); if(STAFF) S.method='card'; else if(S.method==='card'&&!cardOK(totals(L).T)) S.method='bacs'; const t=totals(L), CK=cardOK(t.T);
     root.innerHTML=`${tokenBad?'<p class="pyp-err" style="margin-bottom:14px">This payment link has expired or isn’t valid. Ask '+esc(dist.name)+' for a new one.</p>':''}
       ${!L.length?'<div class="pyp-card pyp-empty">Nothing to pay. Every pro forma and invoice is paid.</div>':`<div class="pyp-grid"><div class="pyp-card"><h2>Outstanding</h2><p class="s">${L.length} document${L.length>1?'s':''} · ${gbp(L.reduce((a,d)=>a+d.balance,0))} in total</p>
-        <table class="pyp-t"><thead><tr><th></th><th>Document</th><th class="hide-s">Due</th><th>Status</th><th class="r">Balance</th><th class="r">Pay now</th></tr></thead><tbody>
+        <table class="pyp-t"><thead><tr><th></th>${[['doc','Document',''],['due','Due','hide-s'],['days','Days over / under','hide-s'],['status','Status',''],['bal','Balance','r']].map(([k,l,c])=>`<th class="${c} pyp-sort${SO&&SO.k===k?' on':''}" data-sort="${k}" role="button" tabindex="0" aria-sort="${SO&&SO.k===k?(SO.d>0?'ascending':'descending'):'none'}">${l}<i>${SO&&SO.k===k?(SO.d>0?'▲':'▼'):'↕'}</i></th>`).join('')}<th class="r">Pay now</th></tr></thead><tbody>
         ${L.map(d=>`<tr class="${S.sel[d.doc]?'':'off'}"><td><input class="pyp-chk" type="checkbox" data-sel="${esc(d.doc)}"${S.sel[d.doc]?' checked':''} aria-label="Pay ${esc(d.doc)}"></td>
           <td class="pyp-doc"><b>${esc(d.label)} ${esc(d.doc)}</b><span>Order ${esc(d.ref)}${d.name?' · '+esc(d.name):''}${d.project?' · '+esc(d.project):''}</span></td>
           <td class="hide-s">${d.due?fD(d.due):'Before production'}</td>
+          <td class="hide-s">${(n=>n==null?'<span class="pyp-dy">—</span>':n>0?`<span class="pyp-dy over">${n} day${n===1?'':'s'} over</span>`:n===0?'<span class="pyp-dy soon">Due today</span>':`<span class="pyp-dy">${-n} day${n===-1?'':'s'} to go</span>`)(daysOf(d))}</td>
           <td><span class="pyp-st ${d.status}">${d.status==='overdue'?'Overdue':d.status==='part'?'Part paid · '+gbp(d.paid):'Due'}</span></td>
           <td class="r">${gbp(d.balance)}</td><td class="r"><input class="pyp-amt" data-amt="${esc(d.doc)}" inputmode="decimal" value="${(+S.amt[d.doc]).toFixed(2)}"${S.sel[d.doc]?'':' disabled'} aria-label="Amount to pay for ${esc(d.doc)}"></td></tr>`).join('')}
         </tbody></table></div>
         <aside class="pyp-sum"><div class="pyp-card"><h2>Payment</h2>
-          <div class="pyp-meth">${[['card','uk','Business card · UK / EU',MSPAY.feePct('uk')+'% card fee'],['card','noneu','Business card · outside Europe',MSPAY.feePct('noneu')+'% card fee'],['bacs','','Bank transfer','No fee']].map(([m,r,l,s])=>`<label class="${S.method===m&&(m!=='card'||S.region===r)?'on':''}"><input type="radio" name="pm" data-pm="${m}" data-rg="${r}"${S.method===m&&(m!=='card'||S.region===r)?' checked':''}><div class="pm-t"><b>${l}</b><i>${s}</i></div></label>`).join('')}</div>
+          <div class="pyp-meth">${[['card','uk','Business card · UK / EU',MSPAY.feePct('uk')+'% card fee'],['card','noneu','Business card · outside Europe',MSPAY.feePct('noneu')+'% card fee'],['bacs','','Bank transfer','No fee']].filter(m=>STAFF?m[0]==='card':(m[0]!=='card'||CK)).map(([m,r,l,s])=>`<label class="${S.method===m&&(m!=='card'||S.region===r)?'on':''}"><input type="radio" name="pm" data-pm="${m}" data-rg="${r}"${S.method===m&&(m!=='card'||S.region===r)?' checked':''}><div class="pm-t"><b>${l}</b><i>${s}</i></div></label>`).join('')}</div>
+          ${CK?'':STAFF?`<p class="pyp-note" style="margin-top:10px">${window.MSINT&&MSINT.maxCard&&MSINT.maxCard()?'Card payments are limited to '+gbp(MSINT.maxCard())+'. Untick or reduce documents to bring the total within the limit; bank transfers are recorded in Finance › Receive payment.':'Card payments aren’t switched on. Bank transfers are recorded in Finance › Receive payment.'}</p>`:`<p class="pyp-note" style="margin-top:10px">${window.MSINT&&MSINT.stripe&&MSINT.stripe().connected&&MSINT.stripe().links!==false&&MSINT.maxCard&&MSINT.maxCard()?'Card payments are available up to '+gbp(MSINT.maxCard())+'. Please pay by bank transfer.':'Please pay by bank transfer.'}</p>`}
           <div style="margin-top:14px"><div class="pyp-row"><span>Selected</span><b>${gbp(t.T)}</b></div>${S.method==='card'?`<div class="pyp-row"><span>Card payment fee (${MSPAY.feePct(S.region)}%, inc. VAT)</span><b>${gbp(t.fee)}</b></div>`:''}<div class="pyp-row g"><span>${S.method==='card'?'Total to pay':'Total to transfer'}</span><span>${gbp(t.G)}</span></div></div></div>
           ${S.method==='card'?`<div class="pyp-card" style="display:flex;flex-direction:column;gap:10px"><p class="pyp-note">${esc(dist.name)} accepts <b>business (commercial) cards only</b>. Personal debit and credit cards are declined. The card fee is invoiced on its own VAT invoice when you pay.</p>
             <label class="pyp-f">Card number<input data-cn inputmode="numeric" placeholder="1234 5678 9012 3456" autocomplete="cc-number"></label>
@@ -128,6 +140,7 @@ a{color:var(--periwinkle-deep,#5860a6)} a:hover{color:var(--periwinkle-ink,#2b2e
   function wire(){ const Q=s=>root.querySelectorAll(s), L=list();
     Q('[data-sel]').forEach(c=>c.onchange=()=>{ S.sel[c.dataset.sel]=c.checked; draw(); });
     Q('[data-amt]').forEach(i=>i.onchange=()=>{ const d=L.find(z=>z.doc===i.dataset.amt); let v=parseFloat(String(i.value).replace(/[^0-9.]/g,''))||0; v=Math.max(0,Math.min(v,d.balance)); S.amt[d.doc]=Math.round(v*100)/100; draw(); });
+    Q('[data-sort]').forEach(h=>{ const go2=()=>{ const k=h.dataset.sort; SO=SO&&SO.k===k?(SO.d>0?{k,d:-1}:null):{k,d:1}; draw(); }; h.onclick=go2; h.onkeydown=e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); go2(); } }; });
     Q('[data-pm]').forEach(r=>r.onchange=()=>{ S.method=r.dataset.pm; if(r.dataset.rg) S.region=r.dataset.rg; S.err=''; draw(); });
     const go=root.querySelector('[data-go]'); if(go) go.onclick=()=>{ const cn=(root.querySelector('[data-cn]').value||'').replace(/\D/g,'');
       if(!payerOk()) return draw();
@@ -153,6 +166,6 @@ a{color:var(--periwinkle-deep,#5860a6)} a:hover{color:var(--periwinkle-ink,#2b2e
 <script src="names.js?v=2"></script>
 <script src="people.js?v=21"></script>
 <script src="erasure.js?v=1"></script>
-<script src="sidebar.js?v=38"></script>
-<script src="chrome.js?v=7"></script>
+<script src="sidebar.js?v=42"></script>
+<script src="chrome.js?v=8"></script>
 </body></html>

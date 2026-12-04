@@ -118,14 +118,15 @@
       acts:[['New meeting',f+'#tab=cal&'+DO('[data-cnew]')]],all:['Open Calendar',f+'#tab=cal']}; };
   const callItem=q=>{ const f='Merchsmith Calls.html'+(q||'');
     return {k:'calls',ic:I.phone,t:'Calls',go:f,on:P(/Calls\.html/i),head:'Recent calls',links:()=>recentCalls(f),empty:'No calls yet',
-      groups:[{links:()=>[['Voicemail',f+'#tab=voicemail',callsLog().filter(e=>e.outcome==='voicemail'&&!e.seen).length||''],['Call settings',f+'#tab=settings']]}],
+      groups:[{links:()=>[['History',f+'#tab=history'],['Voicemail',f+'#tab=voicemail',callsLog().filter(e=>e.outcome==='voicemail'&&!e.seen).length||''],['Call settings',f+'#tab=settings'],['Integrations',f+'#tab=integrations']]}],
       acts:[['Make a call',f+'#tab=history&'+DO('[data-dq]')]],all:['All calls',f+'#tab=history']}; };
   const emailItem=q=>{ const f='Merchsmith Emails.html'+(q||'');
-    return {k:'email',ic:I.mail,t:'Emails',go:f,on:P(/Emails\.html/i),links:[['My emails',f+'#tab=mine'],['Sent',f+'#tab=sent'],['Drafts',f+'#tab=drafts']],
+    return {k:'email',ic:I.mail,t:'Emails',go:f,on:P(/Emails\.html/i),links:[['My emails',f+'#tab=mine'],['Mailbox',f+'#tab=mailbox'],['Sent',f+'#tab=sent'],['Drafts',f+'#tab=drafts']],
       groups:[{h:'Setup',links:[['Templates',f+'#tab=templates'],['Saved replies',f+'#tab=snips'],['Sending domain',f+'#tab=domain'],['Reply by email',f+'#tab=reply']]}],
       acts:[['New email',f+'#tab=sent&compose']]}; };
   const chatItem=q=>{ const f='Merchsmith Chats.html'+(q||'');
     return {k:'chat',ic:I.chat,t:'Chats',go:f,on:P(/Chats\.html/i),head:'Recent conversations',links:()=>recentChats(q),empty:'No conversations yet',
+      groups:[{links:[['Messages',f+'#'+DO('[data-t="overview"]')],['Comments & mentions',f+'#'+DO('[data-t="comments"]')],['Chat settings',f+'#'+DO('[data-t="settings"]')]]}],
       acts:[['New conversation',f+'#new']],all:['All Chats',f]}; };
   // Calls is for Platform Admin and distributors only
   const CALLS_OK=ROLE==='admin'||ROLE==='distributor';
@@ -214,12 +215,12 @@
       calItem(),
       {k:'fin',ic:I.doc,t:'Finance',go:'Merchsmith Customer Finance.html',on:P(/Customer Finance|Merchsmith Pay/i),
        links:[['Overview','Merchsmith Customer Finance.html#tab=overview'],['Invoices','Merchsmith Customer Finance.html#tab=invoices'],['Terms & invoicing','Merchsmith Customer Finance.html#tab=terms']],
-       acts:[['Pay invoices','Merchsmith Pay.html']]},
+       acts:[['Make a payment','Merchsmith Pay.html']]},
       ...(()=>{ let on=true; try{ on=(JSON.parse(localStorage.getItem('ms-sus-dist')||'{}')||{}).show!==false; }catch(e){} const SP='Merchsmith Sustainability.html';
         return on?[{k:'sus',ic:I.tree,t:'Sustainability',go:SP,on:P(/Sustainability\.html/i),
           links:[['Overview',SP+'#tab=overview'],['Progress over time',SP+'#tab=progress'],['What you buy',SP+'#tab=products']],all:['Go to Sustainability',SP]}]:[]; })(),
       {k:'set',ic:I.gear,t:'Settings',go:'Merchsmith Customer Settings.html',on:P(/Customer Settings|Team\.html/i),
-       links:[['Organisation profile','Merchsmith Customer Settings.html#tab=profile'],['Platform logos','Merchsmith Customer Settings.html#tab=logos'],['Account','Merchsmith Customer Settings.html#tab=account'],['Your team','Merchsmith Customer Settings.html#tab=team']]}
+       links:[['Organisation profile','Merchsmith Customer Settings.html#tab=profile'],['Platform logos','Merchsmith Customer Settings.html#tab=logos'],['Account','Merchsmith Customer Settings.html#tab=account'],['Your team','Merchsmith Customer Settings.html#tab=team'],['Discounts','Merchsmith Customer Settings.html#tab=discounts'],['AI in your service','Merchsmith Customer Settings.html#tab=ai']]}
     ];
     const DS='Merchsmith Distributor Settings.html', LP='Merchsmith Leads.html';
     // Leads (leads.js): enquiries nobody has replied to yet, yours or unassigned
@@ -248,14 +249,14 @@
       calItem(),
       callItem(),
       emailItem(),
-      {k:'fin',ic:I.doc,t:'Finance',go:'Merchsmith Finance.html#sub=dash',on:(onBilling||/finance|invoices|credit/i.test(location.hash))&&!/sub=(bank|plan)/.test(location.hash),
-       links:[['Dashboard','Merchsmith Finance.html#sub=dash'],['Customer invoices','Merchsmith Finance.html#sub=cust'],['Supplier invoices','Merchsmith Finance.html#sub=sup']],
-       acts:[['Take a card payment','Merchsmith Pay.html']]},
+      {k:'fin',ic:I.doc,t:'Finance',go:'Merchsmith Finance.html#sub=dash',on:onBilling||/finance|invoices|credit/i.test(location.hash)||P(/Merchsmith Pay/i),
+       links:[['Dashboard','Merchsmith Finance.html#sub=dash'],['Customer invoices','Merchsmith Finance.html#sub=cust'],['Receive payment','Merchsmith Finance.html#sub=recv'],['Supplier invoices','Merchsmith Finance.html#sub=sup'],['Bank details','Merchsmith Finance.html#sub=bank'],['Integrations','Merchsmith Finance.html#sub=int'],['Access','Merchsmith Finance.html#sub=access'],['Subscription','Merchsmith Finance.html#sub=plan']],
+       acts:[['Receive payment','Merchsmith Finance.html#sub=recv']]},
       {k:'sus',ic:I.tree,t:'Sustainability',go:'Merchsmith Sustainability.html',on:P(/Sustainability\.html/i),
        links:[['Overview','Merchsmith Sustainability.html#tab=overview'],['Progress over time','Merchsmith Sustainability.html#tab=progress'],['Your range','Merchsmith Sustainability.html#tab=range'],['Projects & orders','Merchsmith Sustainability.html#tab=activity'],['Pillars','Merchsmith Sustainability.html#tab=pillars'],['Settings','Merchsmith Sustainability.html#tab=settings']],
        all:['Go to Sustainability','Merchsmith Sustainability.html']},
       {k:'set',ic:I.gear,t:'Settings',go:DS,
-       on:(P(/Distributor Settings|Team\.html/i)&&!onStoreSettings&&!onBilling)||(P(/Merchsmith Finance/i)&&/sub=(bank|plan)/.test(location.hash)),
+       on:(P(/Distributor Settings|Team\.html/i)&&!onStoreSettings&&!onBilling),
        links:[],
        groups:[{h:'Organisation',links:[['Organisation profile',DS+'#tab=orgprofile'],['Domain',DS+'#tab=domain'],['Subscription',DS+'#tab=subscription'],['Bank details',DS+'#tab=bank'],['Your team',DS+'#tab=team']]},
                {h:'Operations',links:[['Lead times',DS+'#tab=leadtimes'],['Samples',DS+'#tab=samples'],['Customer defaults',DS+'#tab=custdefaults'],['Purchasing terms',DS+'#tab=poterms'],['Sales literature',DS+'#tab=saleslit'],['Warning drafts',DS+'#tab=warndrafts'],['AI features',DS+'#tab=aifeatures']]}]}

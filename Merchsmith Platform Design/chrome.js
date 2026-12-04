@@ -151,6 +151,7 @@ window.MSORGD=window.MSORGD||(function(){
           <div class="am-head"><span class="am-av" style="background:${accent}">${photo?`<img src="${photo}" alt="${who}">`:init}</span><div><b>${who}</b><span>${id?id.role:''} · ${id?id.label:''}</span></div></div>
           <a class="am-i" href="Merchsmith Profile.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" width="17" height="17"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>My profile</a>
           <a class="am-i" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" width="17" height="17"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>Notifications</a>
+          ${idk==='customer'?`<a class="am-i" href="#" data-mstour><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" width="17" height="17"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg>Take the tour</a>`:''}
           <div class="am-sep"></div>
           <a class="am-i" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" width="17" height="17"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>Sign out</a>
         </div>
@@ -167,6 +168,10 @@ window.MSORGD=window.MSORGD||(function(){
     const acct=tools.querySelector('.ms-acct'), menu=tools.querySelector('.ms-acctmenu'), ava=tools.querySelector('.ava');
     if(ava){ ava.addEventListener('click',e=>{ e.stopPropagation(); menu.hidden=!menu.hidden; });
       document.addEventListener('click',e=>{ if(!acct.contains(e.target)) menu.hidden=true; }); }
+    // Take the tour (customers): the guided tour of the platform (platform-tour.js), from whichever page you're on
+    const tg=tools.querySelector('[data-mstour]'); if(tg) tg.addEventListener('click',e=>{ e.preventDefault(); menu.hidden=true;
+      const go=()=>{ if(window.MSTOUR) MSTOUR.start(); }; if(window.MSTOUR) return go();
+      const s=document.createElement('script'); s.src='platform-tour.js?v=5'; s.onload=go; document.body.appendChild(s); });
     buildFooter();
   }
   /* ---------- footer ----------

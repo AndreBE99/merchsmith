@@ -89,6 +89,7 @@ Anything left out is listed below.
 - `Merchsmith User Roles.html`
 - `Merchsmith Users.html`
 - `Merchsmith VAT Invoice Preview.html`
+- `Order Payment Panel Options.html`
 - `Organisations Concept.html`
 - `Price Matrix Concept.html`
 - `START-HERE.md`
@@ -187,6 +188,7 @@ Anything left out is listed below.
 - `brand-assets.css`
 - `brand-assets.js`
 - `branding-methods.js`
+- `bulk-mail.js`
 - `calendar.js`
 - `calls-int.js`
 - `calls.js`
@@ -238,6 +240,7 @@ Anything left out is listed below.
 - `feed-schema-notes.md`
 - `field-manager.js`
 - `field-registry.js`
+- `finance-access.js`
 - `finance-integrations.js`
 - `finance-invoices.js`
 - `finance-tables.js`
@@ -281,6 +284,7 @@ Anything left out is listed below.
 - `payments.js`
 - `people.js`
 - `platform-terms.js`
+- `platform-tour.js`
 - `pm-inset.js`
 - `po-lines.js`
 - `po-terms.js`
@@ -301,6 +305,7 @@ Anything left out is listed below.
 - `promo-codes.js`
 - `proof-doc.js`
 - `range-req.js`
+- `receive-payment.js`
 - `sales-lit.js`
 - `sample-policy.js`
 - `saved-replies.js`
@@ -1248,10 +1253,14 @@ Anything left out is listed below.
 - `uploads/stockfeed_9dcba4da_ea55_2788_c114_085cd8f5a4cb_v3.json`
 - `via-us.js`
 - `work-calendar.js`
+- `_runtime/` — what runs the pages in a browser; not part of the design
 
 ## Viewing
 
-To view a page, start a local web server in this folder (for example `python3 -m http.server`), then open a page through it. These are the project’s own files, so a page that relies on the editor may not run from a folder.
+Unpack the zip, then double-click a page to open it. Each page has one added script tag, which loads `_runtime/open-from-disk.js`.
+`_runtime/` holds copies of the text files as they were at export, so a page opened this way doesn’t show later edits to them. Files over 8 MB have no copy, and copies stop at 128 MB in all.
+After editing, or if a page looks empty or broken, start a local web server in this folder (for example `python3 -m http.server`) and open the page through it.
+A page that relies on the editor, or calls Claude, may not run from a folder.
 
 ## Left out of this export
 

@@ -94,7 +94,7 @@ window.MSOSOC=window.MSOSOC||(function(){
 
   /* ---------- rendering hooks ---------- */
   function heroHTML(o,sups){ const r=role(), st=orderFlagState(o);
-    return `<span class="os-tools" data-oshero="${esc(o.id)}">${r==='distributor'?flagBtn(fkOrder(o.id),'Order '+o.ref):''}${cmtBtn(o.id,'order','Order '+o.ref,sups)}${r==='distributor'&&(st.own||st.lines)?`<span class="os-chip l-${st.level}">${ic('flag',12)}${st.own?'Order flagged':''}${st.own&&st.lines?' · ':''}${st.lines?st.lines+' product'+(st.lines>1?'s':'')+' flagged':''}</span>`:''}</span>`; }
+    return `<span class="os-tools" data-oshero="${esc(o.id)}">${r==='distributor'?flagBtn(fkOrder(o.id),'Order '+o.ref):''}${cmtBtn(o.id,'order','Order '+o.ref,sups)}${r==='distributor'&&(st.own||st.lines)?`<span class="os-chip l-${st.level}" title="${esc([st.own?'Order: '+(window.MSFLAG.LV[st.own.level]||'')+(st.own.note?' · '+st.own.note:''):'',...(o.lines||[]).map((l,i)=>{ const f=flagOf(fkLine(o.id,i)); return f?(l.name||'Product '+(i+1))+': '+(window.MSFLAG.LV[f.level]||'')+(f.note?' · '+f.note:''):''; })].filter(Boolean).join('\n'))}">${ic('flag',12)}${st.own?'Order flagged':''}${st.own&&st.lines?' · ':''}${st.lines?st.lines+' product'+(st.lines>1?'s':'')+' flagged':''}</span>`:''}</span>`; }
   function lineHTML(o,i,name,sup){ const r=role();
     return `<span class="os-tools" data-osline="${esc(o.id)}:${i}">${r==='distributor'?flagBtn(fkLine(o.id,i),name):''}${cmtBtn(o.id,'line:'+i,name,r==='distributor'?[sup]:[sup])}</span>`; }
   const lineFlagPill=(o,i)=>role()==='distributor'?flagPill(flagOf(fkLine(o.id,i))):'';

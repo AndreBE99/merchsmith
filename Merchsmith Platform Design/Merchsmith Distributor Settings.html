@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
-<head>
+<head><script src="./_runtime/open-from-disk.js" data-key="5442e177-d817-4fa3-a986-9781b8b5921a"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Merchsmith — Distributor Settings</title>
@@ -12,7 +12,7 @@
 <style>.pgsec.ldt-flash{box-shadow:0 0 0 3px var(--tint-peri,#e6e8fa);border-color:var(--periwinkle,#8b8fe0)!important;transition:box-shadow .3s;}</style>
 <script>/* the Customer terms tab moved into Pages › Terms & conditions (Nov 2026) */ if(/tab=custterms\b/.test(location.hash)){ try{ history.replaceState(null,'',location.pathname+location.search+'#tab=pages&p=terms'); }catch(e){} }</script>
 <script>if(/tab=billing/.test(location.hash)){ const m=location.hash.match(/sub=(\w+)/); location.replace('Merchsmith Finance.html'+(m?'#sub='+m[1]:'')); }</script>
-<script src="theme.js?v=15"></script>
+<script src="theme.js?v=16"></script>
 <style>
 *{box-sizing:border-box;}
 body{margin:0;background:var(--paper);font-family:var(--sans);color:var(--ink);-webkit-font-smoothing:antialiased;}
@@ -557,10 +557,10 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;back
 <script src="bacs-deadline.js?v=2"></script>
 <script src="po-lines.js?v=1"></script>
 <script src="two-supplier.js?v=17"></script>
-<script src="payments.js?v=3"></script>
+<script src="payments.js?v=12"></script>
 <script src="project-ref.js?v=1"></script>
-<script src="finance-tables.js?v=6"></script>
-<script src="finance-invoices.js?v=5"></script>
+<script src="finance-tables.js?v=31"></script>
+<script src="finance-access.js?v=2"></script><script src="finance-invoices.js?v=12"></script><script src="receive-payment.js?v=10"></script>
 <script src="store-appearance.js?v=4"></script>
 <script src="subinv-doc.js?v=2"></script>
 <script src="billing.js?v=8"></script>
@@ -600,9 +600,9 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;back
 <script src="people.js?v=21"></script>
 <script src="erasure.js?v=1"></script>
 <script src="org-profile.js?v=15"></script>
-<script src="sidebar.js?v=38"></script>
+<script src="sidebar.js?v=42"></script>
 <script src="site-content.js?v=8"></script>
-<script src="chrome.js?v=7"></script>
+<script src="chrome.js?v=8"></script>
 <script>
 const ML=window.MSLead;
 const toast=(()=>{ const el=document.getElementById('toast'); let t, d=null; return m=>{ const sp=el.querySelector('span')||el; if(d===null) d=sp.textContent; sp.textContent=m||d; el.classList.add('show'); clearTimeout(t); t=setTimeout(()=>el.classList.remove('show'),m?3600:1400); }; })();

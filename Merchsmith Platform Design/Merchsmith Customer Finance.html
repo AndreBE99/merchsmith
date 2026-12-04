@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
-<head>
+<head><script src="./_runtime/open-from-disk.js" data-key="5442e177-d817-4fa3-a986-9781b8b5921a"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Merchsmith — Finance</title>
@@ -8,7 +8,7 @@
 <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600&family=Fredoka:wght@500;600&family=Mulish:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="tokens.css">
 <link rel="stylesheet" href="components.css">
-<script src="theme.js?v=15"></script>
+<script src="theme.js?v=16"></script>
 <style>
 *{box-sizing:border-box;}
 body{margin:0;background:var(--paper);font-family:var(--sans);color:var(--ink);-webkit-font-smoothing:antialiased;}
@@ -146,13 +146,13 @@ body{margin:0;background:var(--paper);font-family:var(--sans);color:var(--ink);-
 <script src="org-profile.js?v=15"></script>
 <script src="order-data.js"></script>
 <script src="po-lines.js?v=1"></script>
-<script src="finance-integrations.js?v=2"></script>
-<script src="payments.js?v=3"></script>
+<script src="finance-integrations.js?v=9"></script>
+<script src="payments.js?v=12"></script>
 <script src="project-ref.js?v=1"></script>
-<script src="finance-tables.js?v=9"></script>
-<script src="dashboards.js?v=14"></script>
-<script src="sidebar.js?v=38"></script>
-<script src="chrome.js?v=7"></script>
+<script src="finance-tables.js?v=31"></script>
+<script src="dashboards.js?v=15"></script>
+<script src="sidebar.js?v=42"></script>
+<script src="chrome.js?v=8"></script>
 <script>
 const toast=(()=>{ const el=document.getElementById('toast'); let t; return ()=>{ el.classList.add('show'); clearTimeout(t); t=setTimeout(()=>el.classList.remove('show'),1400); }; })();
 function relock(){ try{ if(window.MSID&&MSID.relock) MSID.relock(); }catch(e){} try{ if(window.MSTheme&&MSTheme.persist) MSTheme.persist(); }catch(e){} }

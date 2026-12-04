@@ -65,6 +65,32 @@ window.MSCDASH=window.MSCDASH||(function(){
 
   /* ---------- pieces ---------- */
   const STG=[['idea','Ideas','#c9cdea'],['quote','In progress','#8b8fe0'],['proof','To approve','#f5b041'],['ordered','Ready to order','#4b50c0'],['prod','Ordered','#2e90fa'],['delivered','Delivered','#12b76a']];
+  /* ---------- Brand Assets prompt (Dec 2026) ----------
+     Admins are asked to fill in and keep their Brand Assets current: guidelines, logo files, print colours (Pantone + CMYK),
+     fonts and images. Reads the library the Brand Assets page keeps (ms-brand-assets, or ms-brand-assets::<id>); the Citrix demo
+     falls back to that page's seed. Shows while anything is missing; when complete, asks them to confirm every 6 months.
+     ms-ba-check {<id>:{ok:at, snooze:until}} */
+  const BA_DEMO={guidelines:[{fmts:['.pdf']},{kind:'page'}],logos:[{fmts:['.eps','.svg','.png']},{fmts:['.eps','.svg','.png']},{fmts:['.eps','.png']}],
+    colours:[{name:'Black',pantone:'Pantone Black 6 C',cmyk:'0 / 0 / 0 / 100'},{name:'Sea Blue',pantone:'Pantone 2132 C',cmyk:'88 / 62 / 0 / 9'},{name:'Summer Green',pantone:'Pantone 570 C',cmyk:'53 / 0 / 28 / 0'},{name:'White',hex:'#FFFFFF',pantone:'—',cmyk:'0 / 0 / 0 / 0'},{name:'Relaxed Pink',pantone:'Pantone 4995 C',cmyk:'0 / 35 / 18 / 0',status:'draft'}],
+    fonts:[{},{}],images:[{},{},{status:'draft'}]};
+  function baLib(id){ const own=J(id===CU?'ms-brand-assets':'ms-brand-assets::'+id,{}), B=id!==CU&&window.MSCBRAND?MSCBRAND.of(id):null, F=k=>B?(B.files||[]).filter(f=>f.kind===k).map(f=>({fmts:[(String(f.name).match(/\.[a-z0-9]+$/i)||[''])[0].toLowerCase()]})):[];
+    const base=id===CU?BA_DEMO:{guidelines:F('guidelines'),logos:(B&&B.logoFull?[{fmts:['.png']}]:[]).concat(F('logo')),colours:B?Object.entries(B.colours||{}).map(([k,h])=>({name:k,hex:h,pantone:'—',cmyk:''})):[],fonts:F('font'),images:F('image')};
+    const g=k=>(Array.isArray(own[k])?own[k]:base[k]||[]).filter(x=>x&&x.status!=='archived'); return {guidelines:g('guidelines'),logos:g('logos'),colours:g('colours'),fonts:g('fonts'),images:g('images')}; }
+  function baCheck(id){ const L=baLib(id), vec=l=>(l.fmts||[]).some(f=>/\.(eps|svg|ai|pdf)$/i.test(f)), white=c=>/^#?f{6}$/i.test(String(c.hex||'').replace('#',''))||/^white$/i.test(c.name||'');
+    const pc=L.colours.filter(c=>!white(c)), pcOk=pc.filter(c=>c.pantone&&c.pantone!=='—'&&c.cmyk&&c.cmyk!=='—');
+    return [
+      {k:'guidelines',l:'Brand guidelines',ok:L.guidelines.length>0,d:L.guidelines.length?L.guidelines.length+' document'+(L.guidelines.length>1?'s':''):'Upload your guidelines so everyone follows the same rules'},
+      {k:'logos',l:'Logo files',ok:L.logos.some(vec),d:L.logos.some(vec)?L.logos.filter(vec).length+' print-ready (vector) logo'+(L.logos.filter(vec).length>1?'s':''):L.logos.length?'Add vector versions (.eps, .svg, .ai or .pdf) so logos print sharp at any size':'Add your logos, ideally vector (.eps, .svg, .ai or .pdf)'},
+      {k:'colours',l:'Print colours',ok:pc.length>0&&pcOk.length===pc.length,d:!pc.length?'Add your brand colours with Pantone and CMYK references':pcOk.length===pc.length?pc.length+' colour'+(pc.length>1?'s':'')+' with Pantone and CMYK':(pc.length-pcOk.length)+' colour'+(pc.length-pcOk.length>1?'s need':' needs')+' a Pantone or CMYK reference so prints match'},
+      {k:'fonts',l:'Fonts',ok:L.fonts.length>0,d:L.fonts.length?L.fonts.length+' font file'+(L.fonts.length>1?'s':''):'Add your brand fonts for text on products'},
+      {k:'images',l:'Images',ok:L.images.length>0,d:L.images.length?L.images.length+' image'+(L.images.length>1?'s':''):'Add photos and patterns we can use on packaging and print'}]; }
+  function baPrompt(id){ const C=baCheck(id), done=C.filter(x=>x.ok).length, all=done===C.length, st=(J('ms-ba-check',{})[id])||{}, t=Date.now();
+    if(st.snooze&&t<+new Date(st.snooze)) return ''; if(all&&st.ok&&t-new Date(st.ok)<182*DAY) return '';
+    const pct=Math.round(done/C.length*100), BA='Merchsmith Brand Assets.html', r=26, cf=2*Math.PI*r;
+    return `<section class="card cd-ba${all?' ok':''}" data-fx-card><div class="cd-bah"><div class="cd-baring"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="${r}"/><circle class="v" cx="32" cy="32" r="${r}" style="stroke-dasharray:${cf};--off:${cf*(1-pct/100)};--cf:${cf}"/></svg><b>${done}/${C.length}</b></div>
+        <div><h3>${all?'Are your Brand Assets up to date?':'Complete your Brand Assets'}</h3><p>${all?'Everything’s there. Have a quick look that nothing has changed: we use exactly these on every proof and product.':'We use these on every proof and product, so the more complete they are, the faster proofs come back right first time.'}</p></div></div>
+      <ul class="cd-bal">${C.map((x,n)=>`<li class="${x.ok?'ok':''}" style="--n:${n}"><i>${x.ok?'<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></svg>':''}</i><span><b>${x.l}</b><small>${esc(x.d)}</small></span>${x.ok?'':`<a href="${BA}#cat=${x.k}">Add</a>`}</li>`).join('')}</ul>
+      <div class="cd-baf"><a class="btn" href="${BA}#cat=${(C.find(x=>!x.ok)||C[0]).k}">${all?'Review Brand Assets':'Complete Brand Assets'}</a>${all?'<button type="button" class="btn ghost" data-baok>Everything’s up to date</button>':'<button type="button" class="cd-lk" data-basnooze>Remind me next week</button>'}</div></section>`; }
   const card=(t,link,body,o)=>`<section class="card cd-card${o&&o.cls?' '+o.cls:''}" data-fx-card><div class="card-h"><h3>${t}</h3>${link?`<a href="${esc(link[1])}">${esc(link[0])} ›</a>`:''}</div>${o&&o.sub?`<p class="ch-sub">${o.sub}</p>`:''}${body}</section>`;
   const empty=t=>`<p class="hd-empty">${esc(t)}</p>`;
   function apList(A,lim){ if(!A.length) return `<p class="cd-clear"><span>✓</span> Nothing waiting for a decision.</p>`;
@@ -79,7 +105,7 @@ window.MSCDASH=window.MSCDASH||(function(){
         <div class="cd-seg" role="img" aria-label="${esc(lead)}">${STG.map(s=>c[s[0]]?`<i data-fx-x style="flex:${c[s[0]]};background:${s[2]}" title="${c[s[0]]} ${esc(s[1])}"></i>`:'').join('')}</div>
         <small class="cd-pjl">${I.length} product${I.length===1?'':'s'}${lead?' · '+esc(lead):''}</small></a>`; }).join('')}</div>
       <div class="cd-leg">${STG.map(s=>`<span><i style="background:${s[2]}"></i>${s[1]}</span>`).join('')}</div>`; }
-  const GROUPS=[['Received',['received'],'#98a2b3'],['With supplier',['sent','ack'],'#8b8fe0'],['Proof',['proof','confirmed'],'#f5b041'],['In production',['prod'],'#4b50c0'],['On its way',['dispatch'],'#12b76a']];
+  const GROUPS=[['Order placed',['received'],'#98a2b3'],['With production',['sent','ack','proof','confirmed','revision'],'#8b8fe0'],['In production',['prod','tous','atus'],'#4b50c0'],['On its way',['dispatch'],'#12b76a']];   // customer words: never “supplier”
   function pipe(L){ const A=L.filter(active), n=GROUPS.map(g=>({g,c:ordersOf(A.filter(z=>g[1].includes(z.st))).length})), t=n.reduce((s,x)=>s+x.c,0);
     if(!t) return empty('No orders in progress.');
     return `<div class="hd-pipe">${n.filter(x=>x.c).map(x=>`<a href="${ORD}" style="flex:${x.c};background:${x.g[2]}" title="${x.c} ${esc(x.g[0])}" data-fx-x></a>`).join('')}</div>
@@ -162,13 +188,35 @@ window.MSCDASH=window.MSCDASH||(function(){
         <select data-cdperson aria-label="View a person’s dashboard"><option value="">View as a person…</option>${people().filter(u=>u.n!==V.me.n&&u.status!=='deactivated').map(u=>`<option value="${esc(u.n)}"${V.va&&V.va.person===u.n?' selected':''}>${esc(u.n)} · ${esc(rolesOf(u).join(' + '))}</option>`).join('')}</select></div>`:'';
     const banner=V.va?`<div class="dd-vb"><b>${V.vp?'Viewing as '+esc(V.vp.n)+' · '+esc(roleLbl):'Viewing the '+esc(roleLbl)+' dashboard'}</b><span>${V.vp?'What they see, with their own projects and orders. Read-only.':'This role’s layout with the whole organisation’s work. Read-only.'}</span><button type="button" data-cdback>Back to my dashboard</button></div>`:'';
     const actions=has('Finance')&&!canAp?[['h-up','Pay invoices',PAY,1],['h-grid','Invoices',FIN+'#tab=invoices']]:has('Admin')||has('Buyer')?[['h-plus','Create project',NEWP,1],['h-store','Browse store',STORE]]:[['h-grid','Projects',PROJS,1],['h-store','Browse store',STORE]];
-    return {role:V.roles[0],roleLbl,actions,today,kpis,top:bar+banner,body:`<div class="cd-grid"><div>${L1.join('')}</div><div>${R1.join('')}</div></div>`}; }
+    return {role:V.roles[0],roleLbl,actions,today,kpis,top:bar+banner+(has('Admin')&&!V.va?baPrompt(CU):''),body:`<div class="cd-grid"><div>${L1.join('')}</div><div>${R1.join('')}</div></div>`}; }
 
   function wire(root,rerender){ const s=root.querySelector('[data-cdrole]'), p=root.querySelector('[data-cdperson]'), b=root.querySelector('[data-cdback]');
     const set=va=>{ const o=db(); o.viewAs=va; P(KEY,o); rerender(); };
+    const bo=root.querySelector('[data-baok]'), bs=root.querySelector('[data-basnooze]'), baset=v=>{ const o=J('ms-ba-check',{}); o[CU]=Object.assign(o[CU]||{},v); P('ms-ba-check',o); const c=root.querySelector('.cd-ba'); if(c){ c.classList.add('out'); setTimeout(()=>rerender(),320); } else rerender(); };
+    if(bo) bo.onclick=()=>baset({ok:new Date().toISOString(),snooze:null}); if(bs) bs.onclick=()=>baset({snooze:new Date(Date.now()+7*DAY).toISOString()});
     if(s) s.onchange=()=>set(s.value?{role:s.value}:null); if(p) p.onchange=()=>set(p.value?{person:p.value}:null); if(b) b.onclick=()=>set(null); }
 
   const css=`
+  /* view-as bar and banner: these live in dist-dash.js too, but its styles only load with the distributor dashboard, so the customer view carries its own copy */
+  .cd-ba{margin:16px 0 0;padding:20px 22px;border:1.5px solid color-mix(in srgb,var(--periwinkle-deep,#5860A6) 22%,#fff);background:linear-gradient(135deg,color-mix(in srgb,var(--periwinkle-deep,#5860A6) 7%,#fff),#fff 60%);animation:cdBaIn .5s cubic-bezier(.22,.61,.36,1) both;transition:opacity .3s,transform .3s;}
+  .cd-ba.out{opacity:0;transform:translateY(-6px);} .cd-bah{display:flex;gap:16px;align-items:center;} .cd-bah h3{margin:0 0 4px;font-family:var(--serif);font-weight:500;font-size:24px;} .cd-bah p{margin:0;font-size:14px;color:var(--ink-2);line-height:1.5;max-width:720px;}
+  .cd-baring{position:relative;width:64px;height:64px;flex:0 0 64px;} .cd-bah>div:not(.cd-baring){flex:1 1 auto;min-width:0;text-align:left;} .cd-baring svg{width:64px;height:64px;transform:rotate(-90deg);} .cd-baring circle{fill:none;stroke:color-mix(in srgb,var(--periwinkle-deep,#5860A6) 14%,#fff);stroke-width:7;} .cd-baring circle.v{stroke:var(--periwinkle-deep,#5860A6);stroke-linecap:round;stroke-dashoffset:var(--cf);animation:cdBaRing 1s .2s cubic-bezier(.22,.61,.36,1) forwards;}
+  .cd-baring b{position:absolute;inset:0;display:grid;place-items:center;font-size:14px;font-weight:800;color:var(--ink);}
+  .cd-bal{list-style:none;margin:16px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;}
+  .cd-bal li{display:flex;align-items:flex-start;gap:10px;background:#fff;border:1px solid var(--line-soft);border-radius:12px;padding:10px 12px;animation:cdBaIn .4s cubic-bezier(.22,.61,.36,1) both;animation-delay:calc(var(--n)*60ms + .15s);}
+  .cd-bal i{width:22px;height:22px;border-radius:50%;flex:none;display:grid;place-items:center;box-shadow:inset 0 0 0 2px var(--line);margin-top:1px;} .cd-bal li.ok i{background:var(--green-deep,#1d7c4d);box-shadow:none;} .cd-bal i svg{width:13px;height:13px;fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;}
+  .cd-bal span{flex:1;min-width:0;} .cd-bal b{display:block;font-size:13.5px;} .cd-bal small{display:block;font-size:12px;color:var(--muted);line-height:1.4;margin-top:1px;} .cd-bal li:not(.ok){border-color:color-mix(in srgb,var(--flare,#FF6A4D) 35%,#fff);}
+  .cd-bal a{font-size:12.5px;font-weight:800;color:var(--periwinkle-deep);text-decoration:none;white-space:nowrap;} .cd-bal a:hover{text-decoration:underline;}
+  .cd-baf{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:14px;} .cd-lk{border:0;background:none;font:inherit;font-size:13px;font-weight:700;color:var(--ink-3);cursor:pointer;} .cd-lk:hover{color:var(--ink);}
+  @keyframes cdBaIn{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:none;}} @keyframes cdBaRing{to{stroke-dashoffset:var(--off);}}
+  @media(prefers-reduced-motion:reduce){ .cd-ba,.cd-bal li{animation:none;} .cd-baring circle.v{animation:none;stroke-dashoffset:var(--off);} }
+  .dd-va{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+  .dd-va>span{font-size:12.5px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin-right:4px;}
+  .dd-va select{font:inherit;font-size:13px;font-weight:700;border:1.5px solid var(--line-soft);border-radius:10px;padding:7px 10px;background:#fff;color:var(--ink);max-width:260px;}
+  .dd-vb{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:var(--ink,#23231f);color:#fff;border-radius:14px;padding:11px 15px;font-size:13px;}
+  .dd-vb b{font-size:14px;} .dd-vb span{opacity:.8;flex:1;min-width:200px;}
+  .dd-vb button{font:inherit;font-size:12.5px;font-weight:800;border:0;border-radius:9px;padding:7px 12px;background:#fff;color:var(--ink,#23231f);cursor:pointer;}
+
   .cd-va{margin:14px 0 0;} .cd-grid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:16px;align-items:start;margin-top:4px;}
   @media(max-width:1000px){.cd-grid{grid-template-columns:minmax(0,1fr);}}
   .cd-card{margin-bottom:16px;} .cd-hero{border-color:#f6d9a6;box-shadow:0 6px 20px rgba(245,176,65,.12);}

@@ -14,3 +14,131 @@
 - 30 Nov: two-supplier — DEF {overs:0,transit:1,blankLead:1}; editor has no decorator lead field; get() forces brandLead=decoLead(brand) (ms-sup-decor brandLead → MSDECOR leadDays → 5). Project (__leadParts / supLead), store bar and order lanes all consume MSTWO.get so they agree. Hard-coded 6/2/3 fallbacks updated. two-supplier.js, order-detail.js, dist-manual-product.js bumped in all pages.
 - 30 Nov: dist-prices — W.filled records [key,break,value] on fill; data-dpunfill clears those still equal to the filled value; button swaps back to Fill.
 - 30 Nov: .pp-warnwrap now moved into the Suppliers accordion body after .pp-twosup (16px gap).
+- 1 Dec: order-detail additional docs — c.type 'vat'|'proforma' (legacy = vat); docHead()/docType()/docAt(); isAdm() = MSPEOPLE.can('editOrg') or owner; numbering via x.aiSeq / x.cnSeq; Preview PDF pushes a draft (id 'draft') and calls doc(); docX() wraps doc() to add viewer actions (Change date / Delete) for Admin; printDoc now returns the viewer. Pro forma credit notes render via the simple layout (not MSPRO credit).
+- 1 Dec: ai:/cn: docs now render with MSPRO.render (old hd() layouts remain only as fallbacks when MSPRO is absent). proforma-doc.js: D.title override for credit notes.
+- 1 Dec: additional invoice modal defaults to type proforma; credit note modal stays vat.
+- 1 Dec: additional invoice / credit note Reason defaults to Other.
+- 1 Dec: invX gain c.pay ('account'|'card'|'bank'; legacy via payOfC). Credit check uses MSCUSTACCT.get/useCredit. Switch handler [data-aimeth] revises pro forma numbers (-Rn, c.supersedes, balance inv renamed). payments.js addl() adds kind 'ai' to outstanding; pay() marks c.status paid. Not built: distributor converting an invoice to/from On account after issue.
+- 1 Dec: invoiced tally excludes unpaid pro forma invX (aiPaid); ai card shows switch only; 'invoices to pay' box includes kind ai.
+- 1 Dec: main pro forma card = method in line + single switch (.od-swb with .od-swi icon). Paid additional pro forma → c.vatInv {no,at}; doc key aiv:<id> renders a paid VAT invoice via the ai branch (temp entry __vat).
+- 1 Dec: c.pay now 'now'|'account' (legacy card/bank → now). Removed [data-aimeth] handler and switch buttons; [data-pfmeth] handler left in place but nothing renders it. MSINT.cardOnInvoices(amt)/minCard() (ms-integrations stripe.links + stripe.minCard); MSPAY.cardOk; Pay.html hides card methods when not OK. proforma-doc: pro forma prints the payLink sentence too.
+- 1 Dec: checkout card methods gated by MSINT.cardOnInvoices(t.dTot) (finance-view.js CARDS).
+- 1 Dec: card limit is now a MAXIMUM (stripe.maxCard; cardOnInvoices(amt) true when amt<=max or max=0).
+- 1 Dec: Order Payment Panel Options.html — three mock-ups (A balance first, B statement, C tabs) for the order side panel; awaiting John's choice, nothing applied.
+- 1 Dec: panel mock-ups revised to A1/A2 (profit placement); awaiting choice.
+- 1 Dec: panel mock-ups — A3 added (itemised Sales & costs).
+- 1 Dec: A3 mock-up updated (status chips + Pay in Sales & costs, Documents list removed). Note: live Costs & margin 'Sell' excludes basket delivery (2,150 vs 2,190 net); A3 includes it.
+- 1 Dec: A3 live — distPanel (sc/pay HTML) in order-detail render; [data-recpay] Record a payment modal; customer panel still uses tallyHTML. Payment pill now derived from balance (fixes Paid shown on overdue MS-1042).
+- 1 Dec: .bk-layout.od-wide (dist) 660px side; Sales & costs columns Net/VAT/Inc VAT (row(lbl,doc,key,st,net,vat,pay,cls,who)); supplier PO VAT = cost×VR (no supplier VAT data yet).
+- 1 Dec: side panel feedback round — chips (.sc-chip; button with data-doc when it opens a doc, e.g. sinv:i), PO rows label-less, balance panel doc list (.pp-docs), VAT invoicing title.
+- 1 Dec: MSOSOC.teamHTML rendered in .od-hl after heroHTML as .od-hteam (dropdown .os-tbody absolute); removed from side panel.
+- 1 Dec: dist summary header removed (customer keeps it); .sc-t title; .pp-oa order actions.
+- 1 Dec: distPanel.ord rendered after docBlocks.
+- 1 Dec: [data-paid] (dist) → openRec(true) (shared with Record a payment).
+- 1 Dec: side panel 495px; .sc-r 4 columns, .sc-sub (chip + Pay) under .sc-n.
+- 1 Dec: Mark whole order as paid removed from distPanel.ord ([data-paid] handler left for other views).
+- 1 Dec: on-account Summary = per-item lines (vi:i or Not invoiced yet); DL adds Not invoiced yet (na chip).
+- 1 Dec: Summary audit fixes (niGross shared, cancelled lines on account, Credit due when overpaid, Order cancelled state). Open: MS-1041 £40 kept after cancellation has no invoice; cancelled lines' POs drop from costs; MS-1034 credit after payment has no refund record.
+- 1 Dec: cancellation charge invoices — L.cancelled.inv / x.cxOrder.inv (keptFor(i|'order'), askCharge, raiseCharge, doc vic:i|vic:order); payments.js orderMoney adds them (line -1 = order level), outstanding now includes cancelled orders' -C invoices. Cancelled PO supplier charge: L.cancelled.supCharge {net,ref}. Refunds: x.refunds [{amount,method,ref,held}] reduce Credit due; held credit → ms-cust-credit {cust:amount} (not yet applied to future invoices).
+- 1 Dec: .sc.m-net|m-vat|m-gross with [data-scm] toggle (ms-od-scmode); side 347px.
+- 1 Dec: row() stacked (title .sc-n / .sc-d doc + (date) / .sc-sub chips); DL entries carry at; .pp-pill right-aligned.
+- 1 Dec: .sc-r.st 2px rule; .sc-r.pr light green bg, no rule; .sc-d 11.5px.
+- 1 Dec: panel consistency CSS block ('panel consistency pass') in order-detail.js styles.
+- 1 Dec: PO rows date = po.sentAt || L.t.sent || 'not sent yet'.
+- 1 Dec: .od-csw clash fixed (swatch CSS → span.od-csw / span.od-csw>i); Check & send modal keeps .od-modal background.
+- 1 Dec: .sc-dt marks (dtag by number prefix PF-/INV-/PO-).
+- 1 Dec: .sc-dt now SVG icons (DTI pf/vat/po).
+- 1 Dec: .pp-tots running sum in Balance due; dist docBlocks filters financial docs.
+- 1 Dec: Summary groups .sc-grp with [data-scg] toggles (ms-od-scshut).
+- 1 Dec: row(...,date,ctx) bracket = ctx · date; Costs default collapsed.
+- 1 Dec: Order Payment Panel Options.html — A4 basket-matched panel added for review (not live).
+- 1 Dec: A4 removed from Order Payment Panel Options.html (not to be implemented).
+- 1 Dec: amendment balances payable — payments.js bals() kind 'bal' doc AMD-<n>-<k>; Take payment href passes all OUT docs (comma list); aBal only used without MSPAY.
+- 1 Dec: payUrl duplicates params in #hash; ms-pay-handoff {a,k,d,t} written on clicking any Pay link in order-detail; Pay.html PRE = query||hash||handoff.
+- 1 Dec: sales-row payA() now returns ''; payD() renders Pay in .pp-doc beside the chip (.pp-cp flex wrapper) for any non-ok/non-na doc.
+- 1 Dec: openRec adds per-row date input [data-rd] (.od-rdt, header .od-rech); paidAt/invPaidAt use that date (noon UTC).
+- 1 Dec: lineDocs row() rebuilt: parses doc no (PF|INV|PO|CN|SCN|AMD|OA|DN|SI) and £ amount out of the label; tm → chip (not sent/sent X/approved/ready to print) or date; icons map DI (prf, pf, inv, po, oa, cn, dn, prb, doc); CSS under .od-docs2.
+- 1 Dec: distributor Documents card group headings now 'Sent' / 'Received'.
+- 1 Dec: Docs cards: heading icons .od-dgi; row icon always (title/sub/d line); Upload invoice chip .sc-chip.up on po:/twpo: rows (4th row arg xc), stopPropagation; upload modal [data-ik] invoice|proforma → invoice.kind. finance-tables.js custRows adds Pro forma (cover:1, excluded via owe()), additional PF + vatInv, Cancellation invoice, Amendment balance, pfc credits; CST await; sup chips kpf/kcx.
+- 1 Dec: finance-tables table(): S.chip = first chip row (status); S.cx {rowLabel:id} for other rows, toggled; chipOK(r,skip) combines; old saved type chip migrated into S.cx.
+- 1 Dec: Docs cards grp() sub-groups by CATS/catOf(key): design · fin · order · deliv · issue (.od-dcat/.od-dcl). Footers only when there is an invoice.
+- 1 Dec: x.docs [{id,line,party:cust|sup|blank,sup,dir:sent|recv,type,ref,note,file,at,by}] via [data-adddoc]; DT/DTG type table; x.supPrb [{id,line,from,sup,po,type,qty,text,photos,at,by}] via [data-sprb]; derived keys dsp/pod/gin/rcpt/rmt/sprb/udoc with viewers in doc(); CATS adds comp.
+- 1 Dec: supPrb.contact {n,email,role} from supList()/poContact(); [data-spc]; problem text falls back to q.note.
+- 1 Dec: customer proof row = 'Proof' + proofDate only; PO/twpo/rmt labels carry ' · £value' (picked up as amount by row()).
+- 2 Dec: + Add modal excludes DTG 'fin' group.
+- 2 Dec: .od-isub project → a.od-iprj link (not for supplier role).
+- 2 Dec: cSent no proof row; sSent adds proof:/art:/vis: rows (status from po.sentAt), viewers for art:/vis:.
+- 2 Dec: orders-table.js @media(max-width:1499.98px) [data-oxroot] .ox-wrap{--ms-headh:0px} (wrapper is the scroll container there).
+- 2 Dec: orders-table.js horizontal scroll: .ox-wrap overflow-x:clip (root.ox-hx when CSS.supports), .ox-hs sticky bottom scrollbar drives .ox-tbl translateX (root.__hx kept across redraws), wheel/touch handlers on .ox-wrap; fallback keeps old scroll box with --ms-headh:0 <1500px.
+- 2 Dec: [data-oxroot] .ox-sub base = 4% brand tint, :hover = #fff (trial).
+- 2 Dec: orders-table av(): only use MSPEOPLE.avHTML when it returns an <img>; otherwise .ox-av.ini coloured initials.
+- 2 Dec: .ox-subh sticky only under .ox-tr.ox-pin; pin() keeps a row pinned only while subtr bottom > edge + subh height + 18.
+- 2 Dec: orders table thead th background = --periwinkle-ink (footer colour), white text.
+- 2 Dec: .ox-subtr>td padding 0; .ox-subs no border/radius; subh/last sub square.
+- 2 Dec: tr.ox-tr / tr.ox-subtr td border-bottom 2px --g300; ox-tr followed by ox-subtr keeps 1px.
+- 2 Dec: orders-table: no .ox-tr:hover; line date = L.dates.cus || spec.supply.cusDisplay || l.deliveryDate (SPECX cache); asap = any active line without a date; product rows also honour L.dates.cus.
+- 2 Dec: subCols product 380px, progress 310px, tools minmax(96px,1fr); .ox-steps repeat(8,32px); .ox-hs margin-top 6px.
+- 2 Dec: sub-row Status column removed; stDetail shown as small.ox-pnext in .ox-sprog.
+- 2 Dec: .ox-steps repeat(8,48px); progress column 440px.
+- 2 Dec: progress step tooltips removed (no .ox-steptip / data-oxtip; aria-label kept).
+- 2 Dec: reverted — progress step tooltips back.
+- 2 Dec: .ox-sub link title → aria-label (no native tooltip).
+- 2 Dec: order-row 'sups' column removed; product rows get .ox-ssup (dist) with supTile per product supplier.
+- 2 Dec: sub-row order Product, Progress, Sup date, Cus date, Price, Suppliers, tools.
+- 2 Dec: spec.supply gains supLead/custLead (product-modal snapshot from effLeads/supLead/custLeadDays). orders-table: .ox-lt sup/cus chips (snapshot or wd from placed), .ox-nf/.ox-xp chips, r.express + dcrit 'exp' filter.
+- 2 Dec: orders-table date variance: orig = spec.supply supISO/cusISO (order snapshot), cur = L.dates.sup/cus; .ox-lv g/a/r variance chips; .ox-buf buffer chip (cur sup → cur cus, working days).
+- 2 Dec: S.dexp toggle (Express) independent of S.dcrit (crit/std); in VKEYS/DEF/clear.
+- 2 Dec: Delivery filter row note removed.
+- 2 Dec: COLS0 order Placed then Team.
+- 2 Dec: COLS0 order Customer, Placed, Team, Order, Project.
+- 2 Dec: warn/actn chips use r.fl.level (MSOSOC.orderFlagState: own + product flags); os-chip title lists flagged products + notes.
+- 2 Dec: COLS0 drop team/items/profit columns (merged into placed/value cells); .ox-nx column layout + pill .ox-nxb; tr click handler removed, .ox-reflk on ref; product row <div class=ox-sub> with a.ox-th / a.ox-snl links.
+- 2 Dec: .ox-nx row layout again (pill right, col 300px); 'last' column removed → small.ox-lastu under social cell.
+- 2 Dec: .ox-sub hover rules removed.
+- 2 Dec: tr.ox-gap spacer rows around expanded orders; tr.ox-tr.ox-open tint; .ox-focus set in pin() (pinned or first open on screen); root .ox-dim (localStorage ms-ox-dim) + .ox-hasfoc fade others; wrapper border removed, rows carry side borders.
+- 2 Dec: reverted cards/gaps/tint/focus outline; kept .ox-focus tracking + ox-dim fade toggle.
+- 2 Dec: order divider 2px #98a2b3.
+- 2 Dec: fade opacity .3.
+- 2 Dec: lineDo(k) → a.ox-pact '#order=&item=&do=' on product row next-step line (dist).
+- 2 Dec: a.ox-pact order:2 in .ox-sprog flex column.
+- 2 Dec: subCols progress minmax(440px,1fr), tools 96px; steps repeat(8,minmax(48px,1fr)).
+- 2 Dec: th.ox-h-<key>; value col padding-right 24px; tr.ox-tr td vertical-align top.
+- 2 Dec: Balance due docList → .sc-r rows inside data-scg='due' group; scShut defaults {sales,costs,due:true}.
+- 2 Dec: + Add button removed from Documents cards (handler + x.docs display left in place).
+- 2 Dec: Receive payment (receive-payment.js, MSRECV) in Finance tabs (finance-invoices 'recv'). payments.js: settle() shared by card pay() and new receive() (manual / write-off payments in ms-payments, status paid, manual:true). Stores ms-pay-disc, ms-pay-unalloc, ms-writeoff-limit (Admin-only, default 0). finance-tables: 'paid' action → recv hash; r.disc chip + 'disc' filter; paid method from payment record. Pay.html renamed.
+- 2 Dec: sidebar.js v39 menus audited: dist Finance all 7 subs (on for all; Settings no longer claims sub=bank|plan); Calls history/integrations; Emails mailbox; Chats tabs via ms-do; customer Settings discounts/ai; customer Finance act 'Make a payment'.
+- 2 Dec: finance-integrations acct.bankOwner ('acct'|'ms'), acct.match, extra map keys (charges, cardFeeInc, prepay, wo*, vatRC, vatPurch); ms-int-issues (seeded is1/is2); pullPayments() records MSPAY.receive with source:'acct', extId. Receive payment banner .rp-int.
+- 2 Dec: Finance tab order dash, cust, recv, sup, plan, bank, int (also sidebar).
+- 2 Dec: Finance tab order dash, cust, recv, sup, bank, int, plan.
+- 2 Dec: bankOwner choice removed: connected accounting app ⇒ it records bank payments (Merchsmith option disabled); none ⇒ Merchsmith. receive-payment XP mode (card-only) when MSINT.provider().
+- 2 Dec (decisions): with an accounting app connected, short payments/write-offs are handled in that app (no Merchsmith approval; limit hidden; Needs attention kept for older items). Disconnecting keeps payments already brought back unchanged.
+- 2 Dec: Receive payment + Pay.html tables: Days over/under (daysOf), sortable headers (S.sort / SO); Pay.html STAFF forces card, hides bacs.
+- 2 Dec: Staff card page merged into Receive payment: METHODS adds 'Card' (CARD = XP || S.meth==='Card'); cardHTML()/doneHTML() in receive-payment.js (v5) call MSPAY.pay({items,method:'card',region,cust,by,email,takenBy}); Send pay link = MSPAY.payUrl(c,docs,true). Hash m=card (finance-invoices v11). Pay.html: STAFF ⇒ location.replace to recv&m=card. finance-tables v18 'card' action and order-detail v228 Take payment now link to recv&m=card.
+- 2 Dec: dashboards.js v15: Finance dashboard KPI tiles Invoiced / Cash received no longer draw sparklines. Note: publish paths are project/<file> (stray root copies removed).
+- 2 Dec: receive-payment v6: pay-link panel .rp-pl (data-rpmail / data-rpcopy); mailLink() calls MSEMAIL.compose({title,context,to:contactsOf(c),subject,html,link,onSent}) and loads emails.js?v=7 if missing. contactsOf reads ORG_DATA customer billingEmail/accountsEmail, else contactName/contactEmail.
+- 2 Dec: receive-payment v7: finder(inp,pick) combobox replaces select[data-rpc]; index of ORG_DATA customers + MSPAY.outstanding built on first focus per draw; recent ids in ms-recv-recent. For a real backend this becomes a server search endpoint.
+- 2 Dec: receive-payment v8: S.c may be '' (no auto-pick in mount); [data-rpclr] clears; .rp-noc empty state replaces docs/totals/card when no customer.
+- 2 Dec: receive-payment v9: .rp-stripe trust row (assets/pay-visa|mastercard|amex.png) under the region segment.
+- 2 Dec: receive-payment v10: .rp-cards img greyscale filter (mid grey).
+- 2 Dec: finance-tables v19: cust bulk bar filters out 'paid' when MSINT.provider().
+- 2 Dec: bulk-mail.js (MSBULK) = Orders-table composer + helpers (logOrder, postCmt, notify, custPerson, custUsers, amSug, supList, supTo, viaLog). orders-table v100 compose() delegates to it. finance-tables v20: withBulk() lazy-loads it; cust 'remind' and sup 'chase' use MSBULK.compose. Finance.html loads saved-replies.js + bulk-mail.js.
+- 2 Dec: finance-access.js v1 (MSFINACC): ms-fin-access {approvers,limit(1000),viewOnly}; rule(amount,differs) ok|admin|no; tab(el) = Finance › Access; applyRO adds html.fin-ro. finance-invoices v12 adds 'access' tab, view-only skips recv. finance-tables v21: sup status 'admin' (ms-fin-sup[po].pending {at,by,why,due}), approve flow split OK/E, canAp(), cfg.bulkOk, view-only guard on cfg.act. sidebar v42 Finance › Access link.
+- 2 Dec: finance-access v2: locked() = Owner (u.owner) else first Admin; default approvers [locked()]; fullApprover() = isApprover && isAdmin (any amount, confirms escalations). finance-tables v22 uses fullApprover for confirm/admin path.
+- 2 Dec: remittances: finance-tables v23 makeRemit/sendRemits/viewRemit/remOf/markSent (store ms-remits; ms-fin-sup[po].paid.rem); exported on MSFINT. bulk-mail v2: group.attach chips. finance-integrations v9: acct.remitBy 'ms'|'acct' (select under billPayments) + pullBills() marks oldest approved bill paid, makes remittance, auto-sends or marks sent by the app. order-detail v229 REM number in Sent docs + viewer.
+- 2 Dec: finance-tables v24: sup Invoice column number is a data-fxopen button.
+- 2 Dec: finance-tables v25: sup cmpWin(r,redraw) (.fx-cw, z 1700, below fx-scrim/composer) via [data-fxcmp] icon + [data-dcmp] drawer button, actions call cfg.act; cust rows carry dk (vi:/pfi/ai:/aiv:/cn:/fee:) and [data-fxdoc] opens Orders.html#order=..&dl=doc:<dk> in a new tab.
+- 2 Dec: finance-tables v26: openDoc(r) = .fx-docv viewer; hidden iframe Orders.html#order=id, waits for [data-doc=dk], sets its __docCapture to hand back HTML (needs same origin), shows in srcdoc iframe with Print.
+- 2 Dec: finance-tables v27: sup nvt()/nvtHTML/nvtSum (inv.amount and exp are ex VAT; sVR = o.vatRate||0.2); remittance items carry net/vat/amount(gross). Statements: ms-stmt store, owing(), soaDoc(cid), soaView(cid) (iframe preview ?embed=1), sendStatements(list), nextRun/runSchedule (called on cust mount; prototype stand-in for a server job), stmtPanel via cfg.tools/cfg.tool toolbar hook.
+- 2 Dec: finance-tables v28: nvt cells order Net, VAT, Total.
+- 2 Dec: bulk-mail v3: per-group ATT (pre-attached g.attach names/{name,file} + Attach file input [data-cfile]), returned on send as g.attach, added to viaLog; hidden in chat mode (ox-emo). finance-tables v29: sup chase 'diff' groups attach PO + supplier invoice.
+- 2 Dec: finance-tables v30: ms-stmt.per[cid] {mode:'custom'|'off',freq,day,wd,overdueOnly,since}, runs[cid]; stFor/stNext; skip[] migrated to per off.
+- 2 Dec: finance-tables v31: ms-stmt.rcpt[cid]=[{n,email}], orgUsers(cid) from ORG_DATA customer teams, stRcpt default finance/accounts users else main contact; Send to column + rcRow editor; own-setting list has type-ahead finder (data-stfq), filter (data-stpq) and paging (pshow 25).
+- 2 Dec: ui-polish.css v51 (theme.js loads it; theme.js ?v bumped on every page): global input rule now excludes wrappers .fx-search,.ox-search,.findq,.hsearch,.em-chips,.dcm-in,.disc-in,.in-money,.mp-in,.pt-inw,.unitwrap,.cr-sw,.hm-newsform,.ui-bare; their inputs forced borderless; search wrappers get the focus ring.
+- 2 Dec: Customer Onboarding: page now loads theme.js, identity (forced #as=customer), sidebar.js, chrome.js; onboarding.js v9 adds stepper(), dir-aware card animation, confetti(), lockChrome() (html.ob-lock + inert on .header/.ms-side + .ob-lockcap), finish tour CTA (sets ms-tour-pending, MSID.set('customer'), goes to Home#tour=1); 'tour' step removed. New platform-tour.js (MSTOUR.start) loaded on Home.html.
+- 2 Dec: platform-tour.js v2: Brand Assets step (rail 'ba').
+- 2 Dec: platform-tour.js v3: Sustainability step (rail 'sus', only when shown).
+- 2 Dec: platform-tour.js v4: order dash, store, ba, proj, ord, sus, chat, fin, set, header.
+- 2 Dec: chrome.js v8: customer account menu item [data-mstour] lazy-loads platform-tour.js and calls MSTOUR.start(). platform-tour.js v5: nudge() banner on Home for customers within 28 days of ms-onboard-v2 finished; hidden by ms-tour-done / ms-tour-nudge-off.
+- 2 Dec: cust-dash.js v3: baLib/baCheck/baPrompt (reads ms-brand-assets or ms-brand-assets::<id>, Citrix falls back to BA_DEMO mirror of brand-assets.js seed; ms-ba-check {id:{ok,snooze}}), rendered in top for Admins; .dd-va/.dd-vb styles copied from dist-dash.js.
+- 2 Dec: orders-table v101: customer CFL/CSTEP/CSTL + custProg() replaces the 8-step bar for customers (dist bar rendered hidden); 'cact' column (Your action) for customers; needs includes Payment due for customers. cust-dash v4 GROUPS renamed (no 'supplier').
+- 2 Dec: org-page.js v68: hash ms-do=Invite supplier opens openConnect() (left-menu Add supplier).
