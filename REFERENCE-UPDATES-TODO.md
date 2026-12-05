@@ -17,58 +17,8 @@
 ## Tareas abiertas
 
 ### Proyectos — modal de producto
-- [ ] T-4 · Colores de fondo de visuales y de imágenes de tabla · Prioridad P2 · Tamaño M
-  - Origen: 2026-12-04 · Distributor Settings (Branding › Visual background colour, `ms-visual-bg`; "Project table images", `ms-table-img-bg`) · Project - Autumn Giveaways (chip "Background colour", brief con baldosa "Visual background" Studio default / This project) · Quote.dc (fondo detrás de visuales)
-  - Estado en el sistema real: **no existe**.
-  - Trabajo a hacer: dos colores en el JSON de branding del distribuidor (`distributor_environments.branding_config`, sin migración) y un override por proyecto en `project_briefs.defaults`. Aplicarlos en el visual, las miniaturas, la galería y el quote (las fotos de stock mantienen el gris con multiply). Panel "Distributor only" en View brief (oculto al cliente).
-  - Criterio de hecho: cambiar el color en Settings cambia el fondo del visual; el override del brief gana en ese proyecto; el cliente no ve la baldosa.
-- [ ] T-9 · Cliente: cargos adicionales dentro del Quote · Prioridad P2 · Tamaño S
-  - Origen: 2026-12-04 · Project - Autumn Giveaways ("Customer Price: additional costs… show on the Quote panel")
-  - Estado en el sistema real: **contradice**: pestaña "Additional costs" del cliente en `PJ/components/PriceBuilder.tsx:2739`.
-  - Trabajo a hacer: sección "5 · Additional costs" con total en el Quote del cliente y quitar su pestaña (el distribuidor la mantiene).
-- [ ] T-10 · Pestaña Discounts en una sola tabla · Prioridad P2 · Tamaño S
-  - Origen: 2026-12-04 · Project - Autumn Giveaways (js v208–v209)
-  - Cambio en la referencia: todos los niveles en una tabla con columna Change. El descuento de proyecto se fija aquí (para todos los productos). Los descuentos de cliente enlazan a Customer settings y los de categoría y sitio a Distributor settings › Discounts. Una nota explica cuándo el descuento del producto oculta el del proyecto.
-  - Estado en el sistema real: **casi hecho**. `discount_rules` con scope `project` y `DistributorDiscountsSection` en `PriceBuilder.tsx` (~1935). Falta la tabla unificada, los enlaces y la nota.
-- [ ] T-14 · Estados y chips unificados · Prioridad P2 · Tamaño M
-  - Origen: 2026-12-03/04 · Project - Autumn Giveaways ("One status look…", chips en Price / Sample / Stock, sentence case, chips de espera blancos) · Home ("Reply to studio")
-  - Trabajo a hacer: un solo componente de chip (verde ✓ / rosa acción / gris reloj / rojo ✗) en la fila, la cabecera de sección y las pestañas; textos Info needed / Not approved / Awaiting approval / Being checked; quitar los bloques grandes de In stock; botones de la barra del mismo tamaño; el clic en el chip abre la pestaña; tarea de Home "Reply to studio" (hoy `CustomerHome.tsx` solo lista aprobaciones de prueba y precio: añadir la de Info needed).
-  - Dependencias: T-1.
-- [ ] T-15 · Rediseño visual del modal de producto · Prioridad P2 · Tamaño L
-  - Origen: 2026-12-04 · Project - Autumn Giveaways (≈30 entradas: barra de título plegada con selector Design · Price · Sample · Stock y punto de estado, scroll sin saltos, cabecera y pestañas fijas, pestañas A+C, tarjetas sobre fondo gris con cabecera, separación de 30px, chips de plazos en la barra plegada, tabla más estrecha) · Tab Header Options (decidida A+C) · Product Modal Consistency (aprobada)
-  - Estado en el sistema real: el modal está en `PJ/components/ProductModal.tsx` (sticky en la línea 580), `PanelTabs.tsx` y `SectionTitleBand.tsx`; no tiene barra plegada ni el estilo A+C.
-  - Trabajo a hacer: aplicarlo según HANDOVER 4 Dec (`.pm-mini`, `.pmm-seg`) y las capturas de `assets/modal-review/`, sin JS de snap. Verificar como distribuidor y cliente en las 4 áreas.
-  - Dependencias: T-14.
-- [ ] T-18 · Nombres de archivo de los PDF · Prioridad P2 · Tamaño M
-  - Origen: 2026-12-03 · PDF Documents (`doc-name.js`, MSDOCNAME)
-  - Cambio en la referencia: `<Company> <Type of document> <Reference> <Version>` (p. ej. "Citrix VAT Invoice Inv 1033-01"). La compañía es el cliente, el proveedor o el distribuidor según el documento. Primer guion de la referencia como espacio (INV → Inv). Versión solo cuando se reemite (ddmmyy, rango de fechas, v1/v2).
-  - Estado en el sistema real: **no existe**.
-  - Trabajo a hacer: helper compartido (frontend `document.title` en las hojas `ProjectQuoteSheet`, `ProofSheet`, `ProjectPrintSheet`; backend `Content-Disposition` en `documents/` y en los PDF de facturas, POs, remesas y estados de cuenta) con tests de la tabla de ejemplos.
-
 ### Onboarding y acceso
-- [ ] T-24 · Onboarding del proveedor: feed "Set up later", logo y términos · Prioridad P2 · Tamaño M
-  - Origen: 2026-12-03 · Supplier Onboarding (sup-onboarding v5–v8)
-  - Estado en el sistema real: **parcial**. La cabecera "Merchsmith × supplier" ya existe (`components/layout/Header.tsx:421-430`) y la marca es solo logo. Faltan la opción de feed "Set up later" (productos invisibles para distribuidores hasta configurarlo), Crop / Tone / fondo blanco en los dos logos, quitar de los términos la línea de las placement fees, y el tema de notificación "Product approvals and feed".
-  - Dependencias: T-25.
-- [ ] T-27 · Tour para distribuidores y proveedores · Prioridad P2 · Tamaño M
-  - Origen: 2026-12-03 · Home (platform-tour v6)
-  - Estado en el sistema real: **no existe**. `PlatformTour.tsx` solo tiene `customerSteps()` y el nudge solo sale a clientes.
-  - Trabajo a hacer: pasos de distribuidor (leads, clientes y proveedores, finanzas, ajustes) y de proveedor (productos, pedidos de distribuidores, facturación), y nudge para los tres.
-- [ ] T-28 · Admin: asistentes de invitación de distribuidor y proveedor · Prioridad P2 · Tamaño S
-  - Origen: 2026-12-03 · Admin
-  - Estado en el sistema real: **parcial**. `InviteDistributorWizard.tsx` no explica los pasos ni avisa sin logo. `InviteSupplierWizard.tsx` aún tiene paso "Brand" con colores.
-  - Trabajo a hacer: textos de revisión, estado "waiting" para las personas hasta live (con T-23), aviso sin logo, y en el proveedor un paso "Logo" sin colores.
-
 ### Finance y comentarios
-- [ ] T-30 · Fila de factura de cliente sin botón de tarjeta · Prioridad P2 · Tamaño S
-  - Origen: 2026-12-03 · Finance (finance-tables v36)
-  - Estado en el sistema real: **contradice**. `CustomerInvoicesTab.tsx:370-372` aún tiene el enlace £ y `PayByCardButton`, la barra masiva tiene "Take card payment" (`:277-284`), y Record payment usa "✓" (`:366`) y texto solo en `CustomerInvoicePanel.tsx:114`.
-  - Trabajo a hacer: quitar el botón de tarjeta de la fila y de la barra; icono de receive payment en la fila, el panel y la barra (Receive payment ya permite pasar a tarjeta).
-- [ ] T-31 · @menciones en comentarios de pedidos · Prioridad P2 · Tamaño S
-  - Origen: 2026-12-03 · Orders (order-social v23)
-  - Estado en el sistema real: **parcial**. Menciones y notificación en `order-social.service.ts:82-121` / `OrderSocial.tsx`, pero la lista sigue la audiencia del hilo (contradice "solo tu equipo", ver D-2). Sin navegación con flechas (Enter publica) ni resaltado en el comentario.
-  - Decisión tomada 2026-12-04 (D-2): la lista de menciones es solo del equipo de quien escribe (el cliente, sus compañeros), en el frontend y en la validación del backend.
-
 ### Heredadas
 - [ ] T-33 · Llamadas con Aircall: activar el número y probar llamadas reales (antes T-29) · Prioridad P1 · Tamaño M
   - Estado: código completo (`src/phone/`, `features/calls`). Queda trabajo externo: registro RIS del número, webhook en el entorno desplegado, OAuth cuando Aircall apruebe la app, y una llamada real.
@@ -97,6 +47,72 @@
 - `_runtime/files/*.js`, `?v=` y `assets/modal-review/` (capturas de auditoría, útiles como referencia de T-15).
 
 ## Completadas
+- [x] T-15 · Rediseño visual del modal de producto · Prioridad P2 · Tamaño L
+  Scroll rebuilt to the handover's final state, with no snapping: the product row scrolls with the work; an IntersectionObserver folds it once it is out of view (nothing changes height, so no jumps or flicker). The old freeze/slim logic and the shrinking title are gone
+  Folded title bar (.pm-mini, new ProductMiniBar): 56px thumbnail (visual on its background colour, else the product image), name, supplier (distributor only), and .pmm-seg: Design · Price · Sample · Stock in equal 96px columns, a status dot each, a sliding pill, and the status words in the tooltip. Picking an area opens it and lands its first card under the pinned title + tabs (the bar stays folded); clicking the product goes back to the top. Tabs stay pinned under the bar
+  Tabs A+C (PanelTabs): tinted open tab with an underline in the accent; faint tint on the others that deepens on hover; reduced motion respected
+  Carried over from T-14: the section header (read-only), the Sample/Stock/Price pills and the tabs use StatusChip (Branding 'N to add' / Complete; Visual and Proof: Approve / Reply to studio / Submit / Revise or the status); the big 'Visual approved' and 'In stock' blocks are gone (a quiet 'Reserved' / 'From the live feed' note stays); Stock bar buttons are 34px
+  Verified in browser as Test Distributor (qa-combined-checkout): fold on scroll, the bar's area switch (Price → Design, landing under the tabs), Design tab chips. Customer view covered by tests only (the bar has no supplier for a customer)
+  Not done: grey card background with headers / 30px spacing and the narrower table; the section header is not sticky (only the tabs)
+  Tests: full frontend suite 1249/1249 (ProductModal and StockBuilder expectations updated); tsc and eslint clean on the changed files
+- [x] T-14 · Estados y chips unificados · Prioridad P2 · Tamaño M
+  One chip component (StatusChip: green ✓ done, pink your move, white/grey ◷ waiting, red ✕ Not approved / Not in stock) used by the row's Design chips and now Price, Sample and Stock (stageChip in product-status.ts, built from the existing whose-move table). The whole stage row is the button, so clicking the chip opens that tab
+  Wording in sentence case: Info needed, Not approved, Awaiting approval, Being checked (STAGE_STATE_META, Visual/Proof tabs, the decline note, the Price pill, the proof sheet)
+  Home: a visual or proof with Info needed is listed as a Design task with 'Reply to studio ›' (CustomerHome + test)
+  Verified in browser as Test Distributor (qa-combined-checkout): Visual ◷ Info needed, Proof Submit, Price ◷ Awaiting approval, Sample Confirm price, Stock Check stock
+  Moved to T-15 (the modal redesign): the chip in the modal's section header and tabs, removing the big In stock / done blocks, and same-size bar buttons
+  Tests: full frontend suite 1249/1249 (updated wording in ProductModal, PriceBuilder, VisualProofSection; new stageChip and Home tests); tsc and eslint clean
+- [x] T-24 · Onboarding del proveedor: feed "Set up later", logo y términos · Prioridad P2 · Tamaño M
+  Product feed step: 4th option 'Set up later' with the reference text; backend DTO accepts feed_mode 'later' (no CHECK on the column, checked in DB) and the feed step completes with it (onboarding spec 50/50). Distributors can't see the products: new products are draft and need Merchsmith approval, so nothing shows until they are set up and approved
+  Company step (supplier): new 'Your logo' block under the company details (the supplier steps had no logo upload) with Crop to the logo and Remove white background, applied by editLogo before upload
+  Notifications step: supplier-only group 'Product approvals and feed' (feed_error, sus_review); notifyGroupsFor(kind) + test
+  Terms: the supplier terms step had no placement-fees line — nothing to remove
+  Not done: Tone for the supplier logo (suppliers keep one square logo and there is nowhere to store a tone)
+  Verified in browser as Supplier Admin (Test) at /onboarding: Set up later shows the text (not saved); Your logo block with both options. tsc clean; the remaining eslint error in OnboardingFlow (react-hooks/refs, StoreAddress) was already there
+- [x] T-4 · Colores de fondo de visuales y de imágenes de tabla · Prioridad P2 · Tamaño M
+  Settings › Branding: new 'Visual background colour' card with 'Visual background' and 'Project table images' pickers (white default), saved as branding.visualBg / tableImgBg in environment settings (no migration). Verified in browser as Test Distributor: PATCH 200, value kept after reload, then reset
+  View brief: 'Distributor only · Not shown to the customer' panel with the Visual background tile (Studio default / This project + colour); stored in project_briefs.defaults.visualBg. Verified in browser and DB (#eef1e6), then returned to Studio default. Hidden for customers; the backend keeps the stored value on a customer save and drops malformed colours (projects.service guardVisualBg + spec)
+  Applied via useVisualBackgrounds(projectId): Visual tab viewer, project table thumbnail (visual → visual bg, product image → table bg), gallery card, quote cover thumbnails and product pages (stock photos keep grey + multiply)
+  Fixed in passing: the workspace tab title showed the print sheet's file name (T-18); it now changes only while printing
+  Not moved into the panel: Sample and Sustainability minimum (they stay in Project defaults)
+  Tests: backend projects.service 39/39; frontend VisualBgPanel test + projects/settings suites 308/308; tsc and eslint clean
+- [x] T-28 · Admin: asistentes de invitación de distribuidor y proveedor · Prioridad P2 · Tamaño S
+  Supplier wizard steps now Organisation / Type / Contacts / Logo / Review (colours removed; brand_colours no longer sent) — verified in browser at /admin/suppliers?add=1
+  Review steps of both wizards use the reference texts (owner email, others invited when live); distributor wizard adds a no-logo note
+  Distributor drawer lists waiting additional users badged 'Waiting · invited when live'
+  tsc + eslint clean
+- [x] T-27 · Tour para distribuidores y proveedores · Prioridad P2 · Tamaño M
+  - Hecho 2026-12-05.
+  - Backend: paso personal opcional `tour` ("Platform tour") también para distribuidores y proveedores (`onboarding-steps.ts`; sin migración, sin CHECK).
+  - Frontend `PlatformTour`: `tourSteps(kind)` con los pasos de la referencia v6:
+    - distribuidor: Leads, Store, Projects, Orders, Customers and suppliers, Chat, Finance, Sustainability, Settings;
+    - proveedor: Products, Orders, Chat, Calendar, Finance, Sustainability, Settings.
+  - El nudge "New here? Take a 1-minute tour" sale en las portadas de cliente, distribuidor y proveedor; "Take the tour" en el menú de perfil para los tres; el final del onboarding ofrece "Show me around" también a distribuidor y proveedor.
+  - Evidencia: onboarding backend 50 ✓; frontend onboarding / dashboard 57 ✓ + test de `tourSteps`. Sin verificar en el navegador: la sesión es de admin de plataforma (layout de operador, sin tour).
+- [x] T-18 · Nombres de archivo de los PDF · Prioridad P2 · Tamaño M
+  - Hecho 2026-12-05. Helper `docName` / `docFileName` / `docRef` / `docDay`, igual en backend (`src/common/doc-name.ts`) y frontend (`src/lib/doc-name.ts`), con la tabla de ejemplos de `doc-name.js` en tests.
+  - Backend `filename` de los PDF con `<Company> <Type> <Reference> <Version>`: VAT Invoice (también el adjunto del email), Credit Note, Order Confirmation / Pro Forma, Purchase Order / PO Cancellation / borrador, Delivery Note, Statement (ddmmyy), Remittance Advice, Merchsmith Invoice / Next Payment.
+  - Frontend: hook `useDocTitle` (con una excepción en `DocumentTitle` para que el layout no lo reescriba como "<Org> | <Page>") pone el `document.title` (lo que usa "Guardar como PDF") en factura, abono, documentos de pedido, PO, albarán, proof A3 (v2), Quote y Project Sheet; los botones Download PDF, Send quote y Statement usan el mismo nombre.
+  - Evidencia: backend finance / orders / me / basket / common 583 ✓ (tests de nombres actualizados); frontend completo 1239 ✓. Sin verificar en el navegador: las páginas de impresión abren el diálogo de imprimir solas.
+- [x] T-31 · @menciones en comentarios de pedidos · Prioridad P2 · Tamaño S
+  - Hecho 2026-12-05 (D-2: solo tu propio equipo).
+  - Backend `order-social.service.ts`: las menciones se validan contra el equipo de quien escribe (distribuidor → su organización; cliente / proveedor → la suya), sea cual sea el hilo. Mensaje "You can only mention people in your own team".
+  - Frontend `OrderSocial`: la lista ofrece solo tu equipo (sin ti); flechas ↑/↓ para moverse, Enter / Tab para elegir, Esc para cerrar; Enter solo publica con la lista cerrada; las @menciones se resaltan en el comentario.
+  - Evidencia: order-social 10 ✓ (test nuevo en el hilo de cliente); frontend completo 1157 ✓ (también se corrigió el test obsoleto de CustomerHome "With production").
+- [x] T-10 · Pestaña Discounts en una sola tabla · Prioridad P2 · Tamaño S
+  - Hecho 2026-12-05. `DistributorDiscountsSection`: una sola tabla Level / Discount / Applied / Change.
+    - Producto y proyecto se editan en la propia tabla; el descuento de proyecto crea la regla `scope: project` para todos los productos.
+    - Cliente enlaza a la ficha de la organización; categoría y sitio a `/store/settings?tab=discounts`.
+    - Nota cuando el descuento del producto oculta el del proyecto, y pie con el orden de prioridad.
+  - Evidencia: test nuevo de T-10 (POST `scope: project`, enlaces); PriceBuilder 63 ✓.
+- [x] T-9 · Cliente: cargos adicionales dentro del Quote · Prioridad P2 · Tamaño S
+  - Hecho 2026-12-05. `PriceBuilder`: el cliente ya no tiene pestaña Additional costs; dentro del Quote aparece el paso numerado "Additional costs" con cada cargo y "Additional costs total" (o "No additional costs on this line."). El distribuidor no cambia.
+  - Evidencia: PriceBuilder 63 ✓ y ProductModal 20 ✓ (tests actualizados).
+- [x] T-30 · Fila de factura de cliente sin botón de tarjeta · Prioridad P2 · Tamaño S
+  - Hecho 2026-12-05. Solo frontend.
+  - `CustomerInvoicesTab`: sin el enlace £ ni `PayByCardButton` en la fila, y sin "Take card payment" en la barra masiva.
+  - Icono `ReceivePaymentIcon` (el `recv` de la referencia) en la fila, la barra y el botón del panel. Con Xero / QuickBooks conectado, el icono abre Receive payment en modo Card.
+  - Evidencia: finance 46 ✓; en el navegador (Finance › Customer invoices) las filas sin pagar muestran recv ✉ ↗ ⎙, sin botón de tarjeta.
 - [x] T-5 · Posición de marcaje personalizada con su tabla de precios · Prioridad P1 · Tamaño L
   - Hecho 2026-12-05.
   - Backend:
