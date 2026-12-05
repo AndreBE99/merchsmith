@@ -452,6 +452,8 @@
     header.after(layout);
   }
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',build); else build();
+  // customers whose organisation isn't set up yet: only their project, details, profile, chat and the store stay open (cust-gate.js, Dec 2026)
+  if(ROLE==='customer'&&!window.MSGATE&&!document.querySelector('script[src*="cust-gate.js"]')){ const gs=document.createElement('script'); gs.src='cust-gate.js?v=2'; (document.head||document.documentElement).appendChild(gs); }
 
   // Platform Admin pages outside Admin.html (Calendar, Calls, Chats): wear the admin console's
   // header (Merchsmith wordmark on periwinkle) and slim footer bar, not the store chrome

@@ -185,6 +185,13 @@ window.MSLEAD=window.MSLEAD||(function(){
   .ld-g2{display:grid;grid-template-columns:1fr 1fr;gap:12px;} @media(max-width:560px){.ld-g2{grid-template-columns:1fr;}}
   .ld-mf{display:flex;gap:10px;justify-content:flex-end;align-items:center;padding:14px 22px;border-top:1px solid var(--line-soft);background:#fff;flex-wrap:wrap;}
   .ld-mf .ld-sp{flex:1;font-size:12px;color:var(--muted);}
+  .ld-jt{display:flex;flex-direction:column;gap:3px;background:var(--tint-peri,#eef0fa);border-radius:12px;padding:11px 13px;font-size:13px;line-height:1.5;color:var(--ink-2);} .ld-jt b{color:var(--periwinkle-deep);font-size:13.5px;} .ld-jt a{color:var(--periwinkle-deep);font-weight:800;}
+  .ld-dup{display:flex;flex-direction:column;gap:5px;border-radius:12px;padding:10px 13px;background:#fbeccd;font-size:13px;color:#6f4a10;} .ld-dup.s{background:#fdecec;color:#8c1d14;} .ld-dup b{font-size:13px;} .ld-dup label{display:flex;gap:8px;align-items:center;font-weight:700;cursor:pointer;}
+  .cd-fin{display:flex;gap:16px;align-items:center;background:var(--tint-green,#e3f4ec);border-radius:16px;padding:14px 18px;margin-bottom:12px;} .cd-fin .ob-done-ic{width:56px;height:56px;margin:0;flex:none;} .cd-fin b{display:block;font-family:var(--serif);font-weight:500;font-size:22px;color:var(--ink);} .cd-fin span{font-size:14px;color:var(--ink-2);}
+  .cd-back{margin:10px 0 16px;font-size:13.5px;} .cd-back a{color:var(--periwinkle-deep);font-weight:800;} #cdRoot .ob-tourcta{margin-bottom:4px;}
+  .ld-chips{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 2px;} .ld-chip{font-size:12.5px;font-weight:800;color:var(--periwinkle-deep);background:var(--tint-peri,#eef0fa);border:1px solid color-mix(in srgb,var(--periwinkle-deep) 20%,transparent);border-radius:999px;padding:4px 11px;text-decoration:none;} .ld-chip:hover{background:#fff;border-color:var(--periwinkle-deep);}
+  .ld-chip.me{background:#fff;color:var(--ink-2);border-style:dashed;}
+  .ld-jtag{font-size:11px;font-weight:800;color:var(--periwinkle-deep);letter-spacing:.02em;}
   .ld-warn{background:#fdecec;color:#8c1d14;border-radius:12px;padding:11px 13px;font-size:13px;line-height:1.5;} .ld-warn a{color:#8c1d14;font-weight:800;}
   .ld-note{background:var(--tint-peri);border-radius:12px;padding:11px 13px;font-size:13px;line-height:1.5;color:var(--ink-2);}
   .ld-mail{background:#fff;border:1px solid var(--line-soft);border-radius:12px;padding:12px 14px;font-size:13px;line-height:1.55;color:var(--ink-2);white-space:pre-wrap;}
@@ -215,11 +222,11 @@ window.MSLEAD=window.MSLEAD||(function(){
 
   /* ---------- distributor: Organisations ---------- */
   function cellHTML(id){ const s=stage(id); if(!s) return ''; const n=checksDone(id);
-    return `<span class="ld-cell"><span class="ld-pill s-${s}">${esc(stageLabel(id))}</span>${s==='signed'?`<small>${n} of ${CHECKS.length} details checked</small>`:''}</span>`; }
+    return `<span class="ld-cell"><span class="ld-pill s-${s}">${esc(stageLabel(id))}</span><small class="ld-jtag">Quick sign-up</small>${s==='signed'?`<small>${n} of ${CHECKS.length} details checked</small>`:''}</span>`; }
   function drawerHTML(c){ if(!c) return ''; const r=get(c.id); if(!r&&c.status!=='lead') return ''; if(!r) create(c.id); style();
     const R=get(c.id), s=stage(c.id), si=STAGES.findIndex(x=>x[0]===s), adm=R.admin||{}, su=R.signup, T=R.terms, ck=checks(c.id);
     const row=(ok,title,sub)=>`<div class="ld-r${ok?' ok':''}"><i>${ok?'✓':''}</i><div><b>${title}</b>${sub?`<small>${sub}</small>`:''}</div></div>`;
-    return `<div class="dwr-sec" data-ldsec="${esc(c.id)}"><div class="sec-hd"><h4>New customer · ${esc(stageLabel(c.id))}</h4></div>
+    return `<div class="dwr-sec" data-ldsec="${esc(c.id)}"><div class="sec-hd"><h4>Quick sign-up · ${esc(stageLabel(c.id))}</h4></div>
       <div class="ld-track">${STAGES.map((x,i)=>`<span class="${i<si||s==='active'?'done':i===si?'now':''}">${esc(x[1])}</span>`).join('')}</div>
       ${R.enquiry?`<div class="ld-enq"><b>${esc(R.source||'Enquiry')}:</b> ${esc(R.enquiry)}</div>`:''}
       <div class="ld-rows">
@@ -232,7 +239,7 @@ window.MSLEAD=window.MSLEAD||(function(){
       <p style="font-size:12px;color:var(--muted);margin:8px 0 0">They can browse and comment straight away. Ordering opens once their details are checked.</p>
       <div class="ld-acts">${!R.invitedAt?`<button class="ld-btn" data-ldinvite="${esc(c.id)}">Share project &amp; invite</button>`:!su?`<button class="ld-btn ghost" data-ldremind="${esc(c.id)}">Send a reminder</button><button class="ld-btn ghost" data-ldinvite="${esc(c.id)}">Change invite</button>`:''}
         ${R.invitedAt?`<a class="ld-btn ghost" href="Merchsmith Customer Sign Up.html#org=${encodeURIComponent(c.id)}" title="Prototype: see what the customer sees">${su?'Customer view':'Open their invitation'}</a>`:''}
-        ${su?`<a class="ld-btn ghost" href="Merchsmith Check Details.html#org=${encodeURIComponent(c.id)}" data-ldascust="${esc(c.id)}">Their details page</a>`:''}</div>
+        ${su?`<a class="ld-btn ghost" href="Merchsmith Customer Onboarding.html?org=${encodeURIComponent(c.id)}${R.signup&&R.signup.email?'&u='+encodeURIComponent(R.signup.email):''}" data-ldascust="${esc(c.id)}" title="Prototype: see their setup steps">Their setup steps</a>`:''}</div>
     </div>`; }
   function refresh(root,id){ const el=root.querySelector(`[data-ldsec="${CSS.escape(id)}"]`); if(el){ const t=document.createElement('div'); t.innerHTML=drawerHTML(cust(id)); el.replaceWith(t.firstElementChild); wire(root); } if(window.MSORGTABLE&&MSORGTABLE.redraw) MSORGTABLE.redraw(); }
   function wire(root){ if(!root) return;
@@ -254,7 +261,9 @@ window.MSLEAD=window.MSLEAD||(function(){
     const why=u=>[u.n===opts.from?'owns this lead':'',u.n===am.n?'account manager':'',u.n===me()?'you':''].filter(Boolean).join(', ');
     let from=FROM[0]||am, custom=!!r.msg;
     const msgDef=(u,p)=>`Hi ${first(u.n)||'there'},\n\nThanks for getting in touch. I’ve put together some ideas for ${p} so you can see what we’d suggest. Have a look, leave comments on anything you like, and we can take it from there.\n\n${first(from.n)}`;
-    const M=modal('Share project & invite','They sign up, agree your terms and go straight to the project.',`
+    const M=modal('Share project & invite · Quick sign-up','They create a login, agree your terms and go straight to the project.',`
+      <div class="ld-jt"><b>Quick sign-up invitation</b><span>${esc(c.name)} confirms its company details, brand, delivery and invoices later, before its first order. Want them to set everything up first? <a href="#" data-ldfull>Send a full onboarding invitation instead</a></span></div>
+      <div data-ldchk></div>
       ${ready?'':(()=>{ const iss=termsIssues(), cur=window.MSSITE&&MSSITE.page('terms'), unsaved=!terms().text.trim(),
           reqIn=cur&&cur.clauses?REQ.every(([k])=>reqPresent(cur.clauses,k)):true,   // the shipped wording already covers them
           conf=iss.every(x=>x==='confirm them'||x==='add your wording'||(x==='cover Merchsmith’s required points'&&unsaved&&reqIn));
@@ -278,9 +287,17 @@ window.MSLEAD=window.MSLEAD||(function(){
     // the message follows the person, project and sender until you edit it yourself
     const re=()=>{ if(custom) return; const u=L.find(x=>x.email===M.q('[data-ldwho]').value)||{}; M.q('[data-ldmsg]').value=msgDef(u,projVal()); };
     M.q('[data-ldmsg]').oninput=()=>{ custom=true; };
-    M.q('[data-ldwho]').onchange=re; pdraw();
+    // safety checks: is this company already one of yours, and is this person already one of your customers' users? (only this distributor's environment: the same email can have a separate login at another distributor)
+    let dupOk=false; const chk=()=>{ const box=M.q('[data-ldchk]'); if(!box||!window.MSCUSTADD||!MSCUSTADD.check) return true; const u=L.find(x=>x.email===M.q('[data-ldwho]').value)||{};
+      const R0=MSCUSTADD.check({name:c.name,domain:c.website||c.domain,companyNo:c.companyNo,selfId:c.id,emails:u.email?[u.email]:[]}), ex=R0.orgs.filter(m=>m.level==='exact'), bl=R0.people.filter(p=>p.level==='block'||p.level==='exact');
+      box.innerHTML=(R0.orgs.length?`<div class="ld-dup${ex.length?' s':''}"><b>${ex.length?'This company may already be one of your customers':'Similar customer'+(R0.orgs.length>1?'s':'')+' found'}</b>${R0.orgs.slice(0,3).map(m=>`<span>${esc(m.c.name)} · ${esc(m.why)}</span>`).join('')}${ex.length?`<label><input type="checkbox" data-lddupok${dupOk?' checked':''}> It’s a different company, carry on</label>`:''}</div>`:'')
+        +(bl.length?`<div class="ld-dup s"><b>${esc(u.email)}</b><span>${esc(bl[0].text)}.</span></div>`:R0.people.length?`<div class="ld-dup"><span>${esc(R0.people[0].text)}</span></div>`:'');
+      const d=box.querySelector('[data-lddupok]'); if(d) d.onchange=()=>{ dupOk=d.checked; chk(); };
+      const ok=!(ex.length&&!dupOk)&&!bl.length; const sb=M.q('[data-ldsend]'); if(sb&&ready&&!(pmode==='existing'&&!PL.length)) sb.disabled=!ok; return ok; };
+    M.q('[data-ldwho]').onchange=()=>{ re(); chk(); }; pdraw(); chk();
+    const fl=M.q('[data-ldfull]'); if(fl) fl.onclick=e=>{ e.preventDefault(); M.close(); if(window.MSCUSTADD&&MSCUSTADD.open) MSCUSTADD.open(c.id,{join:'full'}); };
     M.q('[data-ldfrom]').onchange=()=>{ from=FROM.find(u=>u.n===M.q('[data-ldfrom]').value)||from; M.q('[data-ldfromn]').textContent=from.n; const sm=M.q('[data-ldfrom]').parentNode.querySelector('small'); if(sm) sm.hidden=from.n===am.n; re(); };
-    M.q('[data-ldsend]').onclick=()=>{ if(!termsReady()||!projVal()) return; const u=L.find(x=>x.email===M.q('[data-ldwho]').value); if(!u) return;
+    M.q('[data-ldsend]').onclick=()=>{ if(!termsReady()||!projVal()||!chk()) return; const u=L.find(x=>x.email===M.q('[data-ldwho]').value); if(!u) return;
       L.forEach(x=>{ x.main=x===u; }); u.role='Admin'; u.status='invited'; u.last='Invited'; c.status='invited';
       saveCust(c);
       set(c.id,{invitedAt:new Date().toISOString(),invitedBy:me(),admin:{n:u.n,email:u.email,title:u.title||''},project:projVal(),msg:M.q('[data-ldmsg]').value,from:from.n});
@@ -354,14 +371,14 @@ window.MSLEAD=window.MSLEAD||(function(){
       set(id,{signup:{at:now,n,title:ti,email:u.email},manage:nom?'other':'me',nominee:nom,terms:{version:t.version,at:now,n,email:u.email,company:c.name,authorised:true}});
       log(id,n+' signed up and agreed to the Terms & conditions (version '+t.version+') on behalf of '+c.name+'.'+(nom?' Asked for '+nom.n+' to manage the account.':''));
       try{ if(window.MSNOTIF) MSNOTIF.push('distributor',{ev:'cust_new',title:n+' from '+c.name+' signed up',body:'Agreed to your terms and opened '+(r.project||'their project')+'.'+(nom?' They’ve asked for '+nom.n+' to manage the account.':''),href:'Merchsmith Organisations.html'}); }catch(e){}
-      enter(id); location.href=PROJ_PAGE; }; }
-  function enter(id){ try{ localStorage.setItem(CUR,id); localStorage.setItem('ms-cust-onboard-latest',id); if(window.MSID) MSID.set('customer'); }catch(e){} }
+      enter(id); try{ localStorage.setItem('ms-cust-user',n); }catch(e){} location.href=PROJ_PAGE; }; }
+  function enter(id){ try{ localStorage.setItem(CUR,id); localStorage.setItem('ms-cust-current',id); localStorage.setItem('ms-cust-onboard-latest',id); if(window.MSID) MSID.set('customer'); }catch(e){} }
 
   /* ---------- customer: Check your details ---------- */
   function addrText(a){ if(!a) return ''; if(window.MSADDR&&MSADDR.text) try{ return MSADDR.text(a); }catch(e){} return [a.addr1,a.addr2,a.city,a.county,a.postcode].filter(Boolean).join(', '); }
   function detailsPage(el){ style(); seedDemo(); const id=pickLead(), c=cust(id), r=get(id);
     if(!c||!r){ el.innerHTML='<div class="card"><h2>Nothing to check</h2><p>This page is for new customers who have been invited by their distributor.</p></div>'; return; }
-    let open=null; const t=terms();
+    let open=null, prevN=null; const t=terms();
     const who=()=>(r.signup&&r.signup.n)||me();
     const tag=k=>{ const x=(get(id).checks||{})[k]; return x?`<span class="ld-pill s-details">${x.edited?'Changed':'Confirmed'} · ${esc(first(x.by))} · ${esc(fd(x.at))}</span>`:`<span class="ld-pill">Filled in by ${esc(DIST())}</span>`; };
     const kv=rows=>`<div class="cd-kv">${rows.map(([k,v])=>`<span>${esc(k)}</span><b>${v||'<em>Not given</em>'}</b>`).join('')}</div>`;
@@ -393,12 +410,14 @@ window.MSLEAD=window.MSLEAD||(function(){
       el.innerHTML=`<div class="cd-head"><div><h1>Check your details</h1><p>${esc(DIST())} has filled in what they know about ${esc(c.name)}. Check each section is right, or change it. You can do this any time; it needs doing before your first order.</p></div>
         <div class="cd-prog"><b>${n} of ${all}</b><span>sections checked</span><div class="ld-bar"><i style="width:${Math.round(n/all*100)}%"></i></div></div></div>
         ${needTerms?`<div class="ld-warn" style="margin-bottom:14px"><b>${esc(DIST())} has updated its Terms & conditions (version ${t.version}).</b> <a href="#" data-cdread>Read them</a>. <label style="display:inline-flex;gap:8px;align-items:center;margin-left:6px"><input type="checkbox" data-cdagree> I agree on behalf of ${esc(c.name)}, and I’m authorised to</label> <button class="ld-btn" data-cdagreego style="margin-left:6px">Agree</button></div>`:''}
-        ${n===all?`<div class="cd-done"><b>All checked.</b> You’re ready to order. <a href="${PROJ_PAGE}">Back to ${esc(R.project||'your project')} ›</a></div>`:''}
+        ${n===all?(window.MSOBX?`<div class="cd-fin">${MSOBX.DONE_IC}<div><b>All checked. ${esc(c.name)} is ready to order.</b><span>Thanks, ${esc(first(who()))}. Everything ${esc(DIST())} filled in is confirmed.</span></div></div>${MSOBX.tourCTA('your dashboard, store, brand assets, projects, orders, chat and invoices',c.name)}<p class="cd-back"><a href="${PROJ_PAGE}">Back to ${esc(R.project||'your project')} ›</a></p>`
+          :`<div class="cd-done"><b>All checked.</b> You’re ready to order. <a href="${PROJ_PAGE}">Back to ${esc(R.project||'your project')} ›</a></div>`):''}
         <div class="cd-cards">${CHECKS.map(([k,l])=>`<section class="cd-card${open===k?' open':''}" data-cdcard="${k}"><div class="cd-ch"><h2>${esc(l)}</h2>${tag(k)}</div>
           <div class="cd-body">${open===k?EDIT[k]():VIEW[k]()}</div>
           <div class="cd-acts">${open===k?`<button class="ld-btn ghost" data-cdcancel>Cancel</button><button class="ld-btn" data-cdsave="${k}">${k==='team'?'Done':'Save and confirm'}</button>`
             :`<button class="ld-btn" data-cdok="${k}">${(R.checks||{})[k]?'Confirmed ✓':'Looks right'}</button><button class="ld-btn ghost" data-cdedit="${k}">${k==='team'?'Add people':'Edit'}</button>`}</div></section>`).join('')}</div>`;
       const q=s=>el.querySelector(s);
+      if(window.MSOBX&&n===all){ MSOBX.wireTour(el,'customer',c.id,c.name,who()); if(prevN!==null&&prevN<all){ const cs=getComputedStyle(document.documentElement), g=(v,d)=>(cs.getPropertyValue(v)||'').trim()||d; MSOBX.confetti([g('--periwinkle-deep','#5860A6'),g('--flare','#FF6A4D'),g('--periwinkle','#8b8fe0'),'#ffd166','#7ef0b0']); } } prevN=n;
       el.querySelectorAll('[data-cdok]').forEach(b=>b.onclick=()=>{ if(b.dataset.cdok==='company'&&!(c.addr1&&c.city&&c.postcode)){ open='company'; draw(); return toast('Please add your billing address'); } mark(b.dataset.cdok,false); });
       el.querySelectorAll('[data-cdedit]').forEach(b=>b.onclick=()=>{ open=b.dataset.cdedit; draw(); const f=el.querySelector('.cd-card.open input,.cd-card.open select'); if(f) f.focus(); });
       el.querySelectorAll('[data-cdcancel]').forEach(b=>b.onclick=()=>{ open=null; draw(); });
@@ -432,7 +451,15 @@ window.MSLEAD=window.MSLEAD||(function(){
   function banner(){ try{ if(!window.MSID||MSID.current()!=='customer'||/Check%20Details|Check Details/.test(location.pathname)) return; }catch(e){ return; }
     const id=localStorage.getItem(CUR), r=id&&get(id); if(!r||!r.signup) return; const n=checksDone(id); if(n===CHECKS.length&&termsCurrent(id)) return; style();
     const host=document.querySelector('#main')||document.querySelector('main.main')||document.querySelector('.main'); if(!host) return;
-    const html=`<div><b>Check your details · ${n} of ${CHECKS.length} done</b><span>${termsCurrent(id)?`Make sure ${esc(DIST())} has your company, brand, delivery and invoice details right, and add your team. Do it whenever suits you; it’s needed before your first order.`:esc(DIST())+' has updated its Terms & conditions. Please read and agree to the new version.'}</span><div class="ld-bar"><i style="width:${Math.round(n/CHECKS.length*100)}%"></i></div></div><a class="ld-btn" href="Merchsmith Check Details.html#org=${encodeURIComponent(id)}">${n?'Continue':'Check your details'}</a>`;
+    // finishing setup happens in the onboarding steps (Customer Onboarding), with the tour at the end (Dec 2026)
+    const c0=cust(id)||(J(CNEW,{items:[]}).items||[]).find(x=>x.id===id)||{}, su=r.signup||{}, setup='Merchsmith Customer Onboarding.html?org='+encodeURIComponent(id)+(su.email?'&u='+encodeURIComponent(su.email):'');
+    // steps still to do, each a chip that opens that step (they can take them one at a time)
+    const STEPK={company:['org','Organisation'],brand:['brand','Brand'],delivery:['delivery','Delivery'],billing:['billing','Billing'],team:['team','Team']};
+    const left=checks(id).filter(x=>!x.done).map(x=>STEPK[x.key]).filter(Boolean);
+    // their own details (photo, phone) from the onboarding steps: a separate, optional chip
+    const meLeft=(()=>{ try{ const u=(J('ms-onboard-v2',{users:{}}).users||{})[id+'|'+String(su.email||'').toLowerCase()]; const x=u&&u.steps&&u.steps.you; return !(x&&!x.skipped&&!x.viaSignup); }catch(e){ return false; } })();
+    const html=`<div><b>${termsCurrent(id)?`${left.length} step${left.length===1?'':'s'} left to finish setting up ${esc(c0.name||'your account')}`:'Updated Terms & conditions'}</b><span>${termsCurrent(id)?`Do them one at a time, whenever suits you. Ordering and the rest of the platform open when they’re done.`:esc(DIST())+' has updated its Terms & conditions. Please read and agree to the new version.'}</span>
+      ${termsCurrent(id)?`<div class="ld-chips">${left.map(([k,l])=>`<a class="ld-chip" href="${setup}&step=${k}">${esc(l)}</a>`).join('')}${meLeft?`<a class="ld-chip me" href="${setup}&step=you" title="Just for you: doesn’t hold up ordering">+ Your photo and phone</a>`:''}</div>`:''}<div class="ld-bar"><i style="width:${Math.round(n/CHECKS.length*100)}%"></i></div></div><a class="ld-btn" href="${termsCurrent(id)?setup:'Merchsmith Check Details.html#org='+encodeURIComponent(id)}">${termsCurrent(id)?(n?'Continue':'Start'):'Read and agree'}</a>`;
     const put=()=>{ if(host.querySelector('.ld-ban')) return; const b=document.createElement('section'); b.className='ld-ban'; b.innerHTML=html; const g=host.querySelector('.greet'); g?g.after(b):host.prepend(b); };
     put(); try{ new MutationObserver(put).observe(host,{childList:true}); }catch(e){} }
 

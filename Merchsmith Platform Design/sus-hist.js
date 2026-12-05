@@ -123,7 +123,7 @@ window.MSSUSHIST=window.MSSUSHIST||(function(){
         <footer class="sh-foot">Scores by Evermerch rules v${esc(M().rules().version)} (${esc(M().rules().epiEdition)}): five pillars scored 0–5 and weighted to 100; missing data scores 0. Figures compare the same months in each year. Figures use complete months only, to the end of ${esc(MLONG(END))}. Prototype: sample sales history valued at today’s scores. Generated ${new Date().toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'})}.</footer>
       </article>`;
     document.body.appendChild(w); document.body.classList.add('sh-open');
-    w.addEventListener('click',e=>{ if(e.target.closest('[data-close]')){ w.remove(); document.body.classList.remove('sh-open'); } if(e.target.closest('[data-print]')) window.print(); }); }
+    w.addEventListener('click',e=>{ if(e.target.closest('[data-close]')){ w.remove(); document.body.classList.remove('sh-open'); } if(e.target.closest('[data-print]')){ if(window.MSDOCNAME) MSDOCNAME.print(window,MSDOCNAME.make({co:o.org||'',type:o.title||'Sustainability Report',ver:MSDOCNAME.day()})); else window.print(); } }); }
 
   const css=`.sh-chart{width:100%;height:auto;display:block;} .sh-leg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--ink-2);margin-top:6px;} .sh-leg span{display:flex;align-items:center;gap:6px;} .sh-leg i{width:10px;height:10px;border-radius:3px;display:inline-block;} .sh-leg i.ln{height:2px;width:16px;background:#1d7c4d;border-radius:0;}
   .sh-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;} .sh-card{background:#fff;border:1px solid var(--line-soft);border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:3px;}

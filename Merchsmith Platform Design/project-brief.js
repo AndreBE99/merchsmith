@@ -195,6 +195,12 @@
     const dateTile=`<div class="pb-dater"><input type="date" class="pb-date" data-edit="defaults.delivery.iso" value="${d.delivery.iso}"><div class="pb-seg" data-seg="defaults.delivery.mode"><button type="button" data-v="nofail" class="${d.delivery.mode==='nofail'?'on':''}">No-fail</button><button type="button" data-v="approx" class="${d.delivery.mode==='approx'?'on':''}">Approx.</button></div></div>`;
     const sampleTile=`<div class="pb-sample"><div class="pb-seg" data-seg="defaults.sample.required" data-bool><button type="button" data-v="1" class="${d.sample.required?'on':''}">Required</button><button type="button" data-v="0" class="${!d.sample.required?'on':''}">Not needed</button></div><div class="pb-seg ${d.sample.required?'':'pb-dim'}" data-seg="defaults.sample.type"><button type="button" data-v="branded" class="${d.sample.type==='branded'?'on':''}">Branded</button><button type="button" data-v="unbranded" class="${d.sample.type==='unbranded'?'on':''}">Unbranded</button></div></div>${sampleFrom?`<div class="pb-samplefrom" style="font-size:11.5px;color:var(--muted);margin-top:6px">${sampleFrom}</div>`:''}`;
     const qtyTile=`<input type="number" class="pb-num" min="1" step="50" data-edit="defaults.expectedQty" value="${d.expectedQty}">`;
+    // visual background (distributor only, Dec 2026): the studio default from Settings › Visuals, or a colour for this project
+    const isCust=(typeof ROLE!=='undefined'&&ROLE==='cust')||(window.MSID&&MSID.current&&MSID.current()==='customer');
+    let distBg='#ffffff'; try{ distBg=localStorage.getItem('ms-visual-bg')||'#ffffff'; }catch(e){}
+    const own=!!d.visualBg, vcol=d.visualBg||distBg;
+    const vbgTile=isCust?'':`<div class="pb-vbg"><div class="pb-seg" data-vbgseg><button type="button" data-v="def" class="${own?'':'on'}">Studio default</button><button type="button" data-v="own" class="${own?'on':''}">This project</button></div>
+      <div class="pb-vbgrow"><i class="pb-vbgsw" style="background:${esc(vcol)}"></i>${own?`<input type="color" data-vbgcol value="${esc(vcol)}" aria-label="Visual background colour"><input type="text" class="pb-vbghex" data-vbghex value="${esc(vcol)}" maxlength="7" aria-label="Hex value">`:`<span class="pb-tlnote">${esc(distBg.toUpperCase())} · from <a href="Merchsmith Distributor Settings.html#tab=branding">Settings › Branding</a></span>`}</div></div>`;
     const susTile = pf.sustainabilityFilter
       ? `<div class="pb-susr"><input type="range" min="0" max="10" step="1" class="pb-range" data-edit="defaults.sustainabilityMin" value="${d.sustainabilityMin}"><b id="pbSusV">${d.sustainabilityMin}+ / 10</b></div>`
       : `<div class="pb-suoff">Off · enable in <a href="Merchsmith Admin.html#nav=settings">Platform settings</a> <span class="pb-phase">Phase 2</span></div>`;
@@ -204,13 +210,16 @@
         ${tile('Delivery date', dateTile)}
         ${tile('Delivery country', countrySel)}
         ${tile('Expected quantity', qtyTile)}
-        ${tile('Product colours <span class="pb-tlnote">preferred body colours</span>', swMulti(PRODUCT_COLOURS, d.productColours, 'pcol'), {wide:true})}
-        ${tile('Branding colours', brandColoursControl(d), {wide:true, link:{href:'Merchsmith Brand Assets.html#cat=colours', label:'Colours'}})}
+        ${tile('Product colours <span class="pb-tlnote">preferred body colours</span>', swMulti(PRODUCT_COLOURS, d.productColours, 'pcol'), {full:true})}
+        ${tile('Branding colours', brandColoursControl(d), {full:true, link:{href:'Merchsmith Brand Assets.html#cat=colours', label:'Colours'}})}
                 ${tile('Logotypes', logoPicker(d.logos), {full:true, link:{href:'Merchsmith Brand Assets.html#cat=logos', label:'Logo Types'}})}
         ${d.brandNotes?tile('Branding notes', `<p class="pb-bnotes">${esc(d.brandNotes)}</p>`, {full:true}):''}
-          ${tile('Sample', sampleTile)}
-        ${tile('Sustainability minimum', susTile)}
       </div>
+      ${isCust?'':`<div class="pb-distonly"><div class="pb-distonly-hd"><b>Distributor only</b><span>Not shown to the customer</span></div><div class="pb-grid">
+        ${tile('Sample', sampleTile)}
+        ${tile('Visual background', vbgTile)}
+        ${tile('Sustainability minimum', susTile)}
+      </div></div>`}
     </section>`;
   }
 
@@ -311,6 +320,13 @@
     // logo select (default) + expand details
     root.querySelectorAll('.pb-logosel[data-logo]').forEach(b=>b.onclick=()=>{ const arr=load().defaults.logos; const id=b.dataset.logo; const i=arr.indexOf(id); if(i>=0){ if(arr.length>1)arr.splice(i,1); } else arr.push(id); save(); render(); });
     root.querySelectorAll('[data-logoexp]').forEach(b=>b.onclick=()=>{ const det=document.getElementById('pbLogoDet-'+b.dataset.logoexp); if(det){ det.hidden=!det.hidden; b.classList.toggle('on',!det.hidden); } });
+    // visual background: studio default or this project's own colour (saves straight away; the project's visuals pick it up)
+    { const vs=root.querySelector('[data-vbgseg]'); if(vs){ const fire=()=>{ try{ window.dispatchEvent(new Event('ms-visualbg')); }catch(e){} };
+        vs.querySelectorAll('button').forEach(b=>b.onclick=()=>{ const d=load().defaults; if(b.dataset.v==='def'){ delete d.visualBg; } else if(!d.visualBg){ let v='#ffffff'; try{ v=localStorage.getItem('ms-visual-bg')||'#ffffff'; }catch(e){} d.visualBg=v; } save(); fire(); render(); });
+        const ci=root.querySelector('[data-vbgcol]'), hx=root.querySelector('[data-vbghex]'), sw=root.querySelector('.pb-vbgsw');
+        const setC=c=>{ load().defaults.visualBg=c; save(); if(sw) sw.style.background=c; fire(); };
+        if(ci) ci.oninput=()=>{ if(hx) hx.value=ci.value; setC(ci.value); };
+        if(hx) hx.oninput=()=>{ if(/^#[0-9a-f]{6}$/i.test(hx.value)){ if(ci) ci.value=hx.value; setC(hx.value); } }; } }
     // segmented toggles (delivery mode, brand mode, sample required/type)
     root.querySelectorAll('.pb-seg[data-seg]').forEach(seg=>seg.querySelectorAll('button').forEach(btn=>btn.onclick=()=>{
       const path=seg.dataset.seg; let v=btn.dataset.v; if(seg.hasAttribute('data-bool')) v=(v==='1'); setPath(path,v);

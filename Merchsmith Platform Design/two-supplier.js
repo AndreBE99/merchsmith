@@ -174,7 +174,7 @@ window.MSTWO=window.MSTWO||(function(){
 
   /* ---------- blank PO print (no customer name) ---------- */
   function printPO(c){ const t=c.two, R=withOvers(c.vs,c.overs??t.overs), gi=goodsIn(t.brand), q=R.reduce((a,r)=>a+r.send,0), w=window.open('','_blank'); if(!w) return;
-    w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Purchase order ${esc(blankPO(c))}</title><style>@page{size:A4;margin:16mm} body{font:12.5px/1.5 "Mulish",Arial,sans-serif;color:#1e2033;margin:0}
+    w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${esc(window.MSDOCNAME?MSDOCNAME.make({co:t.blank||'',type:'Blank Stock Purchase Order',no:blankPO(c)}):'Purchase order '+blankPO(c))}</title><style>@page{size:A4;margin:16mm} body{font:12.5px/1.5 "Mulish",Arial,sans-serif;color:#1e2033;margin:0}
       .top{display:flex;justify-content:space-between;border-bottom:2px solid #4E5BA6;padding-bottom:12px;margin-bottom:14px} h1{font:500 28px "EB Garamond",Georgia,serif;margin:0} .m{color:#667085}
       .two{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:12px 0} .box{background:#f4f5fb;border-radius:10px;padding:10px 12px} .box b{display:block}
       .warn{border:1.5px solid #f79009;background:#fffaeb;border-radius:10px;padding:10px 12px;margin:10px 0} .warn b{color:#93370d}

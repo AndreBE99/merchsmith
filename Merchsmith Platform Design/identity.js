@@ -77,8 +77,8 @@
     if(id==='customer'){ // distributor mark first, then the customer they're housed under
       return `<span class="msid-lock"><span class="msid-logo">${distMark(28)}</span><span class="msid-x">×</span><span class="msid-logo">${custMark(26)}</span></span>`;
     }
-    if(id==='supplier'){ // distributor first, then the supplier
-      return `<span class="msid-lock"><span class="msid-logo">${distMark(28)}</span><span class="msid-x">×</span><span class="msid-logo">${imgMark('ms-sup-logo',SUPPLIER.name,26)||mark(orgName('supplier',SUPPLIER.name),26,'msid-custname')}</span></span>`;
+    if(id==='supplier'){ // Merchsmith first, then the supplier: suppliers work with several distributors, so they see Merchsmith's branding (Dec 2026)
+      return `<span class="msid-lock"><img class="msid-mslogo" src="assets/merchsmith-wordmark-white.png" alt="Merchsmith"><span class="msid-x">×</span><span class="msid-logo">${imgMark('ms-sup-logo',SUPPLIER.name,26)||mark(orgName('supplier',SUPPLIER.name),26,'msid-custname')}</span></span>`;
     }
     // distributor: their own brand
     return `<span class="msid-lock"><span class="msid-logo">${distMark(28)}</span></span>`;

@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en">
-<head><script src="./_runtime/open-from-disk.js" data-key="5442e177-d817-4fa3-a986-9781b8b5921a"></script>
+<head><script src="./_runtime/open-from-disk.js" data-key="5a5c60f1-0770-4c1c-a952-921503a78540"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Merchsmith — Project Sheet</title>
@@ -8,8 +8,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="tokens.css">
-<script src="theme.js?v=15"></script>
+<script src="theme.js?v=16"></script>
 <script src="logos.js"></script>
+<script src="project-ref.js?v=1"></script>
+<script src="doc-name.js?v=1"></script>
 <style>
   *{box-sizing:border-box;}
   html,body{margin:0;padding:0;background:#54566b;}
@@ -146,6 +148,8 @@
 
   let DATA=DEFAULT;
   try{ const saved=JSON.parse(localStorage.getItem('ms-project-sheet')||'null'); if(saved&&saved.items&&saved.items.length) DATA=saved; }catch(e){}
+  // PDF file name: <customer> <type> <project ref> <ddmmyy>
+  try{ if(window.MSDOCNAME) document.title=MSDOCNAME.make({co:DATA.client,type:'Project Status Sheet',no:(window.MSPREF&&MSPREF.of(DATA.title))||'',ver:MSDOCNAME.day()}); }catch(e){}
 
   const OVERALL={ progress:['sc-peri','i-clock','In progress'], ready:['sc-green','i-bag','Ready to order'], ordered:['sc-ink','i-box','Ordered'],
     idea:['sc-peri','i-bulb','Idea'], paused:['sc-muted','i-pause','Paused'], archived:['sc-muted','i-archive','Archived'] };

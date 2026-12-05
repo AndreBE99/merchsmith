@@ -43,8 +43,8 @@ window.MSOSOC=window.MSOSOC||(function(){
   function auds(sups){ const r=role(); if(r==='customer') return [['customer','Mojo Promotions']]; if(r==='supplier') return [['supplier:'+meName(),'Mojo Promotions']];
     return [['internal','Internal'],['customer','Customer'],...(sups||[]).map(s=>['supplier:'+s,sups.length>1?s:'Supplier'])]; }
   const visible=(oid,key,sups)=>auds(sups).flatMap(a=>full(oid,key,a[0]));
-  const cmtBtn=(oid,key,label,sups)=>{ const n=visible(oid,key,sups).length;
-    return `<button type="button" class="os-cbtn${n?' has':''}" data-oscmt="${esc(oid)}" data-oskey="${esc(key)}" data-oslabel="${esc(label)}" data-ossups="${esc((sups||[]).join('|'))}" title="${n?n+' comment'+(n>1?'s':''):'Add a comment'}" aria-label="Comments on ${esc(label)}${n?', '+n:''}">${ic('chat',15)}${n?`<b>${n}</b>`:''}</button>`; };
+  const cmtBtn=(oid,key,label,sups,intOnly,sm)=>{ const n=intOnly?full(oid,key,'internal').length:visible(oid,key,sups).length;
+    return `<button type="button" class="os-cbtn${n?' has':''}${sm?' sm':''}" data-oscmt="${esc(oid)}" data-oskey="${esc(key)}" data-oslabel="${esc(label)}" data-ossups="${esc((sups||[]).join('|'))}"${intOnly?' data-osint="1"':''} title="${n?n+' comment'+(n>1?'s':''):'Add a comment'}" aria-label="Comments on ${esc(label)}${n?', '+n:''}">${ic('chat',15)}${n?`<b>${n}</b>`:''}</button>`; };
 
   // legacy order messages (the old "Messages" section) are shown in the matching thread, read-only
   const ops=oid=>{ try{ return (JSON.parse(localStorage.getItem('ms-order-ops')||'{}'))[oid]||null; }catch(e){ return null; } };
@@ -59,6 +59,14 @@ window.MSOSOC=window.MSOSOC||(function(){
       .filter(e=>r!=='supplier'||e.role!=='internal').filter(e=>!nm||String(e.t).includes(nm)||String(e.t).includes(nm.split(' ')[0])); }
   const avHTML=n=>{ const u=window.MSAvatar&&MSAvatar.url?MSAvatar.url(n):''; return `<span class="av">${u?`<img src="${u}" alt="${esc(n)}">`:esc(String(n||'?').split(' ').map(w=>w[0]).join('').slice(0,2))}</span>`; };
   const dayOf=t=>new Date(t).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'});
+  /* @mentions: your own team only (the distributor's people; a customer mentions their own colleagues) */
+  function mentionable(oid){ const D=window.ORG_DATA||{}, r=role(), me=meName(); let L=[];
+    if(r==='distributor') L=(D.mojoTeams||[]).flatMap(t=>(t.users||[]).map(u=>u.n));
+    else if(r==='customer'){ const o=((()=>{ try{ return JSON.parse(localStorage.getItem('ms-orders')||'[]'); }catch(e){ return []; } })()).find(x=>x.id===oid), c=(D.customers||[]).find(x=>x.id===((o&&o.customer)||'citrix')); L=((c&&c.teams)||[]).flatMap(t=>(t.users||[]).map(u=>u.n)); }
+    return [...new Set(L.filter(n=>n&&n!==me))]; }
+  const reEsc=x=>x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+  const mentionsIn=(t,oid)=>mentionable(oid).filter(n=>new RegExp('@'+reEsc(n)+'\\b').test(t));
+  const rich=(t,oid)=>{ let h=esc(t); mentionable(oid).concat([meName()]).forEach(n=>{ h=h.replace(new RegExp('@'+reEsc(esc(n))+'\\b','g'),'<span class="cd-at">@'+esc(n)+'</span>'); }); return h; };
   let DR=null;
   function drawer(){ if(DR) return DR; DR=document.createElement('div'); DR.className='cdrawer os-dr'; DR.setAttribute('aria-hidden','true');
     DR.innerHTML=`<div class="cdrawer-scrim" data-osdx></div><div class="cdrawer-panel" role="dialog" aria-modal="true" aria-label="Comments &amp; activity">
@@ -68,7 +76,12 @@ window.MSOSOC=window.MSOSOC||(function(){
       <div class="cd-foot" data-osfoot><textarea rows="1" data-ostxt placeholder="Write a comment…"></textarea><button class="cd-send" data-ossend aria-label="Send" disabled><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12 20 5l-4 15-4.5-5.5L5 12z"/><path d="M11.5 14.5 16 5"/></svg></button></div></div>`;
     document.body.appendChild(DR); DR.querySelectorAll('[data-osdx]').forEach(b=>b.onclick=closeDr); document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&DR.classList.contains('open')) closeDr(); }); return DR; }
   function closeDr(){ DR.classList.remove('open'); DR.setAttribute('aria-hidden','true'); document.body.style.overflow=''; }
-  function openComments(oid,key,label,sups,thumb){ const A=auds(sups), d=drawer(); let tab=A[0][0]; const r=role();
+  const FULL=(a,b,c)=>full(a,b,c), ACTV=(a,b,c)=>activity(a,b,c), MENT=o=>mentionable(o), RICH=(t,o)=>rich(t,o), MIN=(t,o)=>mentionsIn(t,o);
+  /* opts.src: another page's thread shown in this drawer (Finance invoices / POs: MSNOTES comments).
+     {list()→[{at,who,text}], add(text) (it notifies its own @mentions), activity()→[{at,t,who}], team:[names]} */
+  function openComments(oid,key,label,sups,thumb,opts){ opts=opts||{}; const SRC=opts.src;
+    const full=SRC?()=>SRC.list().map(c=>Object.assign({aud:'internal'},c)):FULL, activity=SRC?()=>(SRC.activity?SRC.activity():[]):ACTV, mentionable=SRC?()=>(SRC.team||[]):MENT;
+    const rich=SRC?(t=>{ let h=esc(t); (SRC.team||[]).concat([meName()]).forEach(n=>{ h=h.replace(new RegExp('@'+reEsc(esc(n))+'\\b','g'),'<span class="cd-at">@'+esc(n)+'</span>'); }); return h; }):RICH, mentionsIn=SRC?()=>[]:MIN; const A=opts.intOnly?[['internal','Internal']]:auds(sups), d=drawer(); let tab=A[0][0]; const r=role(), HREF=opts.href||('Merchsmith Orders.html#order='+oid);
     d.querySelector('[data-osnm]').textContent=label; d.querySelector('[data-osth]').innerHTML=thumb?`<img src="${esc(thumb)}" alt="">`:`<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg>`;
     const ta=d.querySelector('[data-ostxt]'), send=d.querySelector('[data-ossend]');
     const draw=()=>{ d.dataset.tab=tab==='activity'?'activity':'comments';
@@ -80,17 +93,31 @@ window.MSOSOC=window.MSOSOC||(function(){
       if(tab==='activity'){ const E=activity(oid,key,label); body.innerHTML=E.length?`<div class="cd-act">${E.map(e=>`<div class="cd-evt"><span class="dot">${ic('chat',14).replace(I.chat,'<circle cx="12" cy="12" r="3.5"/>')}</span><div class="ev-main"><div class="ev-txt">${String(e.t).indexOf(e.who)===0?esc(e.t):'<b>'+esc(e.who)+'</b> · '+esc(e.t)}</div><div class="ev-tm">${fDT(e.at)}</div></div></div>`).join('')}</div>`:'<div class="cd-empty">No activity yet.</div>'; return; }
       const L=full(oid,key,tab); let last='';
       body.innerHTML=L.length?L.map(c=>{ const dd=dayOf(c.at), hd=dd!==last?`<div class="cd-day">${dd}</div>`:''; last=dd; const me=c.who===meName();
-        return hd+`<div class="cd-msg${me?' me':''}${c.aud==='internal'?' int':''}">${avHTML(c.who)}<div class="bubble"><div class="meta"><span class="nm">${esc(c.who)}</span><span class="tm">${new Date(c.at).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}</span></div><div class="txt">${esc(c.text)}</div></div></div>`; }).join('')
+        return hd+`<div class="cd-msg${me?' me':''}${c.aud==='internal'?' int':''}">${avHTML(c.who)}<div class="bubble"><div class="meta"><span class="nm">${esc(c.who)}</span><span class="tm">${new Date(c.at).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}</span></div><div class="txt">${rich(c.text,oid)}</div></div></div>`; }).join('')
         :`<div class="cd-empty"><div class="ec">${ic('chat',24)}</div>No comments yet.<br>Start the conversation below.</div>`;
-      body.scrollTop=body.scrollHeight; ta.placeholder=tab==='internal'?'Add an internal comment…':'Write a comment…'; };
-    ta.value=''; send.disabled=true; ta.oninput=()=>{ send.disabled=!ta.value.trim(); ta.style.height='auto'; ta.style.height=Math.min(120,ta.scrollHeight)+'px'; };
-    const post=()=>{ const t=ta.value.trim(); if(!t||tab==='activity') return; const S=all(); S[oid]=S[oid]||{}; (S[oid][key]=S[oid][key]||[]).push({id:'c'+Date.now().toString(36),at:new Date().toISOString(),who:meName(),role:r,aud:tab,text:t}); save(S);
-      try{ if(window.MSNOTIF&&MSNOTIF.push&&tab!=='internal'){ const to=r==='distributor'?(tab==='customer'?'customer':'supplier'):'distributor'; MSNOTIF.push(to,{ev:'chat',title:meName()+' commented on '+label,body:t.slice(0,120),href:'Merchsmith Orders.html#order='+oid}); } }catch(e){}
+      body.scrollTop=body.scrollHeight; ta.placeholder=(tab==='internal'?'Add an internal comment…':'Write a comment…')+(mentionable(oid).length?' Use @ to mention someone':''); };
+    const foot=d.querySelector('[data-osfoot]'), shut=()=>{ const m=foot.querySelector('.cd-mentions'); if(m) m.remove(); };
+    const pick=n=>{ const pos=ta.selectionStart, before=ta.value.slice(0,pos).replace(/@([^@\n]*)$/,'@'+n+' '); ta.value=before+ta.value.slice(pos); ta.setSelectionRange(before.length,before.length); shut(); ta.focus(); send.disabled=!ta.value.trim(); };
+    const menu=()=>{ const m=ta.value.slice(0,ta.selectionStart).match(/@([^@\n]*)$/); if(!m) return shut(); const q=m[1].toLowerCase(), hits=mentionable(oid).filter(n=>n.toLowerCase().startsWith(q)||n.toLowerCase().includes(' '+q)).slice(0,6); if(!hits.length||q.length>24) return shut();
+      let el=foot.querySelector('.cd-mentions'); if(!el){ el=document.createElement('div'); el.className='cd-mentions'; el.setAttribute('role','listbox'); foot.appendChild(el); }
+      el.innerHTML=hits.map((n,i)=>`<button type="button" role="option" class="${i?'':'on'}" data-osmn="${esc(n)}">${avHTML(n)}<span>${esc(n)}</span></button>`).join('');
+      el.querySelectorAll('[data-osmn]').forEach(b=>b.onmousedown=e=>{ e.preventDefault(); pick(b.dataset.osmn); }); };
+    ta.value=''; send.disabled=true; shut(); ta.oninput=()=>{ send.disabled=!ta.value.trim(); ta.style.height='auto'; ta.style.height=Math.min(120,ta.scrollHeight)+'px'; menu(); };
+    const post=()=>{ const t=ta.value.trim(); if(!t||tab==='activity') return; if(SRC){ SRC.add(t); if(opts.after) try{ opts.after(); }catch(e){} ta.value=''; send.disabled=true; ta.style.height=''; draw(); return; } const S=all(); S[oid]=S[oid]||{}; (S[oid][key]=S[oid][key]||[]).push({id:'c'+Date.now().toString(36),at:new Date().toISOString(),who:meName(),role:r,aud:tab,text:t}); save(S);
+      try{ if(window.MSNOTIF&&MSNOTIF.push&&tab!=='internal'){ const to=r==='distributor'?(tab==='customer'?'customer':'supplier'):'distributor'; MSNOTIF.push(to,{ev:'chat',title:meName()+' commented on '+label,body:t.slice(0,120),href:HREF}); } }catch(e){}
+      try{ const M=mentionsIn(t,oid); if(M.length&&window.MSNOTIF&&MSNOTIF.push) M.forEach(n=>MSNOTIF.push(r,{ev:'mention',title:meName()+' mentioned '+n.split(' ')[0],body:label+' · “'+t.slice(0,110)+'”',href:HREF,to:n})); if(M.length&&window.MStoast) MStoast(M.map(n=>n.split(' ')[0]).join(', ')+' notified'); }catch(e){}
+      if(opts.after) try{ opts.after(); }catch(e){}
+      try{ document.dispatchEvent(new CustomEvent('os:comment',{detail:{oid,key}})); }catch(e){}
       ta.value=''; send.disabled=true; ta.style.height=''; draw(); refresh(); };
-    send.onclick=post; ta.onkeydown=e=>{ if(e.key==='Enter'&&!e.shiftKey){ e.preventDefault(); post(); } };
+    send.onclick=post; ta.onkeydown=e=>{ const el=foot.querySelector('.cd-mentions');
+      if(el){ const bs=[...el.querySelectorAll('button')], i=bs.findIndex(b=>b.classList.contains('on'));
+        if(e.key==='ArrowDown'||e.key==='ArrowUp'){ e.preventDefault(); const n=(i+(e.key==='ArrowDown'?1:-1)+bs.length)%bs.length; bs.forEach((b,j)=>b.classList.toggle('on',j===n)); return; }
+        if(e.key==='Enter'||e.key==='Tab'){ e.preventDefault(); pick(bs[Math.max(0,i)].dataset.osmn); return; }
+        if(e.key==='Escape'){ e.preventDefault(); e.stopPropagation(); shut(); return; } }
+      if(e.key==='Enter'&&!e.shiftKey){ e.preventDefault(); post(); } };
     draw(); d.classList.add('open'); d.setAttribute('aria-hidden','false'); document.body.style.overflow='hidden'; setTimeout(()=>ta.focus(),250); }
   document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-oscmt]'); if(!b) return; e.preventDefault(); e.stopPropagation();
-    const card=b.closest('[data-item]'), im=card&&card.querySelector('.od-thb img'); openComments(b.dataset.oscmt,b.dataset.oskey,b.dataset.oslabel,b.dataset.ossups?b.dataset.ossups.split('|'):[],im?im.src:''); },true);
+    const card=b.closest('[data-item]'), im=card&&card.querySelector('.od-thb img'); openComments(b.dataset.oscmt,b.dataset.oskey,b.dataset.oslabel,b.dataset.ossups?b.dataset.ossups.split('|'):[],im?im.src:'',b.dataset.osint?{intOnly:1,href:location.pathname.split('/').pop()+location.hash,after:()=>{ document.querySelectorAll(`[data-oscmt="${CSS.escape(b.dataset.oscmt)}"][data-oskey="${CSS.escape(b.dataset.oskey)}"]`).forEach(x=>{ x.outerHTML=cmtBtn(x.dataset.oscmt,x.dataset.oskey,x.dataset.oslabel,[],1,x.classList.contains('sm')); }); }}:null); },true);
 
   /* ---------- rendering hooks ---------- */
   function heroHTML(o,sups){ const r=role(), st=orderFlagState(o);
@@ -214,6 +241,11 @@ window.MSOSOC=window.MSOSOC||(function(){
   .os-tools .fl-btn.on.l-amber{color:#d98a0b!important;border-color:color-mix(in srgb,#e0a526 40%,#fff)!important;background:color-mix(in srgb,#e0a526 10%,#fff)!important;}
   .os-tools .fl-btn.on svg{fill:currentColor;}
   .os-cbtn.has{color:var(--ink-2,#3b3e55);}
+  .os-cbtn.sm{width:28px!important;height:28px!important;border-radius:8px!important;vertical-align:middle;} .os-cbtn.sm svg{width:14px!important;height:14px!important;} .os-cbtn.sm b{top:-7px;right:-7px;min-width:16px;height:16px;font-size:10px;}
+  .cd-at{font-weight:800;color:var(--periwinkle-deep);background:rgba(108,117,224,.12);border-radius:5px;padding:0 3px;} .cd-msg.me .cd-at{color:#fff;background:rgba(255,255,255,.22);}
+  .cd-foot{position:relative;} .cd-mentions{position:absolute;left:16px;bottom:calc(100% - 6px);z-index:5;background:#fff;border:1px solid var(--line-soft);border-radius:12px;box-shadow:0 12px 30px rgba(20,22,45,.18);padding:5px;min-width:220px;}
+  .cd-mentions button{display:flex;align-items:center;gap:9px;width:100%;text-align:left;font:inherit;font-size:13px;font-weight:700;color:var(--ink-2);background:none;border:0;border-radius:8px;padding:6px 9px;cursor:pointer;} .cd-mentions button.on,.cd-mentions button:hover{background:var(--paper);color:var(--periwinkle-deep);}
+  .cd-mentions .av{width:24px;height:24px;border-radius:50%;overflow:hidden;flex:none;background:var(--paper-2);display:grid;place-items:center;font-size:9.5px;font-weight:800;color:var(--periwinkle-deep);} .cd-mentions .av img{width:100%;height:100%;object-fit:cover;}
   .os-cbtn b{position:absolute;top:-6px;right:-6px;min-width:18px;height:18px;border-radius:999px;background:var(--flare);color:#fff;font-size:10.5px;font-weight:800;line-height:1;display:grid;place-items:center;padding:0 4px;border:2px solid #fff;}
   .od-hl .os-tools{margin-left:10px;}
   .os-chip{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:700;border-radius:999px;padding:4px 10px;margin-left:4px;white-space:nowrap;} .os-chip.l-amber,.os-fpill.l-amber{background:#fdf1dc;color:#9a5b06;} .os-chip.l-red,.os-fpill.l-red{background:#fde7e5;color:#b42318;}
@@ -275,5 +307,5 @@ window.MSOSOC=window.MSOSOC||(function(){
   .os-pi{display:flex;flex-direction:column;min-width:0;} .os-pi b{font-size:13.5px;font-weight:600;color:var(--g900,#101828);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;} .os-pi b em{font-style:normal;font-size:10.5px;font-weight:700;color:var(--periwinkle-deep);background:var(--tint-peri,#eceef9);border-radius:5px;padding:1px 5px;margin-left:4px;} .os-pi span{font-size:12px;color:var(--g500,#667085);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
   .os-pa{display:flex;gap:2px;} .os-pa>*{width:28px;height:28px;border-radius:8px;border:0;background:none;color:var(--g500,#667085);display:grid;place-items:center;cursor:pointer;} .os-pa>*:hover{background:var(--g100,#f2f4f7);color:var(--periwinkle-deep);}`;
   const st=document.createElement('style'); st.textContent=css; document.head.appendChild(st);
-  return {heroHTML,lineHTML,teamHTML,teamFor,lineClass,lineFlagPill,orderFlagState,refresh};
+  return {heroHTML,lineHTML,teamHTML,teamFor,lineClass,lineFlagPill,orderFlagState,refresh,cmtBtn,openComments,count:(oid,key)=>full(oid,key,'internal').length,thread:(oid,key)=>full(oid,key,'internal')};
 })();

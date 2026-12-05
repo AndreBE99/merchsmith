@@ -78,6 +78,10 @@
   .cm-link:hover{color:var(--flare);}
   .cm-cancel{margin-left:auto;background:none;border:0;color:var(--muted);font-weight:600;font-size:13px;cursor:pointer;font-family:var(--sans);}
   .cm-cancel:hover{color:var(--ink);}
+  .cm-mode{display:flex;gap:4px;background:var(--paper-2);border-radius:12px;padding:4px;margin:0 0 18px;}
+  .cm-mode button{flex:1;font-family:var(--sans);font-size:13px;font-weight:800;border:0;background:none;color:var(--ink-3);border-radius:9px;padding:9px 12px;cursor:pointer;}
+  .cm-mode button.on{background:#fff;color:var(--periwinkle-deep);box-shadow:0 1px 4px rgba(20,22,45,.14);}
+  [data-sqm][hidden]{display:none!important;}
   .cm-note{grid-column:1/-1;font-size:12.5px;color:var(--text-soft);background:var(--paper-2);border-radius:10px;padding:11px 13px;line-height:1.5;}
   .cm-when{display:none;}
   .cm-when.show{display:contents;}
@@ -334,9 +338,19 @@
     sqRoot = panel(`
       <button class="cm-x" data-close="1" aria-label="Close"><svg class="icn"><use href="#ic-x"/></svg></button>
       <div class="cm-eyebrow">Stock check</div>
-      <div class="cm-title">Ask production to confirm stock</div>
+      <div class="cm-title" id="sqTitle">Ask production to confirm stock</div>
       <div class="cm-sub" id="sqSub"></div>
-      <div class="cm-grid">
+      <div class="cm-mode" id="sqMode" role="tablist"><button type="button" data-m="ask" class="on">Ask the supplier</button><button type="button" data-m="manual">Record a confirmation</button></div>
+      <div class="cm-grid" data-sqm="manual" hidden>
+        <div class="cm-field full"><label>Is it in stock?</label><div class="cm-seg" id="smSeg"><button type="button" data-v="yes">Yes, in stock</button><button type="button" data-v="no">No, out of stock</button></div></div>
+        <div class="cm-field"><label>How was it confirmed?</label><select id="smHow"><option>Supplier website</option><option>Phone</option><option>Email</option><option>Supplier portal</option><option>Other</option></select></div>
+        <div class="cm-field"><label>Confirmed by <span class="hint" id="smByHint">optional</span></label><input type="text" id="smBy" list="smByList" placeholder="e.g. Tom at the supplier"><datalist id="smByList"></datalist></div>
+        <div class="cm-field" id="smUntilF"><label>Reserved until <span class="hint">optional</span></label><input type="datetime-local" id="smUntil"></div>
+        <div class="cm-field" id="smDueF" style="display:none"><label>Back in stock <span class="hint">optional</span></label><input type="date" id="smDue"></div>
+        <div class="cm-field full"><label>Notes</label><textarea id="smNotes" placeholder="e.g. 400 in stock on the website at 10:15"></textarea></div>
+        <div class="cm-note" id="smErr" style="display:none"></div>
+      </div>
+      <div class="cm-grid" data-sqm="ask">
         <div class="cm-contacts">
           <span class="cm-clabel">Notify contacts to confirm availability</span>
           <div id="sqContacts"></div>
@@ -347,9 +361,23 @@
         <div class="cm-field full"><label>Notes</label><textarea id="sqNotes" placeholder="Anything to flag to production"></textarea></div>
       </div>
       <div class="cm-foot">
-        <button class="cm-primary" id="sqSend"><svg class="icn"><use href="#ic-arrow"/></svg><span id="sqSendLbl">Send request</span></button>
+        <button class="cm-primary" id="sqSend" data-sqm="ask"><svg class="icn"><use href="#ic-arrow"/></svg><span id="sqSendLbl">Send request</span></button>
+        <button class="cm-primary green" id="smSave" data-sqm="manual" hidden><svg class="icn"><use href="#ic-check"/></svg>Save confirmation</button>
         <button class="cm-cancel" data-close="1">Cancel</button>
       </div>`);
+    // two ways to settle stock, like delivery dates: send the supplier a request, or record a confirmation already had (website, phone, email)
+    sqRoot.querySelectorAll('#sqMode button').forEach(b=>b.addEventListener('click',()=>sqSetMode(b.dataset.m)));
+    sqRoot.querySelectorAll('#smSeg button').forEach(b=>b.addEventListener('click',()=>sqSetYes(b.dataset.v==='yes')));
+    sqRoot.querySelector('#smHow').addEventListener('change',sqHow);
+    sqRoot.querySelector('#smSave').addEventListener('click',()=>{ const o=sqCur, q=x=>sqRoot.querySelector(x), err=q('#smErr');
+      const how=q('#smHow').value, by=q('#smBy').value.trim();
+      if(smYes===null){ err.textContent='Choose whether it’s in stock.'; err.style.display=''; return; }
+      if(/Phone|Email/.test(how)&&!by){ err.textContent='Add who confirmed it.'; err.style.display=''; q('#smBy').focus(); return; }
+      if(smYes&&o.canConfirm&&!o.canConfirm()){ err.textContent=o.cantMsg||'Choose the product colours first.'; err.style.display=''; return; }
+      const u=q('#smUntil').value, due=q('#smDue').value;
+      const r={available:smYes,how,by,notes:q('#smNotes').value.trim(),at:new Date().toISOString(),
+        reservedUntilISO:smYes&&u?u:null,reservedUntilDisplay:smYes&&u&&ML()?ML().fmtDateTime(u,o.now):'',dueBackISO:!smYes&&due?due:null};
+      close(sqRoot); if(o.onManual) o.onManual(r); });
     sqRoot.querySelector('#sqSend').addEventListener('click', ()=>{
       if(sqSel.size===0) return; const o=sqCur;
       const list=(ML()?ML().contacts(o.supplierName):[]).filter(c=>sqSel.has(c.id));
@@ -362,8 +390,20 @@
     wrap.querySelectorAll('.cm-contact').forEach(el=>el.addEventListener('click',()=>{ const id=el.dataset.id; if(sqSel.has(id))sqSel.delete(id);else sqSel.add(id); el.classList.toggle('on'); sqUpd(); }));
   }
   function sqUpd(){ const b=sqRoot.querySelector('#sqSend'),l=sqRoot.querySelector('#sqSendLbl'); b.disabled=sqSel.size===0; l.textContent=sqSel.size?`Send request to ${sqSel.size} contact${sqSel.size>1?'s':''}`:'Select a contact'; }
+  let smYes=null;
+  function sqSetMode(m){ sqRoot.querySelectorAll('#sqMode button').forEach(x=>x.classList.toggle('on',x.dataset.m===m)); sqRoot.querySelectorAll('[data-sqm]').forEach(x=>x.hidden=x.dataset.sqm!==m);
+    sqRoot.querySelector('#sqTitle').textContent=m==='ask'?'Ask production to confirm stock':'Record a stock confirmation'; }
+  function sqSetYes(v){ smYes=v; sqRoot.querySelectorAll('#smSeg button').forEach(x=>x.classList.toggle('on',(x.dataset.v==='yes')===v)); sqRoot.querySelector('#smUntilF').style.display=v?'':'none'; sqRoot.querySelector('#smDueF').style.display=v?'none':''; sqRoot.querySelector('#smErr').style.display='none'; }
+  function sqHow(){ const h=sqRoot.querySelector('#smHow').value; sqRoot.querySelector('#smByHint').textContent=/Phone|Email/.test(h)?'required':'optional'; }
+  // opts.mode: 'ask' (default) | 'manual'; opts.available: preselect yes/no in manual mode; onManual(r) for a recorded confirmation
   function openStockReq(opts){
     if(!sqRoot) buildStockReq(); sqCur=opts; sqSel=new Set((opts.data&&opts.data.contacts)||[]);
+    smYes=null; sqRoot.querySelectorAll('#smSeg button').forEach(x=>x.classList.remove('on')); ['#smBy','#smUntil','#smDue','#smNotes'].forEach(k=>{ sqRoot.querySelector(k).value=''; }); sqRoot.querySelector('#smHow').selectedIndex=0; sqHow(); sqRoot.querySelector('#smErr').style.display='none';
+    sqRoot.querySelector('#smByList').innerHTML=(ML()?ML().contacts(opts.supplierName):[]).map(c=>`<option value="${c.name}">`).join('');
+    if(opts.available===true||opts.available===false) sqSetYes(opts.available); else { sqRoot.querySelector('#smUntilF').style.display=''; sqRoot.querySelector('#smDueF').style.display='none'; }
+    if(opts.suggestUntilISO) sqRoot.querySelector('#smUntil').value=opts.suggestUntilISO;
+    sqRoot.querySelector('#sqMode').style.display=opts.onManual?'':'none';
+    sqSetMode(opts.mode==='manual'&&opts.onManual?'manual':'ask');
     sqRoot.querySelector('#sqSub').innerHTML=`<b>${opts.productName}</b> \u00b7 ${opts.supplierName} \u00b7 confirm availability &amp; reservation.`;
     const col=sqRoot.querySelector('#sqColour'), sz=sqRoot.querySelector('#sqSize');
     col.innerHTML=(opts.colours||['Standard']).map(c=>`<option>${c}</option>`).join('');

@@ -37,7 +37,7 @@
     ['projects','Projects',c=>c.projects||0],['orders','Orders',c=>c.totalOrders||0],['spend','Total spend',c=>num(c.totalSpend)],['spend12','Last 12 months',c=>num(c.spend12)],
     ['credit','Credit used',c=>credit(c)??-1],['last','Last order',c=>c.lastOrder?new Date(c.lastOrder).getTime()||0:0],['status','Status',c=>c.status||''],['onb','Onboarding',c=>window.MSONB?MSONB.progress(c.id):100],['since','Since',c=>c.since?new Date('1 '+c.since).getTime()||0:0]];
   const onbCell=o=>{ if(window.MSLEAD&&MSLEAD.get(o.id)) return MSLEAD.cellHTML(o.id); if(!window.MSONB||o.status==='draft') return '<span class="ot-sub">—</span>'; const p=MSONB.progress(o.id); if(p>=100) return '<span class="ot-onb ok">Complete</span>';
-    return `<span class="ot-onb"><i style="--p:${p}%"></i>${p}%</span>`; };
+    return `<span class="ot-onb"><i style="--p:${p}%"></i>${p}%</span><small class="ot-jt" style="display:block;font-size:11px;font-weight:800;color:var(--periwinkle-deep)">Full onboarding</small>`; };
   const SCOLS=[['flag','',o=>isF(o)?(MSFLAG.get(fk(o),o.flag).level==='red'?2:1):0],['name','Supplier',s=>s.name.toLowerCase()],['contact','Main contact',s=>((mainSup(s)||{}).n||'').toLowerCase()],['region','Region',region],['kind','Type',s=>s.kind||''],
     ['conn','Connection',conn],['products','Products',s=>s.products||0],['store','In your store',s=>(storeCount(s)||{}).store||0],['orders','Orders',s=>s.totalOrders||0],['spend','Spend',s=>num(s.totalSpend)],
 ['svc','Delivery on time',s=>(s.service||{}).deliveryMet||0],['status','Status',s=>s.status||''],['since','Since',s=>num(s.since)]];

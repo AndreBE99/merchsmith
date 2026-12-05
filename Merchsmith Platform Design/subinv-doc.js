@@ -47,7 +47,7 @@ window.MSSUBINV=window.MSSUBINV||(function(){
       ?`<div class="nb"><h4>About this charge</h4><p>A one-off fee for setting up your Merchsmith platform: your store and domain, brand and colourway, supplier connections and onboarding for your team. It is charged once, when you sign up, alongside your first month. <b>This fee is non-refundable</b>, including if you cancel your subscription.</p></div>`
       :`<div class="nb"><h4>About your subscription</h4><p>Charged monthly in advance on your billing date. Your plan includes the whole platform; only the base, included seats and the rate for extra seats change between plans. Seats are counted on the billing date — customer and supplier users are never billed. Manage your plan and team in <b>Settings › Subscription</b>.</p></div>`;
     return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${ONB?'Onboarding invoice':'Subscription invoice'} ${esc(D.no)}</title>
+<title>${esc(window.MSDOCNAME?MSDOCNAME.make({co:(D.account&&D.account.name)||(D.billTo&&D.billTo.company)||'',type:ONB?'Onboarding Invoice':'Subscription Invoice',no:D.no}):(ONB?'Onboarding invoice':'Subscription invoice')+' '+D.no)}</title>
 <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:wght@400;500&family=Mulish:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
 @page{size:A4;margin:0}

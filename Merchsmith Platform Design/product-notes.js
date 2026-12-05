@@ -108,7 +108,7 @@ window.MSNOTES=(function(){
     const r=rec(id); r.notes=r.notes||[];
     const u=me(), e={nid:'n'+Date.now()+Math.random().toString(36).slice(2,6),at:new Date().toISOString(),
       text:t,org:org(),who:u.name,role:u.role,vis:vis||'org',team:myTeam()};
-    r.notes.push(e); put(id,r); log(id,'note','added a note'); return e;
+    r.notes.push(e); put(id,r); log(id,'note','added a note'); mentioned(id,t,'note'); return e;
   }
   function editNote(id,nid,text){
     const r=rec(id); const n=(r.notes||[]).find(x=>x.nid===nid&&x.org===org()&&x.who===me().name); if(!n) return;
@@ -121,8 +121,13 @@ window.MSNOTES=(function(){
     const t=String(text||'').trim(); if(!t) return null;
     const r=rec(id); r.comments=r.comments||[];
     const u=me(), e={at:new Date().toISOString(),text:t,org:org(),who:u.name,role:u.role,vis:vis||'org',team:myTeam()};
-    r.comments.push(e); put(id,r); log(id,'comment','commented'); return e;
+    r.comments.push(e); put(id,r); log(id,'comment','commented'); mentioned(id,t,'comment'); return e;
   }
+  // anyone @mentioned gets a Mentioned notification linking back to this page
+  function mentioned(id,t,kind){ try{ const M=team().filter(n=>t.indexOf('@'+n)>=0); if(!M.length) return;
+      if(window.MSNOTIF&&MSNOTIF.push){ const r=(window.MSID&&MSID.current&&MSID.current())||'distributor';
+        M.forEach(n=>MSNOTIF.push(r,{ev:'mention',title:me().name+' mentioned '+n.split(' ')[0],body:'In a '+kind+': “'+t.slice(0,110)+'”',href:location.pathname.split('/').pop()+location.hash,to:n})); }
+      if(window.MStoast) MStoast(M.map(n=>n.split(' ')[0]).join(', ')+' notified'); }catch(e){} }
 
   /* ---------- events ---------- */
   function log(id,type,text){
@@ -183,8 +188,8 @@ window.MSNOTES=(function(){
   /* ---------- UI ---------- */
   function panelHTML(id,opts){
     opts=opts||{}; const tab=opts.tab||'notes';
-    const ns=notes(id), cs=comments(id), hs=history(id);
-    const ent=isEntity(id), subj=!ent?'this product':String(id).indexOf('user:')===0?'this person':'this organisation';
+    const ns=notes(id), cs=comments(id), hs=history(id).concat(opts.events||[]).filter(e=>e.at).sort((a,b)=>new Date(b.at)-new Date(a.at));
+    const ent=isEntity(id), subj=opts.subj||(!ent?'this product':String(id).indexOf('user:')===0?'this person':'this organisation');
     const who=ORGNAME[org()];
     const lock='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="10" width="15" height="10.5" rx="2.5"/><path d="M8 10V7.5a4 4 0 0 1 8 0V10"/></svg>';
     // products stay org-wide; people and organisations choose who can read each entry
@@ -222,18 +227,19 @@ window.MSNOTES=(function(){
         </div>
         <div class="pn-pane" data-pnpane="history" ${tab==='history'?'':'hidden'}>
           ${hs.length?`<ul class="pn-hist">${hs.map(e=>`<li><span class="pn-hi ${esc(e.type)}">${ICON[e.type]||'•'}</span>
-            <div><div class="pn-htx"><b>${esc(e.who||'—')}</b> ${esc(e.text)}</div><div class="pn-hat">${fmt(e.at)}</div></div></li>`).join('')}</ul>`
+            <div><div class="pn-htx">${e.who===''?'':'<b>'+esc(e.who||'—')+'</b> '}${esc(e.text)}</div><div class="pn-hat">${fmt(e.at)}</div></div></li>`).join('')}</ul>`
           :`<p class="pn-empty">No recorded changes yet.</p>`}
         </div>
       </div>
     </div>`;
   }
 
-  function wire(root,id,onChange){
+  // popts: the same options given to panelHTML (subj, events), kept when the panel redraws
+  function wire(root,id,onChange,popts){
     if(!root) return;
     const pn=root.querySelector('[data-pn]'); if(!pn) return;
     const redraw=tab=>{ const host=pn.parentNode;
-      host.innerHTML=panelHTML(id,{tab}); wire(host,id,onChange); if(onChange) onChange(); };
+      host.innerHTML=panelHTML(id,Object.assign({},popts,{tab})); wire(host,id,onChange,popts); if(onChange) onChange(); };
     pn.querySelectorAll('[data-pntab]').forEach(b=>b.onclick=()=>{
       pn.querySelectorAll('[data-pntab]').forEach(x=>x.classList.toggle('on',x===b));
       pn.querySelectorAll('[data-pnpane]').forEach(x=>x.hidden=x.dataset.pnpane!==b.dataset.pntab); });

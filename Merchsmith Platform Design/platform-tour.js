@@ -1,4 +1,5 @@
-/* platform-tour.js · MSTOUR — guided tour of the platform for a newly onboarded customer (Dec 2026)
+/* platform-tour.js · MSTOUR — guided tour of the platform after onboarding (Dec 2026)
+   v6: each organisation type has its own tour: customer, distributor and supplier (role from ms-tour-pending.role, else the identity).
    Starts on the dashboard after onboarding ("Show me around", localStorage ms-tour-pending {org,user,go:1}, or #tour=1).
    A spotlight moves round the real page (left menu items, header) with a card beside it: what it is and what you do there.
    Back / Next / Skip, arrow keys and Esc. Menu flyouts stay closed while the tour runs.
@@ -7,10 +8,43 @@
 window.MSTOUR=window.MSTOUR||(function(){
   const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
   const J=(k,d)=>{ try{ const v=JSON.parse(localStorage.getItem(k)||'null'); return v==null?d:v; }catch(e){ return d; } };
-  const org=()=>{ const p=J('ms-tour-pending',{}), C=((window.ORG_DATA&&ORG_DATA.customers)||[]).find(c=>c.id===(p.org||'citrix'))||{name:'your company'}; return C; };
+  const org=()=>{ const p=J('ms-tour-pending',{}), C=((window.ORG_DATA&&ORG_DATA.customers)||[]).find(c=>c.id===(p.org||'citrix'))||{name:p.name||'your company'}; return C; };
   const dist=()=>{ try{ return (window.MSORGD&&MSORGD.get('distributor').tradingName)||'Mojo Promotions'; }catch(e){ return 'Mojo Promotions'; } };
   const rail=k=>document.querySelector('.ms-side [data-k="'+k+'"]');
-  function steps(){ const C=org(), D=dist();
+  const role=()=>{ const p=J('ms-tour-pending',{}); return p.role||(window.MSID&&MSID.current&&MSID.current())||'customer'; };
+  const pname=fb=>J('ms-tour-pending',{}).name||fb;
+  function distSteps(){ const N=esc(pname(dist()));
+    return [
+      {c:1,kick:'Welcome',t:'Welcome to '+N+'’s platform',p:'Your store, your customers, your suppliers and your orders, all in one place and in your brand. Let’s take a quick look round: it takes about a minute.',cta:'Show me'},
+      {el:()=>rail('dash'),k:'dash',t:'Your dashboard',p:'Start here each day. It shows what needs you: projects awaiting approval, orders needing action, invoices and unread messages, plus how sales are going.'},
+      {el:()=>rail('leads'),k:'leads',t:'Leads',p:'Enquiries from your store and contact forms land here. Reply, turn them into a project, or invite the company as a customer.'},
+      {el:()=>rail('store'),k:'store',t:'Your store',p:'The store your customers see, with your range and prices. Each customer can have its own selection and pricing.'},
+      {el:()=>rail('proj'),k:'proj',t:'Projects',p:'Quotes and bigger jobs for your customers: put options together, send proofs, and turn approved projects into orders.'},
+      {el:()=>rail('ord'),k:'ord',t:'Orders',p:'Every order from approval to delivery: purchase orders to suppliers, proofs, dispatch and delivery, with anything that needs you flagged.'},
+      {el:()=>rail('orgs'),k:'orgs',t:'Customers and suppliers',p:'Invite customers here and they get a store in your brand. Connect the suppliers you buy from, or ask Merchsmith to invite a new one.'},
+      {el:()=>rail('chat'),k:'chat',t:'Chat, calendar, calls and email',p:'Message customers, suppliers and your team from any page. Your calendar, calls and sent emails sit just below.'},
+      {el:()=>rail('fin'),k:'fin',t:'Finance',p:'Customer invoices and statements, supplier invoices to approve, payments and remittances. Connect Xero or your accounts software here.'},
+      {el:()=>rail('sus'),k:'sus',t:'Sustainability',p:'Eco scores for your range and the impact of what each customer buys, ready for their reporting and yours.'},
+      {el:()=>rail('set'),k:'set',t:'Settings',p:'Your product range, store pages, branding, sales literature for quotes, your team and their roles.'},
+      {el:()=>document.querySelector('.header .headtools')||document.querySelector('.header'),t:'Notifications and your profile',p:'The bell shows what’s new. Your photo opens your profile, notification settings, this tour and sign-out.',side:'below'},
+      {c:1,done:1,kick:'You’re all set',t:'That’s the tour',p:'Your Merchsmith contact is a message away if you get stuck. Where would you like to start?'}
+    ]; }
+  function supSteps(){ const N=esc(pname('your company'));
+    return [
+      {c:1,kick:'Welcome',t:'Welcome to Merchsmith',p:'This is '+N+'’s supplier account. Orders, proof requests and enquiries from every distributor you work with come here, so there’s one place to look. It takes about a minute.',cta:'Show me'},
+      {el:()=>rail('dash'),k:'dash',t:'Your dashboard',p:'What needs you today, across all your distributors: open enquiries, proofs to upload, orders to fulfil and unread messages.'},
+      {el:()=>rail('prod'),k:'prod',t:'Products',p:'Your products as distributors see them. Keep prices, stock and lead times up to date, see which are in the Recommended range, and track Merchsmith’s approvals and placements.'},
+      {el:()=>rail('ord'),k:'ord',t:'Orders',p:'Purchase orders from distributors. Accept them, upload proofs, add dispatch and tracking, and send your invoice, all on the order.'},
+      {el:()=>rail('chat'),k:'chat',t:'Chat',p:'Distributors message you here about stock, samples and quotes. Each conversation is with one distributor, so nothing gets mixed up.'},
+      {el:()=>rail('cal'),k:'cal',t:'Calendar',p:'Meetings and calls with distributors and with Merchsmith.'},
+      {el:()=>rail('fin'),k:'fin',t:'Finance',p:'Placement billing for featured products and promotions. You’re only charged when you choose a placement.'},
+      {el:()=>rail('sus'),k:'sus',t:'Sustainability',p:'Your products’ eco scores and certifications. Distributors use these to pick greener options, so keep them current.'},
+      {el:()=>rail('set'),k:'set',t:'Settings',p:'Your company profile, logo, team and what each person can do.'},
+      {el:()=>document.querySelector('.header .headtools')||document.querySelector('.header'),t:'Notifications and your profile',p:'The bell shows what’s new. Your photo opens your profile, notification settings, this tour and sign-out.',side:'below'},
+      {c:1,done:1,kick:'You’re all set',t:'That’s the tour',p:'Merchsmith is reviewing your account. Your Merchsmith contact is a message away in Chat if you have questions.'}
+    ]; }
+  function steps(){ const r=role(); if(r==='distributor') return distSteps().filter(s=>s.c||s.el()); if(r==='supplier') return supSteps().filter(s=>s.c||s.el());
+    const C=org(), D=dist();
     return [
       {c:1,kick:'Welcome',t:'Welcome to '+esc(C.name)+'’s platform',p:'Everything you need to order branded merchandise with '+esc(D)+' lives here. Let’s take a quick look round: it takes about a minute.',cta:'Show me'},
       {el:()=>rail('dash'),k:'dash',t:'Your dashboard',p:'Start here. It shows what needs you (proofs to approve, invoices to pay, unread messages) and how your orders are getting on.'},
@@ -25,6 +59,10 @@ window.MSTOUR=window.MSTOUR||(function(){
       {el:()=>document.querySelector('.header .headtools')||document.querySelector('.header'),t:'Notifications and your profile',p:'The bell shows what’s new. Your photo opens your profile, notification settings and sign-out.',side:'below'},
       {c:1,done:1,kick:'You’re all set',t:'That’s the tour',p:'If you get stuck, your account manager is a message away in Chat. Where would you like to start?'}
     ].filter(s=>s.c||s.el()); }
+  const doneCTA=()=>{ const r=role();
+    if(r==='distributor') return '<a class="mt-b" href="Merchsmith Distributor Settings.html#tab=storerange">Build your range</a><a class="mt-b g" href="Merchsmith Organisations.html#tab=customers">Invite a customer</a>';
+    if(r==='supplier') return '<a class="mt-b" href="Merchsmith Supplier Portal.html#tab=products">Your products</a><a class="mt-b g" href="Merchsmith Orders.html">Orders</a>';
+    return '<a class="mt-b" href="Merchsmith Store.html">Browse the store</a><a class="mt-b g" href="Merchsmith Create Project.html#new">Start a project</a>'; };
   let S=[], i=0, w=null;
   function start(){ if(w) return; S=steps(); i=0; w=document.createElement('div'); w.className='mt';
     document.documentElement.classList.add('mt-active'); w.innerHTML='<div class="mt-dim"></div><div class="mt-hole"></div><div class="mt-card" role="dialog" aria-modal="true" aria-live="polite"></div>'; document.body.appendChild(w);
@@ -43,7 +81,7 @@ window.MSTOUR=window.MSTOUR||(function(){
     card.innerHTML=`${s.c?`<div class="mt-ic">${s.done?'<svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="24"/><path d="M15 27l7 7 15-15"/></svg>':'<svg viewBox="0 0 24 24"><path d="M12 3l2.6 5.6L20 9.3l-4 4 1 5.7-5-2.8-5 2.8 1-5.7-4-4 5.4-.7z"/></svg>'}</div>`:''}
       ${s.kick?`<span class="mt-k">${s.kick}</span>`:`<span class="mt-k">${at} of ${n}</span>`}<h3>${s.t}</h3><p>${s.p}</p>
       ${s.c?'':`<div class="mt-dots">${S.filter(x=>!x.c).map((x,j)=>`<i class="${j<at-1?'d':j===at-1?'on':''}"></i>`).join('')}</div>`}
-      <div class="mt-f">${s.done?`<a class="mt-b" href="Merchsmith Store.html">Browse the store</a><a class="mt-b g" href="Merchsmith Create Project.html#new">Start a project</a><button type="button" class="mt-l" data-mtx>Close</button>`
+      <div class="mt-f">${s.done?`${doneCTA()}<button type="button" class="mt-l" data-mtx>Close</button>`
         :`${i===0?'<button type="button" class="mt-l" data-mtx>Not now</button>':'<button type="button" class="mt-l" data-mtx>Skip tour</button>'}<span class="mt-sp"></span>${i>0?'<button type="button" class="mt-b g" data-mtp>Back</button>':''}<button type="button" class="mt-b" data-mtn>${s.cta||(i===S.length-2?'Finish':'Next')}<svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>`}</div>`;
     card.querySelectorAll('[data-mtx]').forEach(b=>b.onclick=()=>end(!!s.done)); const nb=card.querySelector('[data-mtn]'); if(nb) nb.onclick=next; const pb=card.querySelector('[data-mtp]'); if(pb) pb.onclick=prev;
     place(); setTimeout(()=>{ const f=card.querySelector('[data-mtn],a.mt-b'); if(f) f.focus({preventScroll:true}); },50); if(s.done) burst(); }
@@ -95,11 +133,11 @@ window.MSTOUR=window.MSTOUR||(function(){
   // auto-start after onboarding (or #tour=1), once the menu is on the page
   const want=()=>/[#&]tour=1\b/.test(location.hash)||(J('ms-tour-pending',null)||{}).go;
   // dashboard nudge for new customers: their first four weeks after setup, until they take the tour or close it
-  function nudge(){ try{ if(!(window.MSID&&MSID.current&&MSID.current()==='customer')) return; if(!/Home\.html/i.test(decodeURIComponent(location.pathname))) return; if(document.querySelector('.mt-nudge')) return;
-      const me=(MSID.get&&MSID.get().who)||'me', ob=J('ms-onboard-v2',{}), fin=Object.values(ob.orgs||{}).map(o=>o&&o.finished).filter(Boolean).sort().pop();
+  function nudge(){ try{ const R=window.MSID&&MSID.current&&MSID.current(); if(!['customer','distributor','supplier'].includes(R)) return; if(!/Home\.html/i.test(decodeURIComponent(location.pathname))) return; if(document.querySelector('.mt-nudge')) return;
+      const me=(MSID.get&&MSID.get().who)||'me', fins=R==='customer'?Object.values(J('ms-onboard-v2',{}).orgs||{}):Object.values(J(R==='distributor'?'ms-donb':'ms-sonb',{})), fin=fins.map(o=>o&&o.finished).filter(Boolean).sort().pop();
       if(!fin||Date.now()-new Date(fin)>28*864e5||J('ms-tour-done',{})[me]||J('ms-tour-nudge-off',{})[me]) return;
       const m=document.getElementById('main')||document.querySelector('.main'); if(!m) return; const b=document.createElement('div'); b.className='mt-nudge';
-      b.innerHTML='<span class="mt-ni"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg></span><div><b>New here? Take a 1-minute tour</b><span>See where everything is: your store, brand assets, projects, orders and more.</span></div><button type="button" class="mt-b" data-mtgo>Show me around</button><button type="button" class="mt-nx" aria-label="Hide this" title="Hide this">×</button>';
+      b.innerHTML='<span class="mt-ni"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg></span><div><b>New here? Take a 1-minute tour</b><span>'+({distributor:'See where everything is: leads, your store, projects, orders, customers and suppliers.',supplier:'See where everything is: your products, orders from distributors, chat and finance.'}[R]||'See where everything is: your store, brand assets, projects, orders and more.')+'</span></div><button type="button" class="mt-b" data-mtgo>Show me around</button><button type="button" class="mt-nx" aria-label="Hide this" title="Hide this">×</button>';
       m.prepend(b); b.querySelector('[data-mtgo]').onclick=()=>{ b.remove(); start(); };
       b.querySelector('.mt-nx').onclick=()=>{ const o=J('ms-tour-nudge-off',{}); o[me]=new Date().toISOString(); try{ localStorage.setItem('ms-tour-nudge-off',JSON.stringify(o)); }catch(e){} b.classList.add('out'); setTimeout(()=>b.remove(),300); }; }catch(e){} }
   const boot=()=>{ setTimeout(nudge,600); if(!want()) return; let n=0; const iv=setInterval(()=>{ if(document.querySelector('.ms-side [data-k]')||++n>40){ clearInterval(iv); history.replaceState(null,'',location.href.replace(/&?tour=1/,'').replace(/#$/,'')); setTimeout(start,500); } },100); };

@@ -132,7 +132,7 @@
       +'</div></div>'; }
   function onbBlock(c){ const M=window.MSONB; if(!M||M.legacy(c.id)||c.status==='draft'||(window.MSLEAD&&MSLEAD.get(c.id))) return ''; const s=M.state(c.id), p=M.progress(c.id), fd=d=>new Date(d).toLocaleDateString('en-GB',{day:'numeric',month:'short'});
     const last=(s.reminders||[]).slice(-1)[0];
-    return '<details class="dwr-sec onb-fold"><summary class="sec-hd"><h4>Onboarding · '+(p>=100?'complete':p+'%')+'</h4>'+(p<100?'<a class="seclink" href="#" data-onbrem="'+esc(c.id)+'">Send reminder ›</a>':'')+'</summary><div class="onb-l">'
+    return '<details class="dwr-sec onb-fold"><summary class="sec-hd"><h4>Full onboarding · '+(p>=100?'complete':p+'%')+'</h4>'+(p<100?'<a class="seclink" href="#" data-onbrem="'+esc(c.id)+'">Send reminder ›</a>':'')+'</summary><div class="onb-l">'
       +M.ORG_STEPS.map(([k,l])=>{ const d=s.steps[k]; return '<div class="onb-r'+(d?(d.skipped?' sk':' ok'):'')+'"><i>'+(d&&!d.skipped?'✓':'')+'</i><span>'+esc(l)+'</span><small>'+(d?esc(d.by)+' · '+fd(d.at):'Not done')+'</small></div>'; }).join('')
       +'</div><p class="onb-n">'+(s.finished?'Finished '+fd(s.finished)+' by '+esc(s.finishedBy||''):s.started?'Started '+fd(s.started)+'. Ordering opens when every step is done.':'Not started yet. The main contact hasn’t opened their invitation.')+(last?' Last reminder sent '+fd(last.at)+(last.auto?' (automatic)':'')+'.':' Reminders go automatically after 3 and 7 days without progress.')+'</p></details>'; }
   /* ---------- Brand (Nov 2026) ----------

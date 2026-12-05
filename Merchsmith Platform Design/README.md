@@ -30,11 +30,14 @@ Anything left out is listed below.
 - `Merchsmith Create Project.html`
 - `Merchsmith Credit Note Preview.html`
 - `Merchsmith Customer Finance.html`
+- `Merchsmith Customer Onboarding - Team Member.html`
 - `Merchsmith Customer Onboarding.html`
 - `Merchsmith Customer Settings.html`
 - `Merchsmith Customer Sign Up.html`
+- `Merchsmith Customer Welcome Back.html`
 - `Merchsmith Delivery Note Preview.html`
 - `Merchsmith Developer Index.html`
+- `Merchsmith Distributor Onboarding - Team Member.html`
 - `Merchsmith Distributor Onboarding.html`
 - `Merchsmith Distributor Projects.html`
 - `Merchsmith Distributor Settings.html`
@@ -60,12 +63,14 @@ Anything left out is listed below.
 - `Merchsmith Platform Brief.html`
 - `Merchsmith Pro Forma Preview.html`
 - `Merchsmith Product Feed Spec.html`
+- `Merchsmith Product Modal Consistency.html`
 - `Merchsmith Profile.html`
 - `Merchsmith Project - Autumn Giveaways - Previous.html`
 - `Merchsmith Project - Autumn Giveaways - Rail Modal.html`
 - `Merchsmith Project - Autumn Giveaways.html`
 - `Merchsmith Project Sheet (Detailed).html`
 - `Merchsmith Project Sheet.html`
+- `Merchsmith Project Statuses.html`
 - `Merchsmith Projects.html`
 - `Merchsmith Proof Preview.html`
 - `Merchsmith Purchase Order Preview.html`
@@ -81,9 +86,11 @@ Anything left out is listed below.
 - `Merchsmith Store Home (Mockup).html`
 - `Merchsmith Store.html`
 - `Merchsmith Subscription Invoice.html`
+- `Merchsmith Supplier Onboarding - Team Member.html`
 - `Merchsmith Supplier Onboarding.html`
 - `Merchsmith Supplier Portal.html`
 - `Merchsmith Sustainability.html`
+- `Merchsmith Tab Header Options.html`
 - `Merchsmith Team.html`
 - `Merchsmith Two-Supplier Developer Guide.dc.html`
 - `Merchsmith User Roles.html`
@@ -153,6 +160,12 @@ Anything left out is listed below.
 - `assets/mockup-p10.jpg`
 - `assets/mockup-p7.jpg`
 - `assets/mockup-p8.jpg`
+- `assets/modal-review/design.jpg`
+- `assets/modal-review/price.jpg`
+- `assets/modal-review/sample-options.jpg`
+- `assets/modal-review/sample.jpg`
+- `assets/modal-review/stock-all.jpg`
+- `assets/modal-review/stock.jpg`
 - `assets/pay-amex.png`
 - `assets/pay-mastercard.png`
 - `assets/pay-visa.png`
@@ -204,6 +217,7 @@ Anything left out is listed below.
 - `cust-brand.js`
 - `cust-checklist.js`
 - `cust-dash.js`
+- `cust-gate.js`
 - `cust-lead.js`
 - `cust-onboard.js`
 - `cust-setup-card.js`
@@ -226,6 +240,7 @@ Anything left out is listed below.
 - `dist-storehome.js`
 - `dist-storerange.js`
 - `dist-users.js`
+- `doc-name.js`
 - `emails.js`
 - `erasure.js`
 - `favicon.svg`
@@ -276,6 +291,7 @@ Anything left out is listed below.
 - `orders-table.js`
 - `org-data.js`
 - `org-map.js`
+- `org-onboard.js`
 - `org-page.js`
 - `org-profile.js`
 - `org-stats.js`
@@ -1252,6 +1268,7 @@ Anything left out is listed below.
 - `uploads/screenshots/statusref-flow.png`
 - `uploads/stockfeed_9dcba4da_ea55_2788_c114_085cd8f5a4cb_v3.json`
 - `via-us.js`
+- `welcome-back.js`
 - `work-calendar.js`
 - `_runtime/` — what runs the pages in a browser; not part of the design
 
@@ -1259,7 +1276,7 @@ Anything left out is listed below.
 
 Unpack the zip, then double-click a page to open it. Each page has one added script tag, which loads `_runtime/open-from-disk.js`.
 `_runtime/` holds copies of the text files as they were at export, so a page opened this way doesn’t show later edits to them. Files over 8 MB have no copy, and copies stop at 128 MB in all.
-After editing, or if a page looks empty or broken, start a local web server in this folder (for example `python3 -m http.server`) and open the page through it.
+After editing, or if a page looks empty or broken, start a local web server in this folder (for example `python3 -I -m http.server`) and open the page through it.
 A page that relies on the editor, or calls Claude, may not run from a folder.
 
 ## Left out of this export

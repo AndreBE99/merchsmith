@@ -13,6 +13,18 @@
                             users:{orgId|userKey:{steps:{…}}}}
    URL: ?org=<customerId>&u=<email or name>  (defaults to the newest invited customer, else Citrix)
    window.MSONB: orgReady(id) · progress(id) · state(id) · ORG_STEPS · remind(id)
+   Quick sign-up customers (Dec 2026): after signing up from a shared project they finish setting up HERE, not on
+   Check your details. Their sign-up counts as Account terms (Your details is still asked, filled in from the sign-up,
+   for their photo and phone; no password, they set one when signing up); anything already confirmed on Check your
+   details counts as done; each organisation step they finish here is also recorded as checked ('ms-cust-lead' checks:
+   org→company, brand, delivery, billing, team), so the lock (cust-gate.js) and ordering open when they finish.
+   At their own pace (Dec 2026): quick sign-up customers can Skip for now on any step (a skipped step still counts as
+   left to do) and everyone can Save and finish later. ?step=<key> opens that step directly (the project card's chips).
+   A skipped step never counts as done: orgReady/progress ignore skipped steps.
+   A step the customer fills in is done when its required (*) fields are complete, however they leave it (Continue, Back,
+   a step in the step bar, Skip for now, Save and finish later). Steps the distributor filled in (Organisation, Delivery,
+   Billing) and steps with nothing required (Notifications, Brand, Team), plus Account terms, need the customer’s own
+   “Looks right”: untouched, they’re never marked done just by being opened.
    ============================================================ */
 window.MSONB=window.MSONB||(function(){
   const KEY='ms-onboard-v2', D=()=>window.ORG_DATA||{customers:[]};
@@ -23,8 +35,9 @@ window.MSONB=window.MSONB||(function(){
   const state=id=>db().orgs[id]||{steps:{}};
   // seeded customers that were already live before onboarding existed count as set up
   const legacy=id=>{ const c=D().customers.find(x=>x.id===id); return !!c&&!c._wiz&&c.status==='active'; };
-  const orgReady=id=>legacy(id)||ORG_STEPS.every(([k])=>state(id).steps[k]);
-  const progress=id=>{ if(legacy(id)) return 100; const s=state(id).steps; return Math.round(ORG_STEPS.filter(([k])=>s[k]).length/ORG_STEPS.length*100); };
+  const okStep=x=>!!(x&&!x.skipped);
+  const orgReady=id=>legacy(id)||ORG_STEPS.every(([k])=>okStep(state(id).steps[k]));
+  const progress=id=>{ if(legacy(id)) return 100; const s=state(id).steps; return Math.round(ORG_STEPS.filter(([k])=>okStep(s[k])).length/ORG_STEPS.length*100); };
   function remind(id,auto){ const o=db(); const s=o.orgs[id]=o.orgs[id]||{steps:{}}; (s.reminders=s.reminders||[]).push({at:new Date().toISOString(),auto:!!auto}); save(o);
     const c=D().customers.find(x=>x.id===id); try{ const k='ms-email-v1', e=JSON.parse(localStorage.getItem(k)||'{}'); if(e.sent&&e.sent.mojo&&c){ const u=mainOf(c);
       e.sent.mojo.unshift({id:'r'+Date.now().toString(36),tpl:'invite',to:{name:u?u.n:'',org:c.name,email:u?u.email:''},at:new Date().toISOString(),status:'delivered',thread:{type:'org',label:c.name+' · onboarding reminder',href:'Merchsmith Customer Onboarding.html?org='+id},replies:[]}); localStorage.setItem(k,JSON.stringify(e)); } }catch(x){} }
@@ -42,15 +55,29 @@ window.MSONB=window.MSONB||(function(){
     const brand=Object.assign({primary:'#4E5BA6',secondary:'#E8EAF6',accent:'#FF6A4D',ink:'#1E2033'},(function(){ const cs=getComputedStyle(document.documentElement), g=v=>(cs.getPropertyValue(v)||'').trim(); const o={}; [['primary','--periwinkle-deep'],['secondary','--tint-peri'],['accent','--flare'],['ink','--ink']].forEach(([k,v])=>{ if(g(v)) o[k]=g(v); }); return o; })());
     const logo=()=>(c.brand&&(c.brand.logoFull||c.brand.logoSq))||c.logo||'';
     const o0=db(); o0.orgs[c.id]=o0.orgs[c.id]||{steps:{}}; if(!o0.orgs[c.id].started) o0.orgs[c.id].started=new Date().toISOString(); o0.users[ukey]=o0.users[ukey]||{steps:{}}; save(o0);
-    const mark=(k,org,skipped)=>{ const o=db(); const tgt=org?o.orgs[c.id]:o.users[ukey]; tgt.steps[k]={by:user.n,at:new Date().toISOString(),skipped:!!skipped}; save(o); if(org&&window.MSNOTES) try{ MSNOTES.log('org:'+c.id,'onboarding',user.n+(skipped?' skipped ':' completed ')+'“'+(ORG_STEPS.find(s=>s[0]===k)||[0,k])[1]+'”'); }catch(e){} };
+    const mark=(k,org,skipped)=>{ const o=db(); const tgt=org?o.orgs[c.id]:o.users[ukey]; tgt.steps[k]={by:user.n,at:new Date().toISOString(),skipped:!!skipped}; save(o); if(org&&!skipped) leadCheck(k); if(org&&window.MSNOTES) try{ MSNOTES.log('org:'+c.id,'onboarding',user.n+(skipped?' skipped ':' completed ')+'“'+(ORG_STEPS.find(s=>s[0]===k)||[0,k])[1]+'”'); }catch(e){} };
     const done=(k,org)=>!!(org?state(c.id).steps[k]:(db().users[ukey]||{steps:{}}).steps[k]);
+    // quick sign-up: keep this setup and their "Check your details" record in step
+    const LMAP={org:'company',brand:'brand',delivery:'delivery',billing:'billing',team:'team'};
+    const leadRec=()=>{ try{ return (JSON.parse(localStorage.getItem('ms-cust-lead')||'{}')||{})[c.id]||null; }catch(e){ return null; } };
+    const leadCheck=k=>{ if(!LMAP[k]) return; try{ const A=JSON.parse(localStorage.getItem('ms-cust-lead')||'{}'), r=A[c.id]; if(!r) return; r.checks=r.checks||{}; if(!r.checks[LMAP[k]]) r.checks[LMAP[k]]={by:user.n,at:new Date().toISOString(),edited:false}; localStorage.setItem('ms-cust-lead',JSON.stringify(A)); }catch(e){} };
+    (function syncLead(){ const r=leadRec(); if(!r||!r.signup) return; const o=db(), os=o.orgs[c.id], us=o.users[ukey], at=new Date().toISOString();
+      if(us.steps.you&&us.steps.you.viaSignup) delete us.steps.you;   // Your details is asked again for the photo and phone (Dec 2026)
+      if(r.terms&&r.terms.at&&!os.steps.terms) os.steps.terms={by:r.terms.n||user.n,at:r.terms.at,skipped:false,viaSignup:true};
+      Object.keys(LMAP).forEach(k=>{ const x=(r.checks||{})[LMAP[k]]; if(x&&!os.steps[k]) os.steps[k]={by:x.by||user.n,at:x.at||at,skipped:false,viaDetails:true}; }); save(o); })();
     const notifyAM=(title,body)=>{ try{ if(window.MSNOTIF) MSNOTIF.push('distributor',{ev:'cust_new',title,body,href:'Merchsmith Organisations.html#org='+c.id}); }catch(e){} };
 
     // [key, label, org-only, required]
     const STEPS=[['welcome','Welcome',0,0],['you','Your details',0,1],['notify','Notifications',0,0],
       ...(isOrg?[['org','Organisation',1,1],['brand','Brand',1,1],['delivery','Delivery addresses',1,1],['billing','Billing & invoices',1,1],['terms','Account terms',1,1],['team','Your team',1,1]]:[]),
       ['finish','Done',0,0]];
-    let i=Math.max(0,STEPS.findIndex(s=>s[0]!=='welcome'&&s[0]!=='finish'&&!done(s[0],s[2]))); if(i<0) i=0; if(!done('welcome',0)&&!done('you',0)) i=0;
+    const quick=(()=>{ const r=leadRec(); return !!(r&&r.signup); })();
+    const hasLogin=quick&&String((leadRec().signup||{}).email||'').toLowerCase()===String(user.email||'').toLowerCase();   // signed up with a password already
+    const real=(k,org)=>{ const x=org?state(c.id).steps[k]:((db().users[ukey]||{steps:{}}).steps[k]); return okStep(x); };
+    // start at the step asked for (?step=), else the first one not done (skipped steps are still to do)
+    let i=Math.max(0,STEPS.findIndex(s=>s[0]!=='welcome'&&s[0]!=='finish'&&!real(s[0],s[2]))); if(i<0) i=0; if(!done('welcome',0)&&!done('you',0)&&!hasLogin) i=0;
+    { const want=q.get('step'), w=STEPS.findIndex(s=>s[0]===want); if(want&&w>0&&(done('you',0)||hasLogin)) i=w; }
+    const LATER=quick?'Merchsmith Project - Autumn Giveaways.html':'Merchsmith Store.html';
     let W={}, tourI=0, dir=1, prevI=-1;
     const addrs=()=>P&&P.addrBook?P.addrBook(c):(c.addresses||[]);
     const fld=(id,l,v,o)=>`<label class="ob-f${o&&o.w?' w':''}"><span>${l}${o&&o.req?' <em>*</em>':''}</span>${o&&o.area?`<textarea data-o="${id}" rows="3" placeholder="${esc(o.ph||'')}">${esc(v)}</textarea>`:`<input data-o="${id}" value="${esc(v)}"${o&&o.type?` type="${o.type}"`:''} placeholder="${esc((o&&o.ph)||'')}">`}</label>`;
@@ -70,7 +97,7 @@ window.MSONB=window.MSONB||(function(){
       if(k==='you') return `<h2>Your details</h2><p class="ob-lede">These are shown to your team and to Mojo Promotions.</p>
         <div class="ob-avrow"><span class="ob-av lg" data-av>${P?P.avHTML(user):''}</span><label class="ob-btn ghost">Add a photo<input type="file" accept="image/*" data-photo hidden></label></div>
         <div class="ob-grid">${fld('n','Full name',user.n,{req:1,w:1})}${fld('title','Job title',user.title||'',{req:1})}${fld('tel','Phone',user.tel||'',{type:'tel',req:1})}${fld('email','Email',user.email||'',{type:'email',req:1})}</div>
-        ${done('you',0)?'':`<div class="ob-grid">${fld('p1','Password',W.p1||'',{req:1,type:'password'})}${fld('p2','Confirm password',W.p2||'',{req:1,type:'password'})}</div><p class="ob-sm">At least 8 characters.</p>`}`;
+        ${done('you',0)||hasLogin?(hasLogin&&!done('you',0)?'<p class="ob-sm">We’ve filled in what you gave us when you signed up. Add a photo and your phone number so your team and Mojo Promotions know who you are.</p>':''):`<div class="ob-grid">${fld('p1','Password',W.p1||'',{req:1,type:'password'})}${fld('p2','Confirm password',W.p2||'',{req:1,type:'password'})}</div><p class="ob-sm">At least 8 characters.</p>`}`;
       if(k==='notify') return `<h2>How should we keep you posted?</h2><p class="ob-lede">You can change these any time in your profile.</p>
         <div class="ob-togs">${tog('n_proof','Proofs ready to approve','So nothing holds up your order',1)}${tog('n_order','Order updates','Dispatched, delivered or delayed',1)}${tog('n_invoice','Invoices',canOrder?'New and overdue invoices':'',canOrder)}${tog('n_chat','Messages from Mojo','Chat and @mentions',1)}${tog('n_digest','One daily summary email instead of individual emails','',0)}</div>`;
       if(k==='org') return `<h2>Organisation details</h2><p class="ob-lede">Mojo Promotions filled these in. Check they’re right. This is also your billing address.</p>
@@ -104,15 +131,15 @@ window.MSONB=window.MSONB||(function(){
       if(k==='project') return `<h2>Start your first project</h2><p class="ob-lede">Tell ${AM?esc(AM.n.split(' ')[0]):'Mojo'} what you’re after and they’ll come back with options. Or skip this for now.</p>
         <div class="ob-grid">${fld('pw','What do you need?',W.pw||'',{req:1,w:1,ph:'e.g. Welcome packs for new starters: tote, mug, notebook'})}${fld('pq','Roughly how many?',W.pq||'',{ph:'e.g. 250'})}${fld('pd','Needed by',W.pd||'',{type:'date'})}${fld('pb','Budget (optional)',W.pb||'',{ph:'e.g. £5,000'})}</div>`;
       const st=state(c.id).steps, ready=orgReady(c.id), skipped=STEPS.filter(s=>s[2]&&st[s[0]]&&st[s[0]].skipped);
-      return `<div class="ob-hero"><div class="ob-done-ic" aria-hidden="true"><svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="24"/><path d="M15 27l7 7 15-15"/></svg></div><span class="ob-kick">All set</span><h1>${ready?'You’re ready to order.':'You’re nearly there.'}</h1>
-        <p>${ready?esc(c.name)+'’s store is set up. Your team can start ordering.':'Your details are saved. '+esc((mainOf(c)||{}).n||'Your main contact')+' still needs to finish setting up '+esc(c.name)+' before anyone can order.'}</p>
+      return `<div class="ob-hero"><div class="ob-done-ic" aria-hidden="true"><svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="24"/><path d="M15 27l7 7 15-15"/></svg></div><span class="ob-kick">${quick&&!ready?'Progress saved':'All set'}</span><h1>${ready?'You’re ready to order.':'You’re nearly there.'}</h1>
+        <p>${ready?esc(c.name)+'’s store is set up. Your team can start ordering.':quick&&isOrg?'You’ve done what you can for now. Pick up the rest whenever suits you, from your project.':'Your details are saved. '+esc((mainOf(c)||{}).n||'Your main contact')+' still needs to finish setting up '+esc(c.name)+' before anyone can order.'}</p>
         <ul class="ob-sum">${STEPS.filter(s=>!['welcome','finish'].includes(s[0])).map(s=>{ const d=s[2]?st[s[0]]:(db().users[ukey]||{steps:{}}).steps[s[0]]; return `<li class="${d?(d.skipped?'sk':'ok'):''}"><i>${d&&!d.skipped?'✓':''}</i>${esc(s[1])}${d&&d.skipped?' <small>skipped</small>':''}</li>`; }).join('')}</ul>
-        <div class="ob-tourcta"><div><b>Take a 1-minute tour?</b><span>We’ll show you around ${esc(c.name)}’s platform: your dashboard, store, projects, orders, chat and invoices.</span></div><div class="ob-row"><button class="ob-btn" data-tour>Show me around<svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button><a class="ob-btn ghost" href="Merchsmith Home.html" data-skiptour>Skip, go to my dashboard</a></div></div>
+        ${quick&&!ready?`<div class="ob-tourcta"><div><b>${STEPS.filter(x=>x[2]&&!real(x[0],1)).length} step${STEPS.filter(x=>x[2]&&!real(x[0],1)).length===1?'':'s'} left, whenever suits you</b><span>Your progress is saved. Ordering and the rest of the platform open once ${esc(c.name)} is set up; your project is open now.</span></div><div class="ob-row"><a class="ob-btn" href="${LATER}">Back to your project<svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></a>${(()=>{ const n=STEPS.find(x=>x[2]&&!real(x[0],1)); return n?`<a class="ob-btn ghost" href="?org=${encodeURIComponent(c.id)}&u=${encodeURIComponent(user.email||'')}&step=${n[0]}">Do ${esc(n[1])} now</a>`:''; })()}</div></div>`:''}${quick&&!ready?'':`        <div class="ob-tourcta"><div><b>Take a 1-minute tour?</b><span>We’ll show you around ${esc(c.name)}’s platform: your dashboard, store, projects, orders, chat and invoices.</span></div><div class="ob-row"><button class="ob-btn" data-tour>Show me around<svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button><a class="ob-btn ghost" href="Merchsmith Home.html" data-skiptour>Skip, go to my dashboard</a></div></div>`}
         ${AM?`<div class="ob-note big"><span class="ob-kick">Next: meet your account manager</span>${amCard()}<p>“Hi ${esc(N?N.greet(user):'')}, I’m your main contact at Mojo Promotions for quotes, proofs, orders and anything else. A short intro call helps me understand what ${esc(c.name)} needs.”</p><div class="ob-row"><button class="ob-btn" data-ammeet>Book an intro call</button><button class="ob-btn ghost" data-amchat>Send a message</button>${AM.email?`<a class="ob-btn ghost" href="mailto:${esc(AM.email)}">Email</a>`:''}</div></div>`:''}</div>`; }
     function pv(){ const L=logo(); return `<div class="pvh" style="background:${esc(brand.primary)}">${L?`<img src="${esc(L)}" alt="">`:`<b>${esc(c.name)}</b>`}<i></i><i></i></div><div class="pvb" style="background:${esc(brand.secondary)};color:${esc(brand.ink)}"><span class="pvbd" style="background:${esc(brand.accent)}">New</span><h5 style="color:${esc(brand.ink)}">Welcome to your store</h5><p>Branded merchandise for ${esc(c.name)}.</p><span class="pvbt" style="background:${esc(brand.primary)}">Browse products</span></div>`; }
 
     function val(k){ const g=s=>{ const e=root.querySelector(`[data-o="${s}"]`); return e?e.value.trim():''; };
-      if(k==='you'){ const np=N?N.parts(root.querySelector('[data-o="n"]')):{}; if(N&&!np.firstName) return 'Add your first name.'; if(N&&!np.lastName) return 'Add your last name.'; if(!g('n')) return 'Add your name.'; if(!g('title')) return 'Add your job title.'; if(g('tel').replace(/[^0-9]/g,'').length<7) return 'Add a phone number.'; if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(g('email'))) return 'Add a valid email.'; if(!done('you',0)){ if(g('p1').length<8) return 'Your password needs at least 8 characters.'; if(g('p1')!==g('p2')) return 'The two passwords don’t match.'; } }
+      if(k==='you'){ const np=N?N.parts(root.querySelector('[data-o="n"]')):{}; if(N&&!np.firstName) return 'Add your first name.'; if(N&&!np.lastName) return 'Add your last name.'; if(!g('n')) return 'Add your name.'; if(!g('title')) return 'Add your job title.'; if(g('tel').replace(/[^0-9]/g,'').length<7) return 'Add a phone number.'; if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(g('email'))) return 'Add a valid email.'; if(!done('you',0)&&!hasLogin){ if(g('p1').length<8) return 'Your password needs at least 8 characters.'; if(g('p1')!==g('p2')) return 'The two passwords don’t match.'; } }
       if(k==='org'){ if(!g('name')) return 'Add your organisation name.'; if(A){ const e=A.validate(A.read(root.querySelector('[data-bill]')),'Billing address'); if(e.length) return e[0].charAt(0).toUpperCase()+e[0].slice(1); } }
       if(k==='delivery'&&!addrs().length) return 'Add at least one delivery address.';
       if(k==='billing'){ if(!g('bname')) return 'Add a billing contact.'; if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(g('bemail'))) return 'Add a valid invoice email.'; }
@@ -131,19 +158,35 @@ window.MSONB=window.MSONB||(function(){
 
     // stepper: every step between Welcome and Done, like Create Project (dot + label, line fills as you go)
     const SHORT={you:'Your details',notify:'Notifications',org:'Organisation',brand:'Brand',delivery:'Delivery',billing:'Billing',terms:'Terms',team:'Team'};
-    function stepper(){ const L=STEPS.filter(s=>s[0]!=='welcome'&&s[0]!=='finish'), cur=STEPS[i][0], ci=L.findIndex(s=>s[0]===cur), pct=ci<0?(cur==='finish'?100:0):Math.round(ci/Math.max(1,L.length-1)*100);
-      return `<nav class="ob-stp" aria-label="Setup steps"><div class="ob-stp-line"><i style="width:${pct}%"></i></div>${L.map((s,n)=>{ const dn=ci>n||cur==='finish'||(ci<0&&done(s[0],s[2])&&cur!=='welcome'), on=n===ci;
-        return `<div class="ob-stp-i${dn?' done':''}${on?' on':''}${prevI>=0&&dn&&STEPS[prevI]&&STEPS[prevI][0]===s[0]?' just':''}" style="--n:${n}"><span class="ob-stp-d">${dn?'<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></svg>':n+1}</span><span class="ob-stp-l">${esc(SHORT[s[0]]||s[1])}</span></div>`; }).join('')}</nav>`; }
+    // step bar: a tick only for steps actually done (skipped steps show a dash); click a step to jump to it
+    // (quick sign-up: any step; everyone else: any step already done, or the current one)
+    const stepMark=x=>{ const st=STEPS.find(y=>y[0]===x[0]); const v=st&&(st[2]?state(c.id).steps[st[0]]:((db().users[ukey]||{steps:{}}).steps[st[0]])); return v?(v.skipped?'skip':'done'):''; };
+    const CONFIRM=['notify','brand','team','terms'];   // nothing required: done only with “Looks right”
+    // “Looks right” only when there's something already filled in to confirm; otherwise the button says Continue
+    function prefilled(k){ const b=A?A.of(c):{}, okAddr=a=>!!(a&&a.addr1&&a.city&&a.postcode);
+      if(k==='org') return !!(c.name&&okAddr(b));
+      if(k==='delivery') return addrs().some(okAddr);   // a complete address, not just a default country
+      if(k==='billing') return !!((c.billingContact||'').trim()&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c.billingEmail||''));
+      if(k==='brand') return !!(logo()||(c.brand&&c.brand.colours));
+      return ['notify','team','terms'].includes(k); }
+    const lookRight=k=>(CONFIRM.includes(k)||['org','delivery','billing'].includes(k))&&!(W.touched||{})[k]&&prefilled(k);
+    function stepper(){ const L=STEPS.filter(s=>s[0]!=='welcome'&&s[0]!=='finish'), cur=STEPS[i][0], ci=L.findIndex(s=>s[0]===cur);
+      const nDone=L.filter(s=>stepMark(s)==='done').length, pct=Math.round(nDone/Math.max(1,L.length)*100);
+      return `<nav class="ob-stp" aria-label="Setup steps"><div class="ob-stp-line"><i style="width:${pct}%"></i></div>${L.map((s,n)=>{ const m=stepMark(s), dn=m==='done', sk=m==='skip', on=n===ci, can=!on&&(quick||dn);
+        return `<${can?'button type="button"':'div'} class="ob-stp-i${dn?' done':''}${sk?' skip':''}${on?' on':''}${can?' jump':''}${prevI>=0&&dn&&STEPS[prevI]&&STEPS[prevI][0]===s[0]?' just':''}" style="--n:${n}"${can?` data-jump="${s[0]}" title="Go to ${esc(SHORT[s[0]]||s[1])}${sk?' (skipped)':dn?' (done)':''}"`:''}><span class="ob-stp-d">${dn?'<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></svg>':sk?'–':n+1}</span><span class="ob-stp-l">${esc(SHORT[s[0]]||s[1])}${sk?'<small>Skipped</small>':''}</span></${can?'button':'div'}>`; }).join('')}</nav>`; }
     function draw(){ const [k,label,org,req]=STEPS[i], n=STEPS.length-1, pct=Math.round(i/n*100), first=i===0, last=k==='finish';
       document.documentElement.style.setProperty('--ob-p',brand.primary); document.documentElement.style.setProperty('--ob-s',brand.secondary);
       root.innerHTML=`<div class="ob-shell${first?' welcome':''}${last?' finish':''}">${first||last?`<div class="ob-glow" aria-hidden="true"><i></i><i></i><i></i></div>`:''}
-        ${first?'':`<div class="ob-head"><span class="ob-kick2">${last?'Setup complete':'Setting up '+esc(c.name)}</span>${stepper()}</div>`}
+        ${first?'':`<div class="ob-head"><span class="ob-kick2">${last?(quick&&!orgReady(c.id)?'Steps left: '+STEPS.filter(x=>x[2]&&!real(x[0],1)).length:'Setup complete'):'Setting up '+esc(c.name)}</span>${stepper()}</div>`}
         <main class="ob-main"><section class="ob-card${first||last?' hero':''} ${dir<0?'back':''}" style="--d:${dir}">${org&&!first?'<span class="ob-tag">For '+esc(c.name)+'</span>':''}${body(k)}<p class="ob-err" data-err hidden></p></section></main>
-        ${last?'':`<footer class="ob-foot"><div class="ob-foot-in">${first?'<span class="ob-foot-t">About '+(isOrg?'10':'2')+' minutes</span>':'<button class="ob-btn ghost" data-back><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>Back</button>'}<span class="ob-fill"></span>${!req&&!first&&!last?'<button class="ob-link" data-skip>Skip for now</button>':''}<button class="ob-btn" data-next>${first?(done('you',0)?'Continue':'Accept invitation'):k==='project'?'Send to '+(AM?esc(AM.n.split(' ')[0]):'Mojo'):k==='terms'?'Looks right':'Continue'}<svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button></div></footer>`}</div>`;
+        ${last?'':`<footer class="ob-foot"><div class="ob-foot-in">${first?'<span class="ob-foot-t">About '+(isOrg?'10':'2')+' minutes</span>':'<button class="ob-btn ghost" data-back><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>Back</button>'}<span class="ob-fill"></span>${quick&&!first&&!last?'<button class="ob-link" data-later title="Your progress is saved">Save and finish later</button>':''}${quick&&(!req||org||k==='you')&&!first&&!last?'<button class="ob-link" data-skip>Skip for now</button>':''}<button class="ob-btn" data-next>${first?(done('you',0)?'Continue':'Accept invitation'):k==='project'?'Send to '+(AM?esc(AM.n.split(' ')[0]):'Mojo'):lookRight(k)?'Looks right':'Continue'}<svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button></div></footer>`}</div>`;
       prevI=i;
       wire(k); window.scrollTo(0,0); }
     function err(t){ const e=root.querySelector('[data-err]'); e.hidden=!t; e.textContent=t||''; }
-    function go(d){ dir=d<0?-1:1; i=Math.max(0,Math.min(STEPS.length-1,i+d)); draw(); if(STEPS[i][0]==='finish'){ finish(); confetti(); } }
+    // steps already covered by the sign-up or confirmed on Check your details are passed over, not asked again
+    const synced=k=>{ const st=STEPS.find(x=>x[0]===k); if(!st) return false; const x=st[2]?state(c.id).steps[k]:((db().users[ukey]||{steps:{}}).steps[k]); return !!(x&&(x.viaSignup||x.viaDetails)); };
+    function go(d){ dir=d<0?-1:1; if(d>0&&quick){ // at their own pace: after a step, carry on to the next one still to do
+        let j=i+1; while(j<STEPS.length-1&&(real(STEPS[j][0],STEPS[j][2])||synced(STEPS[j][0]))) j++; d=j-i; } i=Math.max(0,Math.min(STEPS.length-1,i+d)); while(i>0&&i<STEPS.length-1&&synced(STEPS[i][0])) i+=dir; i=Math.max(0,Math.min(STEPS.length-1,i)); draw(); if(STEPS[i][0]==='finish'){ finish(); if(!quick||orgReady(c.id)) confetti(); } }
     // celebration in the distributor's colours
     function confetti(){ if(matchMedia('(prefers-reduced-motion: reduce)').matches) return; const cs=getComputedStyle(document.documentElement), C=[brand.primary,brand.accent||'#FF6A4D',cs.getPropertyValue('--periwinkle').trim()||'#8b8fe0','#ffd166','#7ef0b0'], w=document.createElement('div'); w.className='ob-conf';
       for(let n=0;n<90;n++){ const p=document.createElement('i'); p.style.cssText=`left:${50+(Math.random()-.5)*30}%;background:${C[n%C.length]};--dx:${(Math.random()-.5)*900}px;--dy:${-200-Math.random()*380}px;--r:${Math.random()*900-450}deg;animation-delay:${Math.random()*.25}s;width:${6+Math.random()*6}px;height:${8+Math.random()*8}px;border-radius:${Math.random()<.3?'50%':'2px'}`; w.appendChild(p); }
@@ -151,6 +194,7 @@ window.MSONB=window.MSONB||(function(){
     function finish(){ const o=db(), s=o.orgs[c.id]; if(orgReady(c.id)&&!s.finished&&isOrg){ s.finished=new Date().toISOString(); s.finishedBy=user.n; save(o);
         notifyAM(c.name+' finished setting up','Their store is ready to order. Set up by '+user.n+'.'); try{ if(window.MSNOTES) MSNOTES.log('org:'+c.id,'onboarding','Onboarding complete. Set up by '+user.n+'.'); }catch(e){} } }
     function wire(k){ const $=s=>root.querySelector(s);
+      W.touched=W.touched||{}; root._obK=k; if(!root._obT){ root._obT=1; const touch=e=>{ if(e&&e.target&&e.target.closest&&e.target.closest('.ob-card')) W.touched[root._obK]=true; }; root.addEventListener('input',touch); root.addEventListener('change',touch); }
       if(A) A.wire(root);
       const nm=$('[data-o="n"]'); if(nm&&N){ N.upgrade(nm,{pref:true,prefValue:user.pref||'',cls:'ob-f'}); const ls=root.querySelector('[data-nm="last"]'); if(ls){ const sp=ls.closest('label').querySelector('span'); if(sp&&!sp.querySelector('em')) sp.insertAdjacentHTML('beforeend',' <em class="nm-req">*</em>'); } }
       const ph=$('[data-photo]'); if(ph) ph.onchange=async()=>{ try{ W.photo=P?await P.readPhoto(ph.files[0]):''; $('[data-av]').innerHTML=`<img src="${W.photo}" alt="">`; }catch(e){ err(e.message); } };
@@ -171,11 +215,19 @@ window.MSONB=window.MSONB||(function(){
       const tb=$('[data-tour]'), st=$('[data-skiptour]'), enter=t=>{ try{ if(window.MSID&&MSID.set) MSID.set('customer'); localStorage.setItem('ms-tour-pending',JSON.stringify({org:c.id,user:user.n,at:Date.now(),go:t})); }catch(e){} };
       if(tb) tb.onclick=()=>{ enter(1); document.documentElement.classList.add('ob-unlock'); setTimeout(()=>{ location.href='Merchsmith Home.html#tour=1'; },450); };
       if(st) st.onclick=()=>{ enter(0); };
-      const bk=$('[data-back]'); if(bk) bk.onclick=()=>go(-1);
-      const sk=$('[data-skip]'); if(sk) sk.onclick=()=>{ mark(k,STEPS[i][2],true); go(1); };
-      const nx=$('[data-next]'); if(nx) nx.onclick=()=>{ const e=val(k); if(e) return err(e); saveStep(k);
-        if(k==='brand'&&W.brandDirty){ brandChanged(); notifyAM(c.name+' changed their brand',user.n+' updated their logo or colours during setup.'); W.brandDirty=false; }
-        mark(k,STEPS[i][2],false); go(1); }; }
+      const bk=$('[data-back]'); if(bk) bk.onclick=()=>{ commit(k,true); go(-1); };
+      const sk=$('[data-skip]'); if(sk) sk.onclick=()=>{ /* filled in already? then it's done, not skipped */ if(commit(k,true)&&!real(k,STEPS[i][2])) mark(k,STEPS[i][2],true); go(1); };
+      root.querySelectorAll('[data-jump]').forEach(b=>b.onclick=()=>{ const n=STEPS.findIndex(x=>x[0]===b.dataset.jump); if(n<0) return; commit(k,true); dir=n<i?-1:1; i=n; draw(); });
+      const lt=$('[data-later]'); if(lt) lt.onclick=()=>{ commit(k,true); /* done if the required fields are filled in; otherwise it stays on their list */ document.documentElement.classList.add('ob-unlock'); setTimeout(()=>{ location.href=LATER; },300); };
+      const nx=$('[data-next]'); if(nx) nx.onclick=()=>{ const e=commit(k); if(e&&e!=='skip') return err(e); go(1); };   /* welcome/finish have nothing to save */ }
+    // save the step and mark it done if its required fields are filled in; returns the first problem, if any
+    function commit(k,leaving){ if(k==='welcome'||k==='finish') return 'skip';
+      // leaving without the button: only a step they've filled in themselves, never one that needs “Looks right”
+      if(leaving&&(CONFIRM.includes(k)||!W.touched||!W.touched[k])) return 'skip';
+      const e=val(k); if(e) return e;
+      try{ saveStep(k); }catch(x){ return 'error'; }
+      if(k==='brand'&&W.brandDirty){ brandChanged(); notifyAM(c.name+' changed their brand',user.n+' updated their logo or colours during setup.'); W.brandDirty=false; }
+      mark(k,STEPS[i][2],false); return ''; }
     lockChrome(); draw(); }
   function lockChrome(){ const go=()=>{ const H=document.querySelector('.header'), S=document.querySelector('.ms-side'); if(!S||!S.isConnected) return false;
       document.documentElement.classList.add('ob-lock'); [H,S].forEach(e=>{ if(e){ e.setAttribute('inert',''); e.setAttribute('aria-hidden','true'); } });
@@ -198,7 +250,11 @@ window.MSONB=window.MSONB||(function(){
   .ob-stp-i.done .ob-stp-d{background:var(--ob-p,var(--periwinkle-deep));box-shadow:none;}
   .ob-stp-i.just .ob-stp-d{animation:obPop .5s cubic-bezier(.34,1.56,.64,1);} .ob-stp-i.just .ob-stp-d svg{animation:obTick .45s .15s ease both;}
   .ob-stp-i.on .ob-stp-d{background:var(--ob-p,var(--periwinkle-deep));color:#fff;box-shadow:0 0 0 5px color-mix(in srgb,var(--ob-p,#4E5BA6) 20%,transparent);animation:obPulse 1.8s ease-out 2;transform:scale(1.08);}
-  .ob-stp-l{font-size:11.5px;font-weight:700;color:var(--ink-3);text-align:center;white-space:nowrap;} .ob-stp-i.on .ob-stp-l,.ob-stp-i.done .ob-stp-l{color:var(--ink);}
+  .ob-stp-l{font-size:11.5px;font-weight:700;color:var(--ink-3);text-align:center;white-space:nowrap;}
+  button.ob-stp-i{font:inherit;border:0;background:none;padding:0;cursor:pointer;} button.ob-stp-i:hover .ob-stp-d{transform:scale(1.1);box-shadow:inset 0 0 0 2px var(--ob-p,var(--periwinkle-deep));} button.ob-stp-i:hover .ob-stp-l{color:var(--ob-p,var(--periwinkle-deep));}
+  .ob-stp-i.done.jump:hover .ob-stp-d{box-shadow:0 0 0 3px color-mix(in srgb,var(--ob-p,#4E5BA6) 25%,transparent);}
+  .ob-stp-i.skip .ob-stp-d{background:#fff;color:var(--ink-3);box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--ob-p,#4E5BA6) 22%,#fff);font-size:16px;}
+  .ob-stp-l small{display:block;font-size:10px;font-weight:700;color:var(--muted);} .ob-stp-i.on .ob-stp-l,.ob-stp-i.done .ob-stp-l{color:var(--ink);}
   @media(max-width:760px){ .ob-stp-l{display:none;} .ob-stp-i.on .ob-stp-l{display:block;position:absolute;top:40px;} .ob-stp-i{width:auto;} }
   .ob-card{animation:obIn .55s cubic-bezier(.22,.61,.36,1) both;} .ob-card.back{animation-name:obInB;}
   .ob-card>*{animation:obRise .5s cubic-bezier(.22,.61,.36,1) both;} ${[1,2,3,4,5,6,7,8].map(n=>`.ob-card>*:nth-child(${n}){animation-delay:${60+n*45}ms;}`).join('')}

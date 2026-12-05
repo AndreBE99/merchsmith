@@ -105,12 +105,12 @@ window.MSBILL=(function(){
     const close=()=>{ v.remove(); document.removeEventListener('keydown',k); }, k=e=>{ if(e.key==='Escape') close(); };
     document.addEventListener('keydown',k); v.addEventListener('mousedown',e=>{ if(e.target===v) close(); });
     v.querySelector('[data-dvx]').onclick=close;
-    v.querySelector('[data-dvpdf]').onclick=()=>{ try{ f.contentWindow.focus(); f.contentWindow.print(); }catch(e){} };
+    v.querySelector('[data-dvpdf]').onclick=()=>{ try{ if(window.MSDOCNAME) MSDOCNAME.print(f.contentWindow,f.contentDocument.title||title); else { f.contentWindow.focus(); f.contentWindow.print(); } }catch(e){} };
     return v; }
   function openInvoice(d,inv){ const b=get(d.id), det=b.details||{};
     if(window.MSSUBINV) return showDoc((inv.onboarding?'Onboarding invoice ':inv.status==='due'?'Next invoice (preview) ':'Subscription invoice ')+inv.no, MSSUBINV.render(docData(d,inv)));
     const w=window.open('','_blank'); if(!w) return;
-    w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${esc(inv.no)}</title><style>
+    w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${esc(window.MSDOCNAME?MSDOCNAME.make({co:d.name,type:'Subscription Invoice',no:inv.no}):inv.no)}</title><style>
       body{font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:#222;margin:48px auto;max-width:720px;padding:0 24px;font-size:14px;}
       h1{font-size:28px;margin:0 0 4px;font-weight:600} .mut{color:#777} table{width:100%;border-collapse:collapse;margin:28px 0}
       td,th{padding:10px 0;border-bottom:1px solid #eee;text-align:left} th{font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:#888}

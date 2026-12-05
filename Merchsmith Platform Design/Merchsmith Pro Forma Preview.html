@@ -1,9 +1,9 @@
 <!doctype html>
-<html><head><script src="./_runtime/open-from-disk.js" data-key="5442e177-d817-4fa3-a986-9781b8b5921a"></script><meta charset="utf-8"><title>Pro forma invoice preview</title>
+<html><head><script src="./_runtime/open-from-disk.js" data-key="5a5c60f1-0770-4c1c-a952-921503a78540"></script><meta charset="utf-8"><title>Pro forma invoice preview</title>
 <link rel="stylesheet" href="tokens.css">
 <script src="theme.js?v=13"></script>
 <script src="store-feed.js?v=2"></script>
-<script src="proforma-doc.js?v=105"></script>
+<script src="doc-name.js?v=1"></script><script src="proforma-doc.js?v=106"></script>
 </head><body>
 <script>
 /* Design preview for the pro forma invoice (D05 / D07). Sample data only (8 items, split deliveries, runs over 2+ A4 pages); the real documents are built from the order / basket. */
@@ -12,7 +12,7 @@ const PAID=/[?#&]paid\b/.test(location.search+location.hash);
 const CARD=/[?#&]card\b/.test(location.search);
 if(PAID){ DATA.paid=true; DATA.paidOn='Tue 27 Oct 2026'; }
 if(CARD&&!PAID){ DATA.no='PF-53001-R2'; DATA.revNote='R2 issued Mon 26 Oct 2026, replaces PF-53001 (pay by card)'; DATA.cardFee={pct:1.5,gross:Math.round(DATA.gross*1.5)/100}; DATA.payLink='pay.mojopromotions.co.uk'; }
-document.open(); document.write(MSPRO.render(DATA));;
+document.open(); document.write(MSPRO.render(DATA));; try{ if(MSPRO.fileName) document.title=MSPRO.fileName(DATA); }catch(e){}
 document.close();
 (function(){ const bar=document.createElement('div'); bar.setAttribute('data-noprint',''); bar.style.cssText='position:fixed;top:14px;right:14px;z-index:10;display:flex;gap:4px;background:#1e2033;border-radius:999px;padding:4px;font:700 12.5px Mulish,Arial,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.25)';
   [['Awaiting payment',''],['Switched to card (R2)','?card'],['Paid','?paid']].forEach(([l,q])=>{ const x=document.createElement('a'); x.textContent=l; x.href=location.pathname+q; const on=q==='?card'?CARD&&!PAID:q==='?paid'?PAID:!PAID&&!CARD; x.style.cssText='white-space:nowrap;text-decoration:none;border-radius:999px;padding:6px 12px;'+(on?'background:#fff;color:#1e2033':'color:#fff'); bar.appendChild(x); });

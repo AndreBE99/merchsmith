@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
-<head><script src="./_runtime/open-from-disk.js" data-key="5442e177-d817-4fa3-a986-9781b8b5921a"></script>
+<head><script src="./_runtime/open-from-disk.js" data-key="5a5c60f1-0770-4c1c-a952-921503a78540"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Merchsmith — Accept your invitation</title>
@@ -47,16 +47,24 @@ h1{font-family:var(--serif);font-weight:500;font-size:28px;line-height:1.15;marg
   <div class="card" id="card"></div>
   <p class="small">Prototype screen — shows what an invited person sees when they open their invitation link.</p>
 </div>
-<script src="identity.js?v=2"></script>
+<script src="identity.js?v=3"></script>
 <script src="avatars.js"></script>
 <script src="names.js?v=2"></script>
 <script src="address.js?v=1"></script>
 <script src="org-data.js?v=13"></script>
 <script src="admin-data.js?v=12"></script>
-<script src="product-notes.js?v=5"></script>
-<script src="people.js?v=21"></script>
+<script src="product-notes.js?v=6"></script>
+<script src="people.js?v=22"></script>
 <script src="erasure.js?v=1"></script>
-<script>(function(){ const q=new URLSearchParams(location.search), D=window.ORG_DATA; if(D&&(D.customers||[]).some(c=>c.id===q.get('org'))) location.replace('Merchsmith Customer Onboarding.html'+location.search); })();</script>
+<script>/* Retired as a page of its own (Dec 2026): invitation links still point here and are passed on to each organisation's own onboarding,
+   which has a team-member mode in the platform window, the right branding, notifications and the tour.
+   customer → Customer Onboarding · supplier → Supplier Onboarding ?s=&u= · Mojo Promotions (distributor) → Distributor Onboarding ?d=mojo&u=
+   Only Merchsmith's own operators (org=merchsmith) still see the simple card below. */
+(function(){ const q=new URLSearchParams(location.search), D=window.ORG_DATA||{}, org=q.get('org')||'', u=encodeURIComponent(q.get('u')||'');
+  let sup=(D.suppliers||[]).some(s=>s.id===org); try{ sup=sup||(JSON.parse(localStorage.getItem('ms-sup-new')||'{}').items||[]).some(s=>s.id===org); }catch(e){}
+  if((D.customers||[]).some(c=>c.id===org)) location.replace('Merchsmith Customer Onboarding.html'+location.search);
+  else if(org==='mojo') location.replace('Merchsmith Distributor Onboarding.html?d=mojo&u='+u);
+  else if(sup) location.replace('Merchsmith Supplier Onboarding.html?s='+encodeURIComponent(org)+'&u='+u); })();</script>
 <script>
 (function(){
   const P=window.MSPEOPLE, OD=window.ORG_DATA, A=window.ADMIN||{};
@@ -65,8 +73,7 @@ h1{font-family:var(--serif);font-weight:500;font-size:28px;line-height:1.15;marg
   const card=document.getElementById('card');
   // resolve the org + its people through the same store the rest of the app uses
   let org=null, teams=[];
-  if(orgKey==='mojo'){ org={name:'Mojo Promotions',initials:'MP',type:'distributor'}; teams=P.hydrate('mojo',OD.mojoTeams); }
-  else if(orgKey==='merchsmith'){ org={name:'Merchsmith',initials:'MS',type:'merchsmith'}; teams=[{name:'Operators',users:A.team||[]}]; P.hydrateContacts('merchsmith',A.team||[]); }
+  if(orgKey==='merchsmith'){ org={name:'Merchsmith',initials:'MS',type:'merchsmith'}; teams=[{name:'Operators',users:A.team||[]}]; P.hydrateContacts('merchsmith',A.team||[]); }
   else { const c=OD.customers.find(x=>x.id===orgKey), s=OD.suppliers.find(x=>x.id===orgKey);
     if(c){ org=Object.assign({type:'customer'},P.hydrateOrg(c.id,c)); teams=P.hydrate(c.id,c.teams); }
     else if(s){ org=Object.assign({type:'supplier'},P.hydrateOrg(s.id,s)); teams=[{name:'Contacts',users:P.hydrateContacts(s.id,s.contacts||[])}]; } }

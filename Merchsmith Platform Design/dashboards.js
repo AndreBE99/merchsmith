@@ -83,7 +83,9 @@ window.MSDASH=window.MSDASH||(function(){
       el.querySelector('[data-dcmp]').onchange=e=>{ S.cmp=e.target.value; save(); draw(); };
       const wd=el.querySelector('[data-dwday]'); if(wd) wd.onchange=()=>{ S.wday=+wd.value; save(); draw(); };
       const wn=el.querySelector('[data-dwdn]'); if(wn) wn.onchange=()=>{ const v=Math.max(1,Math.min(31,+wn.value||0)), T2=J('ms-targets-v2',{metric:'profit',members:[]}); T2.wd=T2.wd||{}; T2.wd[wn.dataset.dwdn]=v; P('ms-targets-v2',T2); if(S.wday>v) S.wday=v; save(); draw(); };
-      el.querySelector('[data-dprint]').onclick=()=>window.print();
+      // PDF name: <organisation> <Orders / Finance Report> <from ddmmyy>-<to ddmmyy>
+      el.querySelector('[data-dprint]').onclick=()=>{ if(!window.MSDOCNAME) return window.print(); const co={admin:'Merchsmith',customer:'Citrix',supplier:'BagWorks UK'}[opt.role]||'Mojo Promotions';
+        MSDOCNAME.print(window,MSDOCNAME.make({co,type:opt.page==='finance'?'Finance Report':'Orders Report',ver:MSDOCNAME.day(R.from)+'-'+MSDOCNAME.day(new Date(+R.to-DAY))})); };
       const nm=[...new Set(lines(opt.orders).map(amOf))].sort(); el.querySelectorAll('[data-dtgt]').forEach(b=>b.onclick=()=>targets(draw,nm));
       if(window.MSFX) MSFX.run(el,'dash-'+opt.page+'-'+opt.role); };
     const save=()=>{ const A=J(SKEY,{}); A[opt.page]=S; P(SKEY,A); };

@@ -118,7 +118,7 @@ window.HOME = {
     ],
     tasks:[
       {t:'Approve price — Recycled Cotton Tote', tag:'Price', warn:true},
-      {t:'Give feedback — Tech Travel Bag visual', tag:'Design'},
+      {t:'Reply to studio — Tech Travel Bag visual', tag:'Design'},
       {t:'Confirm delivery address — Autumn Giveaways', tag:'Delivery'},
       {t:'Review quote — Prodir Pen', tag:'Price'}
     ],

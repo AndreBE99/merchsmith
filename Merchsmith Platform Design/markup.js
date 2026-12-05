@@ -15,6 +15,10 @@ window.MSMARKUP=(function(){
   const sort=l=>l.slice().sort((a,b)=>a.over-b.over);
   function bands(){ try{ const v=JSON.parse(localStorage.getItem(KEY)||'null'); if(Array.isArray(v)) return sort(v); }catch(e){} return DEF.map(x=>Object.assign({},x)); }
   function save(l){ try{ localStorage.setItem(KEY,JSON.stringify(sort(l))); }catch(e){} }
+  // default number of days a submitted price stays valid (read by the product modal's Price tab)
+  const VKEY='ms-price-validity';
+  function validity(){ try{ const v=parseInt(localStorage.getItem(VKEY),10); if(v>0) return v; }catch(e){} return 30; }
+  function setValidity(n){ try{ localStorage.setItem(VKEY,String(Math.max(1,Math.round(n)))); }catch(e){} }
   function bandFor(cost){ const l=bands(); let b=l[0]; l.forEach(x=>{ if(cost>=x.over) b=x; }); return b; }
   function sell(cost){ const b=bandFor(cost); if(!b) return cost; return Math.max(cost*b.markup, cost+(+b.minProfit||0)); }
   const money=n=>'£'+Number(n||0).toLocaleString('en-GB',{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -37,8 +41,14 @@ window.MSMARKUP=(function(){
           <input data-mkn="markup" placeholder="Markup ×" inputmode="decimal"><input data-mkn="minProfit" placeholder="Min. profit (£)" inputmode="decimal">
           <button class="btn" data-mkadd>+ Add band</button></div>
         <p class="mk-err" data-mkerr hidden></p>
+      </div>
+      <div class="card mk-valid">
+        <div class="card-h"><h2>Price validity</h2><span class="tag">Default for new prices</span></div>
+        <p class="lede">How long a price stays valid once you submit it to the customer. When it runs out the price goes back to <b>Being checked</b> and has to be re-submitted. You can change it for a single product from its Price tab.</p>
+        <label class="mk-vrow"><span>Prices are valid for</span><input type="number" min="1" step="1" data-mkvalid value="${validity()}" aria-label="Days a price is valid for"><span>days from submission</span></label>
       </div>`;
       const err=el.querySelector('[data-mkerr]'), fail=t=>{ err.textContent=t; err.hidden=false; };
+      { const vi=el.querySelector('[data-mkvalid]'); vi.onchange=()=>{ const n=parseInt(vi.value,10); if(!(n>0)){ vi.value=validity(); return; } setValidity(n); vi.value=n; flash(); }; }
       el.querySelectorAll('[data-mk]').forEach(inp=>inp.onchange=()=>{ const [i,k]=inp.dataset.mk.split(':'), L=bands(), v=inp.value.trim();
         if(k==='name'){ L[+i].name=v||L[+i].name; }
         else { const n=parseFloat(v); if(!(n>0)){ inp.value=L[+i][k]; return fail(k==='over'?'Enter a cost above £0.':'Enter a markup above 0.'); }
@@ -75,7 +85,9 @@ window.MSMARKUP=(function(){
   .mk-add input:first-child{width:210px;} .mk-add input:focus{outline:0;border-color:var(--periwinkle);}
   .mk-add .btn{border-radius:999px;padding:13px 24px;font-size:15px;}
   .mk-err{color:#b4232c;font-size:13px;font-weight:600;margin:12px 0 0;}
+  .mk-valid{margin-top:22px;} .mk-vrow{display:flex;align-items:center;gap:12px;flex-wrap:wrap;font-size:15px;color:var(--ink-2);margin-top:6px;}
+  .mk-vrow input{font:inherit;font-size:15px;width:90px;border:1px solid var(--line);border-radius:10px;padding:10px 14px;background:#fff;text-align:right;} .mk-vrow input:focus{outline:0;border-color:var(--periwinkle);}
   @media(max-width:760px){.mk-h{display:none;}.mk-r{grid-template-columns:1fr 1fr;height:auto;padding:12px 14px;gap:10px;}}`;
   const tag=document.createElement('style'); tag.textContent=css; document.head.appendChild(tag);
-  return { bands, save, bandFor, sell, panel };
+  return { bands, save, bandFor, sell, panel, validity, setValidity };
 })();

@@ -11,6 +11,11 @@
             from an email (Log as lead on emails in a customer's Activity; leads@ forwarding address).
    New company → Share project & invite (creates the customer as a lead and hands over to cust-lead.js:
             sign-up, terms, Check your details). Existing customer → Add to project (existing or new).
+   Dec 2026: Share project & invite is labelled Quick sign-up. Existing customer + project → Send project link: the person gets a
+   'Welcome back' email; they sign in on Merchsmith Customer Welcome Back.html (welcome-back.js) and land in the project.
+   Stored on the lead as welcome:{to,email,project,msg,from,at}. New-company leads are checked against your customers
+   (name, website, email) with MSCUSTADD.check when it's loaded. Only this distributor's own customers and team are checked:
+   each distributor is its own environment, and the same email can have a separate login at another distributor.
    Visibility: distributor team only. Everyone sees all leads; the page opens on Mine (+ unassigned).
    Store: localStorage 'ms-leads-v1' {seq, items:[lead], settings}
    window.MSLEADS: mount(el) · all() · get(id) · create(d) · fromWeb(f) · fromEmail(e,s) · fromCustomer(c)
@@ -393,9 +398,12 @@ window.MSLEADS=window.MSLEADS||(function(){
           <div data-lxdup></div>`;
         const ce=M.q('[data-lxce]'), web=M.q('[data-lxweb]'), dup=M.q('[data-lxdup]');
         const chk=()=>{ const m=custByEmail(ce.value)||(web.value?customers().find(x=>String(x.domain||'').toLowerCase()===web.value.trim().toLowerCase().replace(/^https?:\/\//,'').replace(/^www\./,'').replace(/\/.*$/,'')):null);
-          dup.innerHTML=m?`<div class="lx-hint">This looks like <b>${esc(m.name)}</b>, an existing customer. <button type="button" data-lxuse="${esc(m.id)}">Log it against ${esc(m.name)}</button></div>`:'';
+          const R0=!m&&window.MSCUSTADD&&MSCUSTADD.check?MSCUSTADD.check({name:M.q('[data-lxco]').value,domain:web.value,emails:ce.value?[ce.value]:[]}):null, sim=R0&&R0.orgs[0];
+          dup.innerHTML=m?`<div class="lx-hint">This looks like <b>${esc(m.name)}</b>, an existing customer. <button type="button" data-lxuse="${esc(m.id)}">Log it against ${esc(m.name)}</button></div>`
+            :sim?`<div class="lx-hint">${sim.level==='exact'?'This may be':'Similar to'} <b>${esc(sim.c.name)}</b> (${esc(sim.why)}). <button type="button" data-lxuse="${esc(sim.c.id)}">Log it against ${esc(sim.c.name)}</button></div>`
+            :R0&&R0.people[0]?`<div class="lx-hint">${esc(R0.people[0].text)}.</div>`:'';
           const u=dup.querySelector('[data-lxuse]'); if(u) u.onclick=()=>{ pre.custId=u.dataset.lxuse; pre.contact={n:M.q('[data-lxcn]').value}; type='existing'; drawWho(); }; };
-        ce.oninput=chk; web.oninput=chk; if(!lockNew) chk(); } };
+        ce.oninput=chk; web.oninput=chk; const co0=M.q('[data-lxco]'); if(co0) co0.addEventListener('input',chk); if(!lockNew) chk(); } };
     M.qa('[data-lxtype]').forEach(b=>b.onclick=()=>{ type=b.dataset.lxtype; drawWho(); }); drawWho();
     let qRate='', qFl={}; M.qa('[data-lxqr]').forEach(b=>b.onclick=()=>{ qRate=qRate===b.dataset.lxqr?'':b.dataset.lxqr; M.qa('[data-lxqr]').forEach(x=>x.classList.toggle('on',x.dataset.lxqr===qRate)); });
     M.qa('[data-lxqf]').forEach(b=>b.onclick=()=>{ const k=b.dataset.lxqf; qFl[k]=!qFl[k]; b.classList.toggle('on',qFl[k]); });
@@ -465,6 +473,33 @@ window.MSLEADS=window.MSLEADS||(function(){
       upd(id,x=>{ const now=new Date().toISOString(); if(!projs(x).some(p=>p.name===name)) x.projects=projs(x).concat({name,isNew:mode==='new',at:now,pid}); delete x.project; if(['new','contacted'].includes(x.stage)) x.stage='proposal'; if(!x.repliedAt) x.repliedAt=now; log(x,(mode==='new'?'Added to a new project: ':'Added to the project: ')+name+'.','proj'); });
       M.close(); toast((mode==='new'?'Project created: ':'Added to ')+name,mode==='new'?['Set up project',setupUrl(get(id),name)]:['Open project',projUrl(name)]); done&&done(); }; }
 
+  /* ---------- existing customer: send a project link (they sign in on the Welcome back page) ---------- */
+  const WB_PAGE='Merchsmith Customer Welcome Back.html';
+  function welcomeBack(id,done){ const l=get(id), c=l&&cust(l.custId); if(!c) return toast('Link this lead to a customer first');
+    const L=people(c).filter(u=>u.status!=='deactivated'), pc=l.contact||{}, hit=L.find(u=>pc.email&&String(u.email||'').toLowerCase()===String(pc.email).toLowerCase())||L.find(u=>pc.n&&u.n===pc.n);
+    const P=projs(l); if(!P.length) return toast('Add it to a project first');
+    let to=hit||L.find(u=>u.status==='active')||L[0]||{}, custom=false;
+    const msgDef=(u,p)=>`Hi ${first(u.n)||'there'},\n\nThanks for getting in touch. I’ve added your request to ${p}. Sign in to see the ideas, comment on anything you like, and we can take it from there.\n\n${first(l.owner||me())}`;
+    const M=modal('Send project link','For someone who already has a login: they sign in and go straight to the project.',`
+      ${pc.n&&!hit?`<div class="lx-hint"><b>${esc(pc.n)}</b> isn’t on ${esc(c.name)}’s account yet, so they can’t sign in. Add them in <a href="Merchsmith Organisations.html#tab=customers">Organisations › ${esc(c.name)} › People</a> (they get a full invitation), or send the link to someone who is.</div>`:''}
+      <label class="lx-f"><span>Send to</span><select data-wbto>${L.map(u=>`<option value="${esc(u.email||u.n)}"${u===to?' selected':''}>${esc(u.n)}${u.title?' · '+esc(u.title):''}${u.status==='active'?'':' · '+(u.status==='invited'?'invited, not joined yet':'no login yet')}</option>`).join('')}</select></label>
+      <div data-wbnote></div>
+      <label class="lx-f"><span>Project</span><select data-wbp>${P.map(p=>`<option>${esc(p.name||p)}</option>`).join('')}</select></label>
+      <label class="lx-f"><span>Your message</span><textarea data-wbmsg rows="6">${esc(msgDef(to,(P[0].name||P[0])))}</textarea></label>
+      <p class="lx-note" style="margin:0">The email comes from ${esc(l.owner||me())} at ${esc(DIST())} with a <b>Sign in and see your project</b> button. No new account is made.</p>`,
+      `<button class="lx-btn ghost" data-lxmx>Cancel</button><button class="lx-btn" data-wbgo>Send link</button>`);
+    const pick=()=>L.find(u=>(u.email||u.n)===M.q('[data-wbto]').value)||{};
+    const note=()=>{ const u=pick(), n=M.q('[data-wbnote]'), go=M.q('[data-wbgo]');
+      n.innerHTML=u.status==='active'?`<p class="lx-note" style="margin:0">${esc(first(u.n))} signs in with ${esc(u.email)} and lands in the project.</p>`
+        :u.status==='invited'?`<div class="lx-hint">${esc(first(u.n))} hasn’t accepted their invitation yet. The link takes them to it first, then to the project.</div>`
+        :`<div class="lx-hint">${esc(first(u.n)||'This person')} has no login yet. Invite them to ${esc(c.name)} first.</div>`;
+      go.disabled=!(u.status==='active'||u.status==='invited')||!u.email; };
+    const re=()=>{ if(custom) return; M.q('[data-wbmsg]').value=msgDef(pick(),M.q('[data-wbp]').value); };
+    M.q('[data-wbto]').onchange=()=>{ note(); re(); }; M.q('[data-wbp]').onchange=re; M.q('[data-wbmsg]').oninput=()=>{ custom=true; }; note();
+    M.q('[data-wbgo]').onclick=()=>{ const u=pick(); if(!u.email) return; const p=M.q('[data-wbp]').value, now=new Date().toISOString();
+      upd(id,x=>{ x.welcome={to:u.n,email:u.email,project:p,msg:M.q('[data-wbmsg]').value,from:l.owner||me(),at:now}; if(['new','contacted'].includes(x.stage)) x.stage='proposal'; if(!x.repliedAt) x.repliedAt=now; log(x,'Sent '+u.n+' a link to '+p+'. They sign in and go straight to it.','email'); });
+      M.close(); toast('Project link sent to '+u.email,['Customer view',WB_PAGE+'#lead='+encodeURIComponent(id)]); done&&done(); }; }
+
   /* ---------- new company: create the customer and share a project ---------- */
   function shareInvite(id,done){ const l=get(id); if(!window.MSLEAD) return toast('Open this lead in Leads to share a project');
     let c=prospect(l)||(l.custId&&cust(l.custId));   // the prospect made when the lead came in (older leads: made now)
@@ -516,7 +551,7 @@ window.MSLEADS=window.MSLEADS||(function(){
           <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">${typeTag(l)}<span class="lx-tag ${l.stage==='won'?'ok':l.stage==='lost'?'late':l.stage==='quiet'?'warn':''}">${esc(SL(l.stage))}${l.stage==='lost'&&l.lostReason?' · '+esc(l.lostReason):''}${l.stage==='closed'&&l.closeReason?' · '+esc(l.closeReason):''}</span>${replyTag(l,true)}${rateTag(l)}${flags(l)}</div>
           <div class="lx-acts">${closed?`<button class="lx-btn ghost sm" data-lxreopen>Reopen</button><button class="lx-btn ghost sm" data-lxedit>Edit</button>`:`
             <button class="lx-btn sm" data-lxr>Reply</button><button class="lx-btn ghost sm" data-lxedit>Edit</button><button class="lx-btn ghost sm" data-lxcall>Log a call</button><button class="lx-btn ghost sm" data-lxnote>Add a note</button>
-            ${l.type==='existing'?`<button class="lx-btn ghost sm" data-lxproj>${projs(l).length?'Add another project':'Add to a project'}</button>`:`${projs(l).length?'':'<button class="lx-btn ghost sm" data-lxproj>Start a project</button>'}<button class="lx-btn ghost sm" data-lxshare>${R&&R.invitedAt?'Change invite':'Share project &amp; invite'}</button>`}
+            ${l.type==='existing'?`<button class="lx-btn ghost sm" data-lxproj>${projs(l).length?'Add another project':'Add to a project'}</button>${projs(l).length?`<button class="lx-btn ghost sm" data-lxwb title="They sign in from the email and go straight to the project">${l.welcome?'Send project link again':'Send project link'}</button>`:''}`:`${projs(l).length?'':'<button class="lx-btn ghost sm" data-lxproj>Start a project</button>'}<button class="lx-btn ghost sm" data-lxshare title="Quick sign-up: they create a login and go straight to the project">${R&&R.invitedAt?'Change invite':'Share project &amp; invite · quick sign-up'}</button>`}
             ${['contacted','proposal'].includes(l.stage)?'<button class="lx-btn ghost sm" data-lxquiet>Gone quiet</button>':''}<button class="lx-btn ghost sm" data-lxwon>Won</button><button class="lx-btn ghost sm" data-lxlost style="color:#b42318">Lost</button><button class="lx-btn ghost sm" data-lxclose>Close</button>`}</div></div>
         <div class="lx-db">
           ${(()=>{ const er=window.MSERASE?MSERASE.forKey('mojo',l.id):null; return er?'<div class="lx-sec">'+MSERASE.statusHTML(er)+'</div>':''; })()}
@@ -631,7 +666,7 @@ window.MSLEADS=window.MSLEADS||(function(){
       on('[data-lxndy]',e=>{ const i=+e.currentTarget.dataset.lxndy; upd(id,x=>{ const n=(x.notes||[])[i]; if(!n) return; x.notes.splice(i,1); log(x,'Note deleted (by '+me()+').','note'); }); st.nd=undefined; after(); });
       on('[data-lxunquiet]',()=>{ upd(id,x=>{ const to=x.quietFrom&&x.quietFrom!=='quiet'?x.quietFrom:'contacted'; x.stage=to; x.chaseDue=null; x.chases=0; log(x,'Undid Gone quiet: back to '+SL(to)+'.','stage'); }); after(); });
       on('[data-lxdone]',()=>{ upd(id,x=>{ log(x,'Done: '+x.next.t+'.','note'); x.next=null; }); after(); });
-      on('[data-lxproj]',()=>addToProject(id,after)); on('[data-lxshare]',()=>shareInvite(id,after));
+      on('[data-lxproj]',()=>addToProject(id,after)); on('[data-lxshare]',()=>shareInvite(id,after)); on('[data-lxwb]',()=>welcomeBack(id,after));
       on('[data-lxwon]',()=>wonAsk(id,after)); on('[data-lxlost]',()=>lostAsk(id,after));
       on('[data-lxreopen]',()=>move(id,'contacted',after));
       const stS=q('[data-lxst]'); stS.onchange=()=>{ const v=stS.value; stS.value=get(id).stage; move(id,v,after); };
@@ -797,5 +832,5 @@ window.MSLEADS=window.MSLEADS||(function(){
     quickAdd({custId:c.id,type:'existing'},l=>{ const s=root.querySelector(`[data-lxcsec="${CSS.escape(c.id)}"]`); if(s){ const t=document.createElement('div'); t.innerHTML=custSectionHTML(c); s.replaceWith(t.firstElementChild); wire(root); } toast('Lead logged',['Open lead',PAGE+'#lead='+l.id]); }); }); }
 
   try{ seed(); seed2(); seed3(); seed4(); }catch(e){}
-  return {mount,all,live,get,create,fromWeb,fromEmail,fromCustomer,needReply,overdue,custSectionHTML,wire,quickAdd,open,STAGES,settings};
+  return {welcomeBack,mount,all,live,get,create,fromWeb,fromEmail,fromCustomer,needReply,overdue,custSectionHTML,wire,quickAdd,open,STAGES,settings};
 })();

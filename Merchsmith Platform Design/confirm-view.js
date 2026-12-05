@@ -101,7 +101,7 @@
   function pdf(o,p,groups,labelOf,buyer,inv,meth,payBlock){ const w=window.open('','_blank'); if(!w) return;
     const rows=portions(o).map(pt=>{ const l=pt.l; return `<tr><td><b>${esc(l.name)}</b>${pt.n>1?` <span class="m">· delivery ${pt.k+1} of ${pt.n}</span>`:''}<div class="m">${esc([l.kind==='sample'?'Sample':l.branding,pt.cols.map(c=>c.c+' '+c.qty).join(', ')].filter(Boolean).join(' · '))}</div></td><td>${esc(labelOf(pt.addr))}<div class="m">${esc(pt.date||'ASAP')}${pt.nofail?' · No-fail':''}</div></td><td>${pt.qty.toLocaleString('en-GB')}</td><td>${gbp(l.unit||0)}</td><td>${gbp((l.unit||0)*pt.qty)}</td></tr>`; }).join('');
     const plain=payBlock.replace(/<div class="cf-kv"><span>([^<]*)<\/span><b>([^<]*)<\/b><\/div>/g,'<div class="kv"><span>$1</span><b>$2</b></div>').replace(/class="cf-(p|warn|bank)"/g,'class="$1"');
-    w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Order confirmation ${esc(o.ref)}</title><style>
+    w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${esc(window.MSDOCNAME?MSDOCNAME.make({co:o.customerName||'Citrix',type:'Order Confirmation',no:o.ref}):'Order confirmation '+o.ref)}</title><style>
       @page{size:A4;margin:16mm} body{font:12.5px/1.5 "Mulish",Arial,sans-serif;color:#1e2033;margin:0}
       .top{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #4E5BA6;padding-bottom:14px;margin-bottom:16px} h1{font:500 30px "EB Garamond",Georgia,serif;margin:0}
       .muted,.m{color:#667085} .m{font-size:11px} .refs{display:flex;gap:26px;margin:0 0 16px} .refs span{display:block;font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:#667085} .refs b{font-size:14px}

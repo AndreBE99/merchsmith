@@ -4,6 +4,13 @@
    customers are separate records: no matching against other distributors.
 
    Steps: 1 Organisation · 2 People · 3 Brand · 4 Terms & delivery · Review
+   How they join (Dec 2026, chosen first): FULL ONBOARDING (agreed account: Send onboarding invitations → status 'invited',
+   Customer Onboarding before anyone can order) or QUICK SIGN-UP (a company that enquired: saved as a lead, then
+   Share project & invite → light sign-up straight into the project, details checked before the first order; cust-lead.js).
+   Safety checks: name, website, company number and email domain against this distributor's customers (leads and drafts
+   included), and every email against this distributor's own customers and team. Each distributor is its own environment:
+   the same person can have a separate login, with the same email, at another distributor, so nothing outside is checked.
+   MSCUSTADD.check({name,domain,companyNo,selfId,emails:[…]}) → {orgs:[{c,level,why}],people:[{email,level,text}]} for other flows.
    Finish: Send invitations (status 'invited'), Save as draft ('draft') or Save as lead ('lead': a company that
    enquired; cust-lead.js takes over with Share project & invite → light sign-up → Check your details).
    A draft reserves a customer number (CUS-####) and nothing else.
@@ -41,13 +48,19 @@ window.MSCUSTADD=window.MSCUSTADD||(function(){
   const normName=s=>String(s||'').toLowerCase().replace(/&/g,' and ').replace(/[^a-z0-9 ]+/g,' ').replace(/\b(the|ltd|limited|plc|llp|llc|inc|incorporated|group|holdings|uk|co|company|corp|corporation)\b/g,' ').replace(/\s+/g,' ').trim();
   const normDom=s=>String(s||'').toLowerCase().replace(/^https?:\/\//,'').replace(/^www\./,'').replace(/\/.*$/,'').trim();
   function lev(a,b){ const m=a.length,n=b.length; if(!m||!n) return Math.max(m,n); let p=[...Array(n+1).keys()]; for(let i=1;i<=m;i++){ const c=[i]; for(let j=1;j<=n;j++) c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1)); p=c; } return p[n]; }
-  function orgMatches(name,dom,selfId){ const a=normName(name), d=normDom(dom); if(!a&&!d) return [];
-    return D.customers.filter(c=>c.id!==selfId&&c.status!=='draft').map(c=>{ const b=normName(c.name), cd=normDom(c.website||c.domain);
-      if(d&&cd&&d===cd) return {c,level:'exact',why:'same website ('+cd+')'}; if(a&&b===a) return {c,level:'exact',why:'same name'};
-      if(a.length>=3&&b.length>=3){ const r=1-lev(a,b)/Math.max(a.length,b.length); if(r>=0.75||(Math.min(a.length,b.length)>=4&&(a.includes(b)||b.includes(a)))) return {c,level:'similar',why:'similar name'}; } return null; }).filter(Boolean).sort((x,y)=>(x.level==='exact'?0:1)-(y.level==='exact'?0:1)); }
+  const STL={lead:'a lead',draft:'a draft',invited:'invited, not set up yet',onboarding:'setting up',active:'',paused:'paused',inactive:'inactive'};
+  function orgMatches(name,dom,selfId,cno){ const a=normName(name), d=normDom(dom), n=String(cno||'').replace(/\s+/g,'').toUpperCase(); if(!a&&!d&&!n) return [];
+    return D.customers.filter(c=>c.id!==selfId).map(c=>{ const b=normName(c.name), cd=normDom(c.website||c.domain), cn=String(c.companyNo||'').replace(/\s+/g,'').toUpperCase(), st=STL[c.status]?' · '+STL[c.status]:'';
+      if(n&&cn&&n===cn) return {c,level:'exact',why:'same company number ('+cn+')'+st};
+      if(d&&cd&&d===cd) return {c,level:'exact',why:'same website ('+cd+')'+st}; if(a&&b===a) return {c,level:'exact',why:'same name'+st};
+      if(a.length>=3&&b.length>=3){ const r=1-lev(a,b)/Math.max(a.length,b.length); if(r>=0.75||(Math.min(a.length,b.length)>=4&&(a.includes(b)||b.includes(a)))) return {c,level:'similar',why:'similar name'+st}; } return null; }).filter(Boolean).sort((x,y)=>(x.level==='exact'?0:1)-(y.level==='exact'?0:1)); }
   const allPeople=()=>D.customers.filter(c=>c.status!=='draft').flatMap(c=>(c.teams||[]).flatMap(t=>(t.users||[]).map(u=>({u,org:c})))).concat((D.mojoTeams||[]).flatMap(t=>(t.users||[]).map(u=>({u,org:{id:'mojo',name:'your own team'}}))));
+  const FREE=/@(gmail|googlemail|hotmail|outlook|live|yahoo|icloud|me|aol|btinternet|sky|virginmedia|proton|protonmail)\./i;
   function personMatch(p,orgId){ const e=String(p.email||'').trim().toLowerCase(), nm=normName(p.n); const L=allPeople();
-    const byE=e&&L.find(x=>String(x.u.email||'').toLowerCase()===e); if(byE) return {level:byE.org.id===orgId?'block':'exact',text:(byE.org.id===orgId?'Already in ':'Already a user at ')+byE.org.name+' as '+byE.u.n};
+    const same=x=>String(x.u.email||'').toLowerCase()===e, byE=e&&(L.find(x=>same(x)&&x.org.id!==orgId)||L.find(same)); // another organisation first, then this one
+    if(byE) return {level:byE.org.id===orgId?'block':'exact',text:(byE.org.id===orgId?'Already in ':'Already a user at ')+byE.org.name+' as '+byE.u.n};
+    // email domain = the website of one of your customers: probably that company
+    const dm=e.split('@')[1]||''; if(dm&&!FREE.test(e)){ const c=D.customers.find(x=>x.id!==orgId&&normDom(x.website||x.domain)===dm); if(c) return {level:'similar',text:dm+' is the website of '+c.name+', one of your customers. Same company?'}; }
     const byN=nm&&orgId&&L.find(x=>x.org.id===orgId&&normName(x.u.n)===nm); if(byN) return {level:'similar',text:byN.org.name+' already has '+byN.u.n+(byN.u.email?' ('+byN.u.email+')':'')+'. Same person?'}; return null; }
   function me(){ const p=(window.MSChat&&MSChat.me&&MSChat.me())||{}; const T=(D.mojoTeams||[]).flatMap(t=>t.users||[]).concat(D.team||[]); return T.find(u=>u.n===p.name)||T.find(u=>/admin/i.test(u.role||''))||{n:p.name||'You',role:'Admin'}; }
   const canAdd=()=>{ const r=window.MSID&&MSID.current?MSID.current():'distributor'; if(r==='admin') return true; if(r!=='distributor') return false; return /admin|account/i.test(me().role||''); };
@@ -56,15 +69,19 @@ window.MSCUSTADD=window.MSCUSTADD||(function(){
   // customers use their distributor's colourway: preview it, never edit it
   function themeCols(){ const cs=getComputedStyle(document.documentElement), g=(v,f)=>(cs.getPropertyValue(v)||'').trim()||f; return {primary:g('--periwinkle-deep','#4E5BA6'),secondary:g('--tint-peri','#E8EAF6'),accent:g('--flare','#FF6A4D'),ink:g('--ink','#1E2033')}; }
   function blank(){ const m=me(), am=ams().find(u=>u.n===m.n)?m.n:((ams()[0]||{}).n||'');
-    return {mode:'new',existingId:'',dupOk:false,id:null,no:null,name:'',domain:'',companyNo:'',address:'',billing:window.MSADDR?MSADDR.empty():{},contact:{n:'',email:'',title:'',role:'Admin',am},users:[],
+    return {mode:'new',join:'full',existingId:'',dupOk:false,id:null,no:null,name:'',domain:'',companyNo:'',address:'',billing:window.MSADDR?MSADDR.empty():{},contact:{n:'',email:'',title:'',role:'Admin',am},users:[],
       brand:{logoSq:'',logoFull:'',mono:'auto',logoMono:'',colours:themeCols()},
       terms:(d=>({discount:d.discount||DISC[0],credit:d.credit?String(Math.round(d.credit)):'',payment:d.payment,vat:d.vat!==false,poLevel:d.poLevel||'number'}))(DEFT()),delivery:[{label:'Head office',sameAsBilling:true,address:'',addr:window.MSADDR?MSADDR.empty():{}}]}; }
-  function fromRecord(c){ const w=c._wiz; if(!w) return blank(); const x=JSON.parse(JSON.stringify(w)); const A=window.MSADDR;
-    if(A){ if(!x.billing) x.billing=A.parse(x.address||''); (x.delivery||[]).forEach(d=>{ if(!d.addr) d.addr=A.parse(d.address||''); }); } return x; }
+  function fromRecord(c){ const w=c._wiz; if(!w){ // a lead made from an enquiry has no wizard state: start from what the record holds
+      const x=blank(), A=window.MSADDR, u=(c.teams||[]).flatMap(t=>t.users||[]).find(y=>y.main)||((c.teams||[])[0]||{users:[]}).users[0]||{};
+      Object.assign(x,{name:c.name||'',domain:c.website||c.domain||'',companyNo:c.companyNo||'',join:c.joinType||(c.status==='lead'?'quick':'full')});
+      if(A&&c.addr1) x.billing=Object.assign(A.empty(),{addr1:c.addr1,addr2:c.addr2||'',city:c.city||'',county:c.county||'',postcode:c.postcode||'',country:c.country||'United Kingdom'});
+      Object.assign(x.contact,{n:u.n||'',email:u.email||'',title:u.title||''}); return x; } const x=JSON.parse(JSON.stringify(w)); const A=window.MSADDR;
+    if(A){ if(!x.billing) x.billing=A.parse(x.address||''); (x.delivery||[]).forEach(d=>{ if(!d.addr) d.addr=A.parse(d.address||''); }); } if(!x.join) x.join=c.joinType||(c.status==='lead'?'quick':'full'); return x; }
   const AD=()=>window.MSADDR, btxt=W=>AD()?AD().text(W.billing):W.address;
 
-  function open(draftId){ if(!canAdd()){ toast('Only admins and account managers can add customers'); return; }
-    const ex=draftId?D.customers.find(c=>c.id===draftId):null; const W=ex?fromRecord(ex):blank(); if(ex){ W.id=ex.id; W.no=ex.customerNo; }
+  function open(draftId,opts){ opts=opts||{}; if(!canAdd()){ toast('Only admins and account managers can add customers'); return; }
+    const ex=draftId?D.customers.find(c=>c.id===draftId):null; const W=ex?fromRecord(ex):blank(); if(ex){ W.id=ex.id; W.no=ex.customerNo; } if(opts.join) W.join=opts.join;
     let step=0; const STEPS=['Organisation','People','Brand','Terms & delivery','Review'];
     const wrap=document.createElement('div'); wrap.className='cw-scrim'; wrap.innerHTML='<div class="cw-modal" role="dialog" aria-modal="true" aria-label="Add customer"></div>'; document.body.appendChild(wrap); document.body.style.overflow='hidden';
     const box=wrap.firstChild; requestAnimationFrame(()=>wrap.classList.add('open'));
@@ -82,7 +99,7 @@ window.MSCUSTADD=window.MSCUSTADD||(function(){
         return modeSeg()+`<p class="cw-lede">Add new people to a customer you already have. Their brand and terms stay as they are.</p>
           <input class="cw-srch" data-exq value="${esc(W.q||'')}" placeholder="Search your customers" aria-label="Search your customers">
           <div class="cw-exl">${L.map(c=>`<button type="button" class="cw-exo${c.id===W.existingId?' on':''}" data-expick="${esc(c.id)}"><span class="cw-exlg">${esc(c.initials||initials(c.name))}</span><span><b>${esc(c.name)}</b><small>${esc(c.domain||'')}${c.domain?' · ':''}${(c.teams||[]).reduce((n,t)=>n+(t.users||[]).length,0)} people</small></span>${c.id===W.existingId?'<em>Selected</em>':''}</button>`).join('')||'<p class="cw-lede">No customers match.</p>'}</div>`; }
-      if(step===0) return modeSeg()+`<p class="cw-lede">The customer’s own details. They can update these themselves after they’ve joined.</p>
+      if(step===0) return modeSeg()+joinPick()+`<p class="cw-lede">The customer’s own details. They can update these themselves after they’ve joined.</p>
         <div class="cw-grid">${field('name','Organisation name',W.name,{req:1,ph:'e.g. Harbour Foods'})}${field('domain','Website',W.domain,{req:1,ph:'harbourfoods.co.uk',hint:'Used for their logo and to suggest email addresses.'})}</div>
         <div data-dup>${dupHTML()}</div>
         <div class="cw-grid">${field('companyNo','Company number',W.companyNo,{ph:'Optional'})}<div class="cw-f"><span>Customer number</span><div class="cw-ro">${esc(W.no||'Assigned when you save')}</div><small>Reserved when you save, including drafts.</small></div></div>
@@ -125,11 +142,17 @@ window.MSCUSTADD=window.MSCUSTADD||(function(){
           <div class="cw-rc"><div class="cw-rch"><b>Brand</b><button class="cw-link" data-go="2">Edit</button></div><small>${b.logoFull||b.logoSq?'Logo added':'No logo yet: they can add one when they join'}</small></div>
           <div class="cw-rc"><div class="cw-rch"><b>Terms & delivery</b><button class="cw-link" data-go="3">Edit</button></div><div class="cw-rp"><span>Discount</span><small>${esc(t.discount)}</small></div><div class="cw-rp"><span>Credit limit</span><small>${t.credit?'£'+Number(String(t.credit).replace(/[^0-9.]/g,'')).toLocaleString('en-GB'):'None'}</small></div><div class="cw-rp"><span>Payment</span><small>${esc(t.payment)} · VAT ${t.vat?'applies':'doesn’t apply'}</small></div>${window.MSTERMS&&MSTERMS.needs(t)?`<div class="cw-rp"><span></span><small class="cw-pend">Sent to Finance to approve · starts on Payment on order</small></div>`:''}<div class="cw-rp"><span>Delivery</span><small>${W.delivery.length} address${W.delivery.length>1?'es':''}</small></div></div>
         </div>
-        <div class="cw-next"><b>What happens next</b><span>${esc(W.contact.n||'The main contact')} and ${all.length>1?all.length-1+' other'+(all.length>2?'s':''):'anyone else you add'} get an email invitation. When they log in, a short checklist takes them through confirming their details and brand, inviting their team and starting a first project.</span></div>`; }
+        <div class="cw-next"><b>What happens next · ${quick()?'Quick sign-up':'Full onboarding'}</b><span>${quick()?`${esc(W.contact.n||'The main contact')} isn’t contacted yet. ${esc(W.name||'They')} is saved as a lead, then you choose a project to share and send a <b>quick sign-up</b> invitation: they create a login, agree your terms and go straight to the project. They check their details before their first order.`
+          :`${esc(W.contact.n||'The main contact')} and ${all.length>1?all.length-1+' other'+(all.length>2?'s':''):'anyone else you add'} get a <b>full onboarding</b> invitation. The main contact sets up ${esc(W.name||'the account')}: details, brand, delivery, billing, terms and team. Nobody can order until that’s done; everyone else just adds their own details.`}</span></div>`; }
 
     const orgIdNow=()=>W.mode==='existing'?W.existingId:W.id;
+    const quick=()=>W.mode!=='existing'&&W.join==='quick';
+    function joinPick(){ return `<div class="cw-join" role="radiogroup" aria-label="How will they join?"><span class="cw-jh">How will they join?</span>
+      ${[['full','Full onboarding','For an agreed account. They get an invitation to set up their account in full: details, brand, delivery, billing, terms and team. Nobody can order until it’s done.'],
+         ['quick','Quick sign-up from a project','For a company that’s enquired. Save them as a lead, then share a project: they create a login in a minute and see your ideas straight away. They confirm their details before their first order.']]
+        .map(([k,t,d])=>`<button type="button" role="radio" aria-checked="${W.join===k}" class="cw-jo${W.join===k?' on':''}" data-join="${k}"><i></i><span><b>${t}</b><small>${d}</small></span></button>`).join('')}</div>`; }
     function modeSeg(){ return `<div class="cw-seg cw-mode"><button type="button" class="${W.mode!=='existing'?'on':''}" data-mode="new">New organisation</button><button type="button" class="${W.mode==='existing'?'on':''}" data-mode="existing">Add people to an existing customer</button></div>`; }
-    function dupHTML(){ const M=orgMatches(W.name,W.domain,W.id); if(!M.length) return ''; const top=M[0], strong=top.level==='exact';
+    function dupHTML(){ const M=orgMatches(W.name,W.domain,W.id,W.companyNo); if(!M.length) return ''; const top=M[0], strong=top.level==='exact';
       return `<div class="cw-dup${strong?' strong':''}"><b>${strong?'This customer may already exist':'Similar customer'+(M.length>1?'s':'')+' found'}</b>${M.slice(0,3).map(m=>`<div class="cw-dupr"><span>${esc(m.c.name)} <small>${esc(m.why)}${m.c.domain?' · '+esc(m.c.domain):''}</small></span><button type="button" class="cw-link" data-useex="${esc(m.c.id)}">Add people to ${esc(m.c.name)} instead</button></div>`).join('')}
         ${strong?`<label class="cw-chk"><input type="checkbox" data-dupok${W.dupOk?' checked':''}> It’s a different organisation, carry on</label>`:''}</div>`; }
     function pw(p){ if(!p||(!p.email&&!p.n)) return ''; const m=personMatch(p,orgIdNow()); return m?`<p class="cw-pw ${m.level}">${esc(m.text)}</p>`:''; }
@@ -143,7 +166,7 @@ window.MSCUSTADD=window.MSCUSTADD||(function(){
     // soft=true (Next, Save as lead): the billing address isn't required yet; Send invitations checks it
     function valid(s,soft){ const e=[];
       if(s===0&&W.mode==='existing'){ if(!W.existingId) e.push('Choose the customer to add people to.'); return e; }
-      if(s===0&&orgMatches(W.name,W.domain,W.id).some(m=>m.level==='exact')&&!W.dupOk) e.push('This looks like a customer you already have. Add people to them instead, or tick “It’s a different organisation”.');
+      if(s===0&&orgMatches(W.name,W.domain,W.id,W.companyNo).some(m=>m.level==='exact')&&!W.dupOk) e.push('This looks like a customer you already have. Add people to them instead, or tick “It’s a different organisation”.');
       if(s===1){ const all=[W.contact].concat(W.users); all.forEach(p=>{ const m=personMatch(p,orgIdNow()); if(m&&m.level==='block') e.push((p.email||p.n)+': '+m.text+'.'); }); }
       if(s===0){ if(!W.name.trim()) e.push('Add the organisation name.'); if(!W.domain.trim()) e.push('Add their website.'); if(AD()&&!soft) AD().validate(W.billing,'Billing address').forEach(x=>e.push(x.charAt(0).toUpperCase()+x.slice(1))); }
       if(s===1){ if(!W.contact.am) e.push('Assign an account manager. Every customer needs at least one person from your team.'); const noAm=W.users.filter(u=>!u.am).length; if(noAm) e.push(noAm+' person'+(noAm>1?'s need':' needs')+' an account manager.');
@@ -153,10 +176,10 @@ window.MSCUSTADD=window.MSCUSTADD||(function(){
       if(s===3){ if(W.terms.credit&&isNaN(+String(W.terms.credit).replace(/[,£\s]/g,''))) e.push('The credit limit should be a number.'); W.delivery.forEach((d,i)=>{ if(i===0&&d.sameAsBilling) return; if(AD()) AD().validate(d.addr,d.label||'Delivery address '+(i+1)).forEach(x=>e.push(x)); else if(!d.address.trim()) e.push('Fill in each delivery address, or remove it.'); }); }
       return e; }
 
-    function draw(){ box.innerHTML=`<div class="cw-head"><div><h3>${W.mode==='existing'?'Add people'+(W.existingId?' to '+esc((D.customers.find(c=>c.id===W.existingId)||{}).name||''):''):W.id?'Finish setting up '+esc(W.name||'customer'):'Add customer'}</h3><small>Step ${step+1} of ${STEPS.length} · ${STEPS[step]}</small></div><button class="cw-close" data-close aria-label="Close">×</button></div>
+    function draw(){ box.innerHTML=`<div class="cw-head"><div><h3>${W.mode==='existing'?'Add people'+(W.existingId?' to '+esc((D.customers.find(c=>c.id===W.existingId)||{}).name||''):''):W.id?'Finish setting up '+esc(W.name||'customer'):'Add customer'}</h3><small>Step ${step+1} of ${STEPS.length} · ${STEPS[step]}${W.mode==='existing'?'':' · <b class="cw-jtag">'+(quick()?'Quick sign-up':'Full onboarding')+'</b>'}</small></div><button class="cw-close" data-close aria-label="Close">×</button></div>
         <div class="cw-prog">${STEPS.map((s,i)=>`<button class="${skip(i)?'skip':i<step?'done':i===step?'on':''}" data-go="${i}" ${i>step||skip(i)?'disabled':''} ${skip(i)?'title="Not needed: the customer already has these"':''}><i>${i<step?'✓':i+1}</i><span>${s}</span></button>`).join('')}</div>
         <div class="cw-body">${body()}<p class="cw-err" data-err hidden></p></div>
-        <div class="cw-foot">${W.mode==='existing'?'':'<button class="btn ghost" data-draft>Save as draft</button>'+(window.MSLEAD?'<button class="btn ghost" data-lead title="For a company that enquired: share a project with them later from their panel">Save as lead</button>':'')}<span></span>${step?'<button class="btn ghost" data-back>Back</button>':''}${step<STEPS.length-1?'<button class="btn" data-next>Next</button>':'<button class="btn" data-send>Send invitations</button>'}</div>`;
+        <div class="cw-foot">${W.mode==='existing'?'':'<button class="btn ghost" data-draft>Save as draft</button>'}<span></span>${step?'<button class="btn ghost" data-back>Back</button>':''}${step<STEPS.length-1?'<button class="btn" data-next>Next</button>':quick()&&window.MSLEAD?'<button class="btn" data-lead>Save lead and share a project</button>':`<button class="btn" data-send>${W.mode==='existing'?'Send invitations':'Send onboarding invitations'}</button>`}</div>`;
       wire(); pv(); const f=box.querySelector('.cw-body input:not([type=file]):not([type=checkbox]):not([type=color]),.cw-body select'); if(f&&step<4) f.focus(); }
     const setPath=(p,v)=>{ const [a,b2]=p.split('.'); if(!b2) W[a]=v; else if(a==='c') W.contact[b2]=v; else if(a==='t') W.terms[b2]=v; dirty=true; };
     function err(list){ const e=box.querySelector('[data-err]'); e.hidden=!list.length; e.innerHTML=list.map(esc).join('<br>'); if(list.length) e.scrollIntoView&&0; }
@@ -172,7 +195,7 @@ window.MSCUSTADD=window.MSCUSTADD||(function(){
       box.querySelectorAll('[data-useex]').forEach(b=>b.onclick=()=>{ W.mode='existing'; W.existingId=b.dataset.useex; dirty=true; draw(); });
       const dok=box.querySelector('[data-dupok]'); if(dok) dok.onchange=()=>{ W.dupOk=dok.checked; };
       const dupBox=box.querySelector('[data-dup]'); if(dupBox){ const ref=()=>{ dupBox.innerHTML=dupHTML(); dupBox.querySelectorAll('[data-useex]').forEach(b=>b.onclick=()=>{ W.mode='existing'; W.existingId=b.dataset.useex; draw(); }); const d2=dupBox.querySelector('[data-dupok]'); if(d2) d2.onchange=()=>{ W.dupOk=d2.checked; }; };
-        ['name','domain'].forEach(k=>{ const i=box.querySelector(`[data-w="${k}"]`); if(i) i.addEventListener('input',()=>{ W.dupOk=false; ref(); }); }); }
+        ['name','domain','companyNo'].forEach(k=>{ const i=box.querySelector(`[data-w="${k}"]`); if(i) i.addEventListener('input',()=>{ W.dupOk=false; ref(); }); }); }
       // redraw for duplicate warnings, but not when focus moved to a button: redrawing under the pointer swallowed that first click
       box.querySelectorAll('[data-w="c.email"],[data-u$=":email"],[data-u$=":n"]').forEach(i=>i.addEventListener('change',()=>setTimeout(()=>{ const a=document.activeElement; if(a&&a.closest&&a.closest('.cw-foot,button')&&box.contains(a)) return; draw(); },0)));
       box.querySelectorAll('[data-urm]').forEach(b=>b.onclick=()=>{ W.users.splice(+b.dataset.urm,1); draw(); });
@@ -199,10 +222,11 @@ window.MSCUSTADD=window.MSCUSTADD||(function(){
       const bk=box.querySelector('[data-back]'); if(bk) bk.onclick=()=>{ step--; while(skip(step)) step--; draw(); };
       const nx=box.querySelector('[data-next]'); if(nx) nx.onclick=()=>{ const e=valid(step,true); if(e.length) return err(e); step++; while(skip(step)) step++; draw(); };
       const dr=box.querySelector('[data-draft]'); if(dr) dr.onclick=()=>{ if(!W.name.trim()){ step=0; draw(); return err(['Add at least the organisation name to save a draft.']); } if(commit('draft')){ shut(); toast('Draft saved · '+W.no); } };
-      const ld=box.querySelector('[data-lead]'); if(ld) ld.onclick=()=>{ for(let s=0;s<2;s++){ const e=valid(s,true); if(e.length){ step=s; draw(); return err(e); } } if(commit('lead')){ shut(); toast('Lead saved · share a project from their panel when you’re ready'); } };
+      const ld=box.querySelector('[data-lead]'); if(ld) ld.onclick=()=>{ for(let s=0;s<2;s++){ const e=valid(s,true); if(e.length){ step=s; draw(); return err(e); } } if(commit('lead')){ shut(); const c=D.customers.find(x=>x.id===W.id); if(window.MSLEAD&&MSLEAD.invite&&c) setTimeout(()=>MSLEAD.invite(c,()=>{ if(window.MSORGTABLE&&MSORGTABLE.redraw) MSORGTABLE.redraw(); }),250); else toast('Lead saved · share a project from their panel when you’re ready'); } };
+      box.querySelectorAll('[data-join]').forEach(b=>b.onclick=()=>{ W.join=b.dataset.join; dirty=true; draw(); });
       const sd=box.querySelector('[data-send]'); if(sd) sd.onclick=()=>{ for(let s=0;s<4;s++){ if(skip(s)) continue; const e=valid(s); if(e.length){ step=s; draw(); return err(e); } }
         const n=1+W.users.length; if(W.mode==='existing'){ if(addExisting()){ shut(); toast(n+' invitation'+(n>1?'s':'')+' sent · added to '+(D.customers.find(c=>c.id===W.existingId)||{}).name); } return; }
-        if(commit('invited')){ shut(); toast(n+' invitation'+(n>1?'s':'')+' sent · '+W.name+' added'); } };
+        if(commit('invited')){ shut(); toast(n+' full onboarding invitation'+(n>1?'s':'')+' sent · '+W.name+' added'); } };
       box.onkeydown=e=>{ if(e.key==='Escape') tryClose(); };
     }
     function addExisting(){ const c=D.customers.find(x=>x.id===W.existingId); if(!c) return false; const team=((c.teams||[])[0]||{}).name||'Team';
@@ -221,7 +245,7 @@ window.MSCUSTADD=window.MSCUSTADD||(function(){
       const rec=Object.assign({},(D.customers.find(c=>c.id===id)||{}),{id,customerNo:W.no,name:W.name.trim(),initials:initials(W.name),domain:W.domain.trim().replace(/^https?:\/\//,'').replace(/\/.*$/,''),website:W.domain.trim(),
         companyNo:W.companyNo,address:btxt(W)||'—',...(AD()?W.billing:{}),status,since:month(),createdAt:new Date().toISOString(),createdBy:me().n,projects:0,openApprovals:0,totalSpend:'£0',spend12:'£0',lastOrder:'—',
         discountGroup:W.terms.discount,standingDiscount:(W.terms.discount.match(/[\d.]+%/)||['0%'])[0],creditLimit:W.terms.credit?'£'+num(W.terms.credit).toLocaleString('en-GB'):'',paymentTerms:W.terms.payment,vat:W.terms.vat,vatApplicable:W.terms.vat!==false,poLevel:W.terms.poLevel||DEFT().poLevel,
-        delivery:W.delivery.map(d=>({label:d.label||'Delivery address',address:addrOf(d)})),addresses:W.delivery.map((d,i)=>Object.assign({id:'a'+(i+1),title:d.label||(i?'Delivery address '+(i+1):'Head office'),isDefault:i===0},fieldsOf(d))),brand:W.brand,teams:[{name:'Team',users:people.map(mk)}],_wiz:JSON.parse(JSON.stringify(W))});
+        joinType:status==='lead'||W.join==='quick'?'quick':'full',delivery:W.delivery.map(d=>({label:d.label||'Delivery address',address:addrOf(d)})),addresses:W.delivery.map((d,i)=>Object.assign({id:'a'+(i+1),title:d.label||(i?'Delivery address '+(i+1):'Head office'),isDefault:i===0},fieldsOf(d))),brand:W.brand,teams:[{name:'Team',users:people.map(mk)}],_wiz:JSON.parse(JSON.stringify(W))});
       const T=window.MSTERMS, ask=T&&status==='invited'&&needT(W.terms)&&!T.pending(id)&&!rec.termsApproved;
       if(T&&needT(W.terms)&&!rec.termsApproved){ const dc=defCur(); rec.paymentTerms=dc.payment; rec.creditLimit=dc.credit; }
       o.items=o.items.filter(x=>x.id!==id); o.items.unshift(rec); if(!save(o)) return false;
@@ -229,6 +253,8 @@ window.MSCUSTADD=window.MSCUSTADD||(function(){
       if(window.MSAM) people.forEach(u=>{ if(u.am) MSAM.setUser(id,{n:mk(u,0).n,email:u.email},u.am); });
       if(status==='invited'){ try{ const r=JSON.parse(localStorage.getItem('ms-cust-onboard')||'{}'); r[id]={invitedAt:new Date().toISOString(),done:{},brand:{hasLogo:!!(W.brand.logoFull||W.brand.logoSq)},people:people.length}; localStorage.setItem('ms-cust-onboard',JSON.stringify(r)); localStorage.setItem('ms-cust-onboard-latest',id); }catch(e){} }
       if(ask) T.request(rec,W.terms);
+      // switched from quick sign-up to full onboarding: the lead's sign-up record goes, so the customer shows as onboarding
+      if(status==='invited'){ try{ const L=JSON.parse(localStorage.getItem('ms-cust-lead')||'{}'); if(L[id]&&!L[id].signup){ delete L[id]; localStorage.setItem('ms-cust-lead',JSON.stringify(L)); } }catch(e){} }
       if(status==='lead'&&window.MSLEAD) MSLEAD.create(id,{source:'Enquiry',project:''});
       if(status==='lead'&&window.MSLEADS) MSLEADS.fromCustomer(rec);
       const ct=document.querySelector('.tab[data-tab="customers"] .ct'); if(ct) ct.textContent=D.customers.length;
@@ -268,6 +294,11 @@ window.MSCUSTADD=window.MSCUSTADD||(function(){
 .cw-mono{display:flex;flex-direction:column;gap:10px;margin:10px 0 14px;} .cw-monopv{display:flex;gap:8px;} .cw-monopv span{flex:1;height:62px;border-radius:10px;display:grid;place-items:center;border:1px solid var(--line-soft);} .cw-monopv .lt{background:#fff;} .cw-monopv .dk{background:var(--ink);}
   .cw-monopv img{max-width:80%;max-height:60%;object-fit:contain;} .cw-monopv .lt img{filter:brightness(0);} .cw-monopv .dk img{filter:brightness(0) invert(1);} .cw-monoh{font-size:11.5px;color:var(--muted);}
   .cw-mode{width:100%;} .cw-mode button{flex:1;white-space:nowrap;}
+  .cw-join{display:grid;grid-template-columns:1fr 1fr;gap:10px;} @media(max-width:620px){.cw-join{grid-template-columns:1fr;}} .cw-jh{grid-column:1/-1;font-size:12.5px;font-weight:800;color:var(--ink-2);}
+  .cw-jo{display:flex;gap:10px;align-items:flex-start;text-align:left;font:inherit;border:1.5px solid var(--line-soft);background:#fff;border-radius:14px;padding:12px 14px;cursor:pointer;}
+  .cw-jo:hover{border-color:var(--periwinkle);} .cw-jo.on{border-color:var(--periwinkle-deep);box-shadow:0 0 0 3px color-mix(in srgb,var(--periwinkle-deep) 14%,transparent);}
+  .cw-jo i{flex:none;width:18px;height:18px;border-radius:50%;border:2px solid var(--line);margin-top:1px;} .cw-jo.on i{border:5px solid var(--periwinkle-deep);}
+  .cw-jo b{display:block;font-size:14px;} .cw-jo small{display:block;font-size:12.5px;color:var(--ink-3);line-height:1.45;margin-top:3px;} .cw-jtag{color:var(--periwinkle-deep);}
   .cw-srch{font:inherit;font-size:14px;border:1.5px solid var(--line-soft);border-radius:10px;padding:9px 11px;background:#fff;}
   .cw-exl{display:flex;flex-direction:column;gap:6px;max-height:320px;overflow:auto;} .cw-exo{display:flex;align-items:center;gap:11px;border:1.5px solid var(--line-soft);background:#fff;border-radius:12px;padding:9px 12px;font:inherit;text-align:left;cursor:pointer;} .cw-exo:hover{border-color:var(--periwinkle);} .cw-exo.on{border-color:var(--periwinkle-deep);background:var(--tint-peri);}
   .cw-exo>span:nth-child(2){flex:1;min-width:0;display:flex;flex-direction:column;} .cw-exo b{font-size:14px;} .cw-exo small{font-size:12px;color:var(--muted);} .cw-exo em{font-style:normal;font-size:11px;font-weight:800;color:var(--periwinkle-deep);white-space:nowrap;}
@@ -296,5 +327,6 @@ window.MSCUSTADD=window.MSCUSTADD||(function(){
   .cw-err{color:#b4232c;font-size:13px;font-weight:600;margin:0;background:var(--tint-red);border-radius:10px;padding:9px 12px;} .cw-err[hidden]{display:none;}
   .cw-foot{display:flex;gap:10px;align-items:center;padding:14px 22px;border-top:1px solid var(--line-soft);} .cw-foot>span{flex:1;} .cw-foot .btn{white-space:nowrap;}`;
   const st=document.createElement('style'); st.textContent=css; document.head.appendChild(st);
-  return {open,canAdd};
+  function check(o){ o=o||{}; return {orgs:orgMatches(o.name,o.domain,o.selfId,o.companyNo),people:(o.emails||[]).map(x=>{ const m=personMatch({email:x},o.selfId); /* someone already in this same organisation is fine here */ return m&&!/^Already in /.test(m.text)?{email:x,level:m.level,text:m.text}:null; }).filter(Boolean)}; }
+  return {open,canAdd,check};
 })();

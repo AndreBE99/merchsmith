@@ -20,9 +20,17 @@
   // one scroll position for the whole pop-out (whichever of its panels is scrolling), so shrinking and reverting always agree
   const modalY=()=>Math.max(0,...[...pm.querySelectorAll('.pmodal-panel,.pm-body,.pm-main,#pmWork')].map(el=>el.scrollTop||0));
   window.__pmY=modalY;
-  const sync=()=>{ const y=modalY(), on=pm.classList.contains('pm-compact'); if(!on&&y>60) pm.classList.add('pm-compact'); else if(on&&y<20) pm.classList.remove('pm-compact');
+  // Dec 2026: compact = the product row folds away and the title bar shows the product. Only fold when there's enough below
+  // to keep scrolling after the row has gone, or it would unfold again straight away (and flicker).
+  const room=()=>{ const w=pm.querySelector('#pmWork'), rb=pm.querySelector('#pmRowBar,.pm-rowbar'); if(!w) return Infinity; return (w.scrollHeight-w.clientHeight)-(rb?rb.offsetHeight:0); };
+  const sync=()=>{ const y=modalY(), on=pm.classList.contains('pm-compact'), w=pm.querySelector('#pmWork'), rb=pm.querySelector('#pmRowBar');
+    if(w&&rb&&w.contains(rb)){   // Dec 2026: the product row scrolls with the content; 'compact' = it has scrolled out of view (no layout change, so no flicker)
+      const gone=rb.getBoundingClientRect().bottom<=w.getBoundingClientRect().top+12; if(gone!==on&&!(on&&pm.dataset.hold)) pm.classList.toggle('pm-compact',gone); }   /* hold: an area switch from the title bar never unfolds it */
+    else if(!on&&y>60&&room()>80) pm.classList.add('pm-compact'); else if(on&&y<1&&!pm.dataset.hold) pm.classList.remove('pm-compact');   /* hold: switching area from the title bar keeps it folded */
     const tr=document.querySelector('main .titlerow'); if(tr&&pm.classList.contains('open')){ const st=tr.classList.contains('stuck'); if(!st&&y>40) tr.classList.add('stuck'); else if(st&&y<12) tr.classList.remove('stuck'); } };
-  document.addEventListener('scroll',e=>{ const t=e.target; if(!(t instanceof Element)||!t.closest('#pmodal')||t.closest('#pmRowBar')) return; requestAnimationFrame(sync); },{passive:true,capture:true});
+  // (Dec 2026: the JS 'settle' snap was replaced by native CSS scroll-snap in product-modal.css)
+  document.addEventListener('scroll',e=>{ const t=e.target; if(!(t instanceof Element)||!t.closest('#pmodal')||t.closest('#pmRowBar')) return; requestAnimationFrame(sync);
+ },{passive:true,capture:true});
   // keep the pop-out's top edge on the title row as it changes (buttons hidden on open, shrink on scroll)
   const trEl=document.querySelector('main .titlerow');
   if(trEl){ const follow=()=>{ if(pm.classList.contains('open')) requestAnimationFrame(place); };

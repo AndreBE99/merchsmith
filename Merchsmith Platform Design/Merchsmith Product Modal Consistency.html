@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en"><head><script src="./_runtime/open-from-disk.js" data-key="5a5c60f1-0770-4c1c-a952-921503a78540"></script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Product modal · consistency proposal</title>
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:wght@400;500;600&family=Mulish:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="tokens.css">
+<style>
+/* Decision page (Dec 2026): one design system across the product modal's Design · Price · Sample · Stock areas.
+   Not linked from the platform. Mock-ups are static HTML. */
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper,#F4F5F8);color:#1d2130;font:15px/1.5 Mulish,system-ui,sans-serif;}
+.wrap{max-width:1240px;margin:0 auto;padding:40px 32px 120px;}
+h1{font:500 44px/1.1 'EB Garamond',serif;margin:0 0 10px;letter-spacing:-.01em}
+h2{font:500 32px/1.15 'EB Garamond',serif;margin:56px 0 6px;}
+h3{font-size:17px;font-weight:700;margin:28px 0 10px;}
+.lede{font-size:17px;color:#475467;max-width:820px;margin:0 0 8px}
+.muted{color:#667085}
+.tag{display:inline-block;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--periwinkle-deep);background:#eceefb;border-radius:999px;padding:3px 10px;margin-bottom:14px}
+.jump{display:flex;flex-wrap:wrap;gap:8px;margin:22px 0 0}
+.jump a{font-size:13px;font-weight:700;color:var(--periwinkle-deep);background:#fff;border:1px solid #e4e7ec;border-radius:999px;padding:6px 14px;text-decoration:none}
+.grid2{display:grid;grid-template-columns:1fr;gap:22px;align-items:start;max-width:1100px}
+@media(max-width:980px){.grid2{grid-template-columns:1fr}}
+.shot{background:#fff;border:1px solid #e4e7ec;border-radius:14px;overflow:hidden}
+.shot img{display:block;width:100%;height:auto}
+.cap{font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#667085;margin:0 0 8px;display:flex;align-items:center;gap:8px}
+.cap.now::before{content:'';width:8px;height:8px;border-radius:50%;background:#e5487a}
+.cap.new::before{content:'';width:8px;height:8px;border-radius:50%;background:#2f9e64}
+ul.chg{margin:10px 0 0;padding:0 0 0 18px} ul.chg li{margin:5px 0}
+ul.chg li b{color:#1d2130}
+.issue{display:grid;grid-template-columns:repeat(2,1fr);gap:10px 22px;margin-top:12px}
+@media(max-width:980px){.issue{grid-template-columns:1fr}}
+.issue div{background:#fff;border:1px solid #e4e7ec;border-radius:12px;padding:12px 14px;font-size:14px}
+.issue div b{display:block;font-size:13px;margin-bottom:2px}
+.decide{margin-top:56px;background:#fff;border:1px solid #e4e7ec;border-radius:16px;padding:22px 26px}
+.decide ol{margin:10px 0 0;padding-left:20px} .decide li{margin:8px 0}
+
+/* ===== proposed mini design system (used in the mock-ups) ===== */
+.m{--line:#e4e7ec;--g50:#f9fafb;--g500:#667085;--g600:#475467;--ink:#14161d;font-size:14px;color:var(--ink);background:var(--paper,#F4F5F8);border:1px solid #e4e7ec;border-radius:16px;padding:18px;}
+.m-tabs{display:flex;align-items:flex-end;gap:4px;border-bottom:1px solid var(--line);margin-bottom:30px;position:relative}
+.m-tab{white-space:nowrap;display:inline-flex;align-items:center;gap:8px;padding:10px 14px;font-weight:600;color:#475467;border-radius:10px 10px 0 0}
+.m-tab.on{background:color-mix(in srgb,var(--periwinkle,#7B85C5) 11%,#fff);color:var(--periwinkle-deep);box-shadow:inset 0 -3px 0 var(--periwinkle-deep)}
+.m-acts{margin-left:auto;display:flex;gap:8px;padding-bottom:8px}
+.chip{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:700;border-radius:999px;padding:3px 9px;white-space:nowrap}
+.chip.ok{background:#e3f4ec;color:#1d7c4d}.chip.act{background:#ffe9ee;color:#b4233f}.chip.wait{background:#fff;color:#5a5f6e}.chip.info{background:#eceefb;color:var(--periwinkle-deep)}.chip.n{background:#eef0f4;color:#475467}
+.btn{display:inline-flex;align-items:center;gap:7px;height:36px;padding:0 14px;border-radius:9px;font:inherit;font-size:13.5px;font-weight:700;border:1px solid var(--line);background:#fff;color:#344054;white-space:nowrap}
+.btn.pri{background:var(--periwinkle-deep);border-color:var(--periwinkle-deep);color:#fff}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;margin-bottom:18px;box-shadow:0 1px 2px rgba(16,24,40,.04)}
+.card-h{display:flex;align-items:center;gap:12px;padding:16px 20px}
+.ic{width:32px;height:32px;border-radius:9px;background:#eceefb;color:var(--periwinkle-deep);display:grid;place-items:center;font-size:15px;flex:none}
+.card-h b{font-size:16px;font-weight:700}
+.card-h .meta{margin-left:auto;font-size:12.5px;color:var(--g500);display:flex;gap:8px;align-items:center}
+.card-b{padding:0 20px 20px}
+.card-f{border-top:1px solid var(--line);padding:12px 20px;font-size:12.5px;color:var(--g500)}
+.row{display:grid;grid-template-columns:140px 1fr;gap:16px;align-items:start;padding:12px 0;border-top:1px solid #f0f1f4}
+.row:first-child{border-top:0;padding-top:0}
+.lbl{font-size:13px;font-weight:600;color:#344054;padding-top:8px}
+.sw{display:inline-flex;flex-direction:column;align-items:center;gap:4px;width:72px;font-size:11.5px;text-align:center;color:#344054}
+.sw i{width:38px;height:38px;border-radius:10px;box-shadow:inset 0 0 0 1px rgba(16,24,40,.12)}
+.sw.on i{box-shadow:0 0 0 2px #fff,0 0 0 4px var(--periwinkle-deep)}
+.sw small{color:var(--g500);font-size:10.5px}
+.swrow{display:flex;gap:6px;flex-wrap:wrap}
+.pill{display:inline-flex;align-items:center;height:34px;padding:0 14px;border:1px solid var(--line);border-radius:9px;background:#fff;font-weight:600;font-size:13.5px}
+.pill.on{border-color:var(--periwinkle-deep);background:#eceefb;color:var(--periwinkle-deep)}
+.fld{display:flex;flex-direction:column;gap:6px}
+.fld span{font-size:12.5px;font-weight:600;color:#475467}
+.inp{display:flex;align-items:center;height:40px;border:1px solid #d0d5dd;border-radius:9px;background:#fff;padding:0 12px;font-weight:600;gap:6px}
+.inp em{font-style:normal;color:var(--g500);font-weight:500}
+.inp.ro{background:var(--g50);color:#475467}
+.inp.hi{border-color:#e9a23b;background:#fffaf0}
+.seg{display:inline-flex;border:1px solid #d0d5dd;border-radius:9px;overflow:hidden;background:#fff}
+.seg span{padding:8px 14px;font-weight:600;font-size:13px;color:#344054}
+.seg span+span{border-left:1px solid #d0d5dd}
+.seg span.on{background:var(--g50);box-shadow:inset 0 -2px 0 var(--periwinkle-deep);color:var(--ink)}
+.f3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.bn{display:flex;gap:10px;align-items:flex-start;border-radius:10px;padding:10px 14px;font-size:13.5px;font-weight:600;margin-bottom:14px}
+.bn.amber{background:#fff6e5;color:#7a4d00}.bn.green{background:#e3f4ec;color:#1d7c4d}
+.img{width:180px;height:180px;border-radius:14px;background:#fff;border:1px solid var(--line);display:grid;place-items:center;color:#98a2b3;font-size:12px;flex:none}
+.tg{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;padding:14px 0;border-top:1px solid #f0f1f4}
+.tg:first-child{border-top:0;padding-top:2px}
+.tg b{display:block;font-size:14px} .tg small{color:var(--g500);font-size:12.5px}
+.sw-t{width:40px;height:22px;border-radius:999px;background:#d0d5dd;position:relative;flex:none;margin-top:2px}
+.sw-t::after{content:'';position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.2)}
+.sw-t.on{background:var(--periwinkle-deep)} .sw-t.on::after{left:20px}
+table.st{width:100%;border-collapse:collapse;font-size:13.5px}
+table.st th{text-align:left;font-size:12px;font-weight:700;color:var(--g500);padding:8px 12px;background:var(--g50);border-bottom:1px solid var(--line)}
+table.st td{padding:10px 12px;border-bottom:1px solid #f0f1f4}
+table.st td.num,table.st th.num{text-align:right;font-variant-numeric:tabular-nums}
+.colhd{display:flex;align-items:center;gap:10px;padding:12px 14px;background:#fff;border:1px solid var(--line);border-radius:12px 12px 0 0;border-bottom:0}
+.colhd .dot{width:18px;height:18px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.12)}
+.colwrap{border:1px solid var(--line);border-radius:12px;overflow:hidden;margin-bottom:12px}
+.colwrap .colhd{border:0;border-bottom:1px solid var(--line);border-radius:0}
+.colwrap.dim{opacity:.55}
+.chk{display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:600;margin-left:auto}
+.chk i{width:18px;height:18px;border-radius:5px;border:1.5px solid #98a2b3;display:inline-block}
+.chk.on i{background:var(--periwinkle-deep);border-color:var(--periwinkle-deep)}
+.big{font-size:26px;font-weight:800;letter-spacing:-.01em}
+.sub{font-size:13px;color:var(--g500)}
+.qwin{background:var(--g50);border-radius:12px;padding:14px 16px;margin-top:14px}
+.slider{height:6px;border-radius:6px;background:#e4e7ec;position:relative;margin:16px 0 8px}
+.slider::before{content:'';position:absolute;left:0;top:0;bottom:0;width:22%;border-radius:6px;background:var(--periwinkle-deep)}
+.slider::after{content:'';position:absolute;left:22%;top:50%;width:18px;height:18px;border-radius:50%;background:#fff;border:3px solid var(--periwinkle-deep);transform:translate(-50%,-50%)}
+.ticks{display:flex;justify-content:space-between;font-size:11.5px;color:var(--g500)}
+.sys{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+@media(max-width:980px){.sys{grid-template-columns:1fr}}
+.sys .box{background:#fff;border:1px solid #e4e7ec;border-radius:14px;padding:16px}
+.sys .box h4{margin:0 0 4px;font-size:14px}
+.sys .box p{margin:0 0 12px;font-size:13px;color:#667085}
+</style></head><body><div class="wrap">
+
+<span class="tag">Decision page · not linked from the platform</span>
+<h1>Product modal: one design across Design, Price, Sample and Stock</h1>
+<p class="lede">Design is the most finished area of the product modal. Price, Sample and Stock each grew their own layouts, so the same kind of thing (a card, a field, a colour, a price) looks different in each area. This page proposes one set of building blocks, based on Design, and shows each area rebuilt with them. Nothing here changes the platform until you decide.</p>
+<p class="muted" style="font-size:13px">“Now” pictures are from my test copy, where product photos don’t load, so image boxes appear empty.</p>
+<div class="jump"><a href="#system">Shared building blocks</a><a href="#design">Design</a><a href="#price">Price</a><a href="#sample">Sample</a><a href="#stock">Stock</a><a href="#decide">To decide</a></div>
+
+<!-- ================= SYSTEM ================= -->
+<h2 id="system">Shared building blocks</h2>
+<p class="lede">What every area would use. Most of these already exist in Design; the change is using them everywhere.</p>
+<div class="issue">
+  <div><b>1 · Cards sit straight on the grey page</b>One white card per task, 16px corners, soft border. No card inside a white panel (Sample and Stock currently double up: a white panel with a bordered card inside).</div>
+  <div><b>2 · One card header</b>Icon tile, title, and a right-hand meta slot for “Step 1”, a status chip or a “Live supplier feed” chip. Price’s “1 · Quantity” headings and Sample options’ separate header strip move to this.</div>
+  <div><b>3 · Form rows</b>Label on the left (or above on narrow screens), control on the right, a faint line between rows. Used for Colour, Variant, Quantity, Pricing.</div>
+  <div><b>4 · One field style</b>40px high, label above, currency inside the box (“£ 8.45”), read-only fields in light grey. Replaces Sample’s box-in-a-box Cost / Markup / Sell tiles with the £ stacked above.</div>
+  <div><b>5 · One colour swatch and one option pill</b>Design’s swatch (rounded square, name, PMS, ring when selected) and Design’s variant pills, reused in Sample and as the colour heading in Stock.</div>
+  <div><b>6 · Segmented control for modes</b>Sample’s full-width “Cost price | Free” bars become the same compact segmented control used in the brief and elsewhere.</div>
+  <div><b>7 · Actions live in the tab bar</b>The main action for a tab sits at the right of the tab bar (as Design, Price and Stock do now). Sample’s “Add sample to order” moves up there instead of sitting mid-form.</div>
+  <div><b>8 · Notes and help text in the card footer</b>Small grey text under a hairline, inside the card. Sample options’ “Cost pulled from…” line currently sits outside the card at body size.</div>
+  <div><b>9 · One sans typeface inside the modal</b>Mulish throughout; Garamond only for the area heading (“Design”, “Price”…). Price’s serif £11.10 and quantity box move to bold Mulish.</div>
+  <div><b>10 · One banner style</b>Amber for “needs doing”, green for done, with an icon, inside the card above the content (Stock already does this well).</div>
+</div>
+
+<div class="sys" style="margin-top:22px">
+  <div class="box"><h4>Card header</h4><p>Same on every card in every area.</p>
+    <div class="m" style="padding:12px"><div class="card" style="margin:0"><div class="card-h"><span class="ic">◧</span><b>Product colour &amp; variant</b><span class="meta">Step 1</span></div></div></div></div>
+  <div class="box"><h4>Fields</h4><p>Currency inside the box; read-only in grey; highlighted when it’s the number that matters.</p>
+    <div class="f3"><label class="fld"><span>Cost</span><span class="inp"><em>£</em>8.45</span></label><label class="fld"><span>Markup</span><span class="inp ro">× 1.35</span></label><label class="fld"><span>Sell</span><span class="inp hi"><em>£</em>13.45</span></label></div></div>
+  <div class="box"><h4>Swatches, pills, modes</h4><p>One look for choosing a colour, a variant or a mode.</p>
+    <div class="swrow" style="margin-bottom:10px"><span class="sw on"><i style="background:#1c1c22"></i>Volcanic Black<small>PMS 345c</small></span><span class="sw"><i style="background:#7fd3d6"></i>Aqua Blue<small>PMS 561c</small></span></div>
+    <div class="swrow" style="margin-bottom:10px"><span class="pill on">Small</span><span class="pill">Medium</span><span class="pill">Large</span></div>
+    <span class="seg"><span class="on">Cost price</span><span>Free</span><span>Quote</span></span></div>
+</div>
+
+<!-- ================= DESIGN ================= -->
+<h2 id="design">Design</h2>
+<p class="lede">The reference. Only small tidy-ups so the others can copy it exactly.</p>
+<div class="grid2">
+  <div><p class="cap now">Now</p><div class="shot"><img src="assets/modal-review/design.jpg" alt="Design area now"></div></div>
+  <div><p class="cap new">Proposed changes</p>
+    <ul class="chg">
+      <li><b>Card header icon tiles</b> on every Branding card (Proof notes and warnings currently have none).</li>
+      <li><b>“Step 1 / Step 2”</b> stays as the right-hand meta, and becomes the pattern Price and Sample follow.</li>
+      <li><b>Product image box</b> in step 1 uses the project table background colour, like the table thumbnails.</li>
+      <li><b>Proof tab:</b> Notes and Warnings fields move into a card with a header (“Proof notes”), matching every other block.</li>
+    </ul></div>
+</div>
+
+<!-- ================= PRICE ================= -->
+<h2 id="price">Price</h2>
+<p class="lede">Works well, but reads as one long form rather than cards, and mixes in serif numbers and a dashed box.</p>
+<div class="grid2">
+  <div><p class="cap now">Now</p><div class="shot"><img src="assets/modal-review/price.jpg" alt="Price area now"></div>
+    <ul class="chg">
+      <li>Sections are “1 · Quantity”, “2 · Customer sell price” text headings on one white panel, not cards.</li>
+      <li>Large prices and the quantity box use the serif face; the rest of the modal is sans.</li>
+      <li>Quantity window sits in a dashed box (dashed is used elsewhere to mean “empty / add”).</li>
+    </ul></div>
+  <div><p class="cap new">Proposed</p>
+    <div class="m">
+      <div class="m-tabs"><span class="m-tab on">Quote <span class="chip wait">Awaiting approval</span></span><span class="m-tab">Price matrix</span><span class="m-tab">Overrides</span><span class="m-acts"><span class="btn pri">→ Resubmit for approval</span></span></div>
+      <div class="card"><div class="card-h"><span class="ic">#</span><b>Quantity</b><span class="meta">Step 1</span></div><div class="card-b">
+        <div style="display:flex;gap:16px;align-items:center"><div style="flex:1"><div class="slider"></div><div class="ticks"><span>250</span><span>1,000</span><span>2,000</span><span>3,750</span><span>5,000</span></div></div><span class="inp" style="width:110px;justify-content:center;font-size:18px">1,000</span></div>
+        <div class="qwin"><b style="font-size:13.5px">Quantity window</b> <span class="sub">· optional, the range the customer sees</span><div style="display:flex;gap:10px;margin-top:10px;align-items:flex-end"><label class="fld"><span>From</span><span class="inp" style="width:110px">250</span></label><label class="fld"><span>To</span><span class="inp" style="width:110px">5,000</span></label><span class="btn">Set window</span></div></div>
+      </div></div>
+      <div class="card" style="margin-bottom:0"><div class="card-h"><span class="ic">£</span><b>Customer sell price</b><span class="meta">Step 2</span></div><div class="card-b">
+        <span class="big">£11.10</span> <span class="sub"><s>£12.34</s> / unit</span> <span class="chip act">−10%</span><div class="sub" style="margin-top:2px"><b style="color:#14161d">£11,100.00</b> total</div>
+      </div></div>
+    </div></div>
+</div>
+
+<!-- ================= SAMPLE ================= -->
+<h2 id="sample">Sample</h2>
+<p class="lede">The area that most needs work: box-in-box pricing, full-width mode bars, the main action mid-form, and a Sample options tab whose layout and footnote don’t match the rest.</p>
+<div class="grid2">
+  <div><p class="cap now">Now · Unbranded</p><div class="shot"><img src="assets/modal-review/sample.jpg" alt="Sample area now"></div>
+    <ul class="chg">
+      <li>A white panel with a second bordered card inside it.</li>
+      <li>Colour tiles are a different shape from Design’s swatches.</li>
+      <li>“Add sample to order” sits between the choices and the pricing.</li>
+      <li>Cost / Markup / Sell: centred tiles with the £ above a small input box.</li>
+      <li>“Cost price” and “Free” are two full-width bars, one solid purple.</li>
+    </ul></div>
+  <div><p class="cap new">Proposed · Unbranded</p>
+    <div class="m">
+      <div class="m-tabs"><span class="m-tab on">Unbranded <span class="chip ok">Approved ✓</span></span><span class="m-tab">Sample options</span><span class="m-acts"><span class="btn">Order another</span><span class="btn pri">Add sample to order</span></span></div>
+      <div class="card"><div class="card-h"><span class="ic">▢</span><b>Unbranded sample</b><span class="meta"><b style="color:#14161d">£13.45</b> / sample · lead 3 working days</span></div><div class="card-b" style="display:flex;gap:22px">
+        <div class="img">Product image</div>
+        <div style="flex:1">
+          <div class="row"><span class="lbl">Colour</span><div class="swrow"><span class="sw on"><i style="background:#1c1c22"></i>Volcanic Black<small>PMS 345c</small></span><span class="sw"><i style="background:#7fd3d6"></i>Aqua Blue<small>PMS 561c</small></span><span class="sw"><i style="background:#3a9a6b"></i>Green<small>PMS 361c</small></span></div></div>
+          <div class="row"><span class="lbl">Variant</span><div class="swrow"><span class="pill on">Small</span><span class="pill">Medium</span><span class="pill">Large</span><span class="pill">X-Large</span></div></div>
+        </div></div></div>
+      <div class="card" style="margin-bottom:0"><div class="card-h"><span class="ic">£</span><b>Sample pricing</b><span class="meta">Distributor only</span></div><div class="card-b">
+        <div style="margin-bottom:12px"><span class="seg"><span class="on">Cost price</span><span>Free</span><span>Quote</span></span></div>
+        <div class="f3"><label class="fld"><span>Cost</span><span class="inp"><em>£</em>8.45</span></label><label class="fld"><span>Markup</span><span class="inp ro">× 1.35</span></label><label class="fld"><span>Sell to customer</span><span class="inp hi"><em>£</em>13.45</span></label></div>
+      </div><div class="card-f">Cost from the product’s Sample cost (Store › product Edit) · ×1.35 markup, min +£5.00.</div></div>
+    </div></div>
+</div>
+<div class="grid2" style="margin-top:26px">
+  <div><p class="cap now">Now · Sample options</p><div class="shot"><img src="assets/modal-review/sample-options.jpg" alt="Sample options now"></div>
+    <ul class="chg">
+      <li>Header strip separate from its content; checkboxes indented differently from other forms.</li>
+      <li>The cost note sits outside the card, in bold body text.</li>
+    </ul></div>
+  <div><p class="cap new">Proposed · Sample options</p>
+    <div class="m">
+      <div class="m-tabs"><span class="m-tab">Unbranded <span class="chip ok">Approved ✓</span></span><span class="m-tab on">Sample options</span></div>
+      <div class="card" style="margin-bottom:0"><div class="card-h"><span class="ic">≡</span><b>Sample options</b></div><div class="card-b">
+        <div class="tg"><div><b>Include a branded sample</b><small>Shows a branded sample option on the Sample tab.</small></div><span class="sw-t"></span></div>
+        <div class="tg"><div><b>Sample not required</b><small>Removes the sample step, so it won’t need approval before the product can move to Ready to order.</small></div><span class="sw-t"></span></div>
+      </div><div class="card-f">Sample cost comes from the product’s Sample cost (Store › product Edit). Cost and sell can be edited on the sample tab.</div></div>
+    </div></div>
+</div>
+
+<!-- ================= STOCK ================= -->
+<h2 id="stock">Stock</h2>
+<p class="lede">The header and banner already match. The colour cards are too narrow: sizes wrap, “due in” dates overflow the card, and the repeated “In project” pill on every row adds noise.</p>
+<div class="grid2">
+  <div><p class="cap now">Now · Chosen colours</p><div class="shot"><img src="assets/modal-review/stock.jpg" alt="Stock now"></div>
+    <p class="cap now" style="margin-top:16px">Now · All colours</p><div class="shot"><img src="assets/modal-review/stock-all.jpg" alt="Stock all colours now"></div>
+    <ul class="chg">
+      <li>Narrow cards; “X-Large” wraps and “100 due 11/11/25” spills outside the card.</li>
+      <li>“In project” repeated on every size; the Design tag and checkbox compete in a small space.</li>
+      <li>A white panel with a bordered card inside it.</li>
+    </ul></div>
+  <div><p class="cap new">Proposed · Chosen colours</p>
+    <div class="m">
+      <div class="m-tabs"><span class="m-tab on">Chosen colours <span class="chip act">Check stock</span></span><span class="m-tab">All colours <span class="chip n">3</span></span><span class="m-acts"><span class="btn">Ask supplier</span><span class="btn">Not in stock</span><span class="btn pri">✓ Mark in stock</span></span></div>
+      <div class="card" style="margin-bottom:0"><div class="card-h"><span class="ic">▤</span><b>Stock for your chosen colours</b><span class="meta"><span class="chip ok">✓ Live supplier feed</span></span></div><div class="card-b">
+        <div class="bn amber">◷ Stock confirmed for 0 of 1 chosen colour. Confirm every chosen colour to mark it in stock.</div>
+        <div class="colwrap">
+          <div class="colhd"><span class="dot" style="background:#1c1c22"></span><b>Volcanic Black</b><span class="sub">PMS 345c</span><span class="chip info">Used in design</span><span class="chk"><i></i>Stock confirmed</span></div>
+          <table class="st"><thead><tr><th>Variant</th><th class="num">In stock</th><th class="num">Due in</th><th class="num">Needed</th></tr></thead><tbody>
+            <tr><td>Small</td><td class="num">4,650</td><td class="num muted">—</td><td class="num">250</td></tr>
+            <tr><td>Medium</td><td class="num">4,000</td><td class="num muted">—</td><td class="num">250</td></tr>
+            <tr><td>Large</td><td class="num">1,050</td><td class="num muted">—</td><td class="num">250</td></tr>
+            <tr><td>X-Large</td><td class="num">2,250</td><td class="num" style="color:#1d7c4d">+100 · 11 Nov</td><td class="num">250</td></tr>
+          </tbody></table>
+        </div>
+      </div><div class="card-f">Levels at 12/10/25 from the supplier feed. Tick each colour once the supplier has confirmed stock.</div></div>
+    </div>
+    <p class="muted" style="font-size:13px;margin-top:10px">All colours uses the same table per colour, with colours not in the project dimmed and the “Stock confirmed” tick only on chosen colours. “Needed” is shown when the project quantity is split across sizes; otherwise that column is hidden.</p>
+  </div>
+</div>
+
+<!-- ================= DECIDE ================= -->
+<div class="decide" id="decide">
+  <h3 style="margin-top:0">To decide</h3>
+  <ol>
+    <li><b>Go ahead with the shared building blocks</b> (cards on grey, one card header, one field style, swatches/pills/segmented control, actions in the tab bar, notes in card footers, sans numbers)?</li>
+    <li><b>Sample:</b> move “Add sample to order” to the tab bar, and split pricing into its own “Sample pricing” card (distributor only)?</li>
+    <li><b>Sample options:</b> switches instead of checkboxes?</li>
+    <li><b>Stock:</b> one table per colour instead of narrow cards? Should the “Needed” column be included?</li>
+    <li><b>Price:</b> turn Quantity and Customer sell price into Step 1 / Step 2 cards, and change the big serif price to bold sans?</li>
+  </ol>
+  <p class="muted" style="margin:12px 0 0;font-size:13.5px">Suggested order once agreed: Sample, Stock, Price, then the small Design tidy-ups, checking customer and distributor views as each one goes in.</p>
+</div>
+
+</div></body></html>

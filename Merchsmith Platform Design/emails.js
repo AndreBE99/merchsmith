@@ -166,9 +166,9 @@ window.MSEMAIL=window.MSEMAIL||(function(){
   const orgSigHTML=()=>{ const t=orgSig().split('\n'); return `<div class="em-sigh" style="font-size:13px;line-height:1.5;font-family:var(--sans)"><div style="margin-bottom:10px;color:#222">Best wishes,</div><div style="font-weight:800;color:#222">${esc(t[0])}</div><div style="color:#55555f">${t.slice(1).map(esc).join(' · ')}</div></div>`; };
   function compose(o){ if(!ok()) return; o=o||{}; const d=o.draft||null;
     const FR=froms(o);
-    const st={to:(d?d.to:o.to)||[],cc:(d&&d.cc)||o.cc||[],bcc:(d&&d.bcc)||o.bcc||[],showCc:!!(d?(d.cc.length||d.bcc.length):((o.cc||[]).length||(o.bcc||[]).length)),from:(d&&d.from)||o.from||'me',sig:d?(d.sigKind||(d.sig?'me':'none')):(o.sig||'me'),attach:(d&&d.attach)||[],layout:(d&&d.layout)||'branded',link:(d?d.link:o.link)||null,sigOn:d?!!d.sig:true,preview:false,when:'now',at:'',id:d?d.id:null};
+    const st={to:(d?d.to:o.to)||[],cc:(d&&d.cc)||o.cc||[],bcc:(d&&d.bcc)||o.bcc||[],showCc:!!(d?(d.cc.length||d.bcc.length):((o.cc||[]).length||(o.bcc||[]).length)),from:(d&&d.from)||o.from||'me',sig:d?(d.sigKind||(d.sig?'me':'none')):(o.sig||'me'),attach:(d&&d.attach)||(o.attach||[]).map(a=>Object.assign({},a)),layout:(d&&d.layout)||'branded',link:(d?d.link:o.link)||null,sigOn:d?!!d.sig:true,preview:false,when:'now',at:'',id:d?d.id:null};
     let el=document.getElementById('emCompose'); if(!el){ el=document.createElement('div'); el.id='emCompose'; document.body.appendChild(el); }
-    const PPL=people(), recs=RECORDS();
+    const PPL=people(), recs=RECORDS(); if(st.link&&!recs.some(r=>r.label===st.link.label)) recs.unshift(st.link);   /* a caller's own record (e.g. a project) */
     el.className='em-drawer on';
     el.innerHTML=`<div class="em-scrim" data-cx></div><aside class="em-dp em-cp" role="dialog" aria-label="New email">
       <div class="em-dh"><div><b>${esc(d?'Draft':(o.title||'New email'))}</b>${o.context?`<span>${esc(o.context)}</span>`:''}</div><button class="em-x" data-cx aria-label="Close">×</button></div>

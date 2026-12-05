@@ -7,6 +7,9 @@
   /* one calendar design for every date field (ms-datepicker.js) */
   if(!d.querySelector('script[src*="ms-datepicker.js"]')){ const s=d.createElement('script'); s.src='ms-datepicker.js?v=2'; (d.head||h).appendChild(s); }
 })();
+/* who is looking at this page: #as=… in the address wins over the saved identity, so a page opened for a supplier
+   (e.g. Supplier Onboarding) gets Merchsmith's branding from the first paint, not the last identity's (Dec 2026) */
+window.MSRoleNow=function(){ try{ const m=location.hash.match(/[#&]as=(customer|distributor|supplier|admin)\b/); return (m&&m[1])||localStorage.getItem('ms-identity')||'distributor'; }catch(e){ return 'distributor'; } };
 /* ============================================================
    theme.js — shared colourway switcher
    Load in <head> AFTER tokens.css on every page:
@@ -26,7 +29,7 @@
   // separate from the distributor's. A page opts into platform scope by setting
   // window.MS_SCOPE='platform' BEFORE loading theme.js. Distributor pages leave it
   // unset. Scoped keys keep the two colourways from overwriting each other.
-  const SCOPE = (typeof window!=='undefined' && window.MS_SCOPE==='platform') ? 'platform' : (typeof window!=='undefined' && window.MS_SCOPE==='dist') ? 'dist' : (function(){ try{ const r=localStorage.getItem('ms-identity'); return r==='supplier'?'platform':r==='customer'?'cust':'dist'; }catch(e){ return 'dist'; } })();
+  const SCOPE = (typeof window!=='undefined' && window.MS_SCOPE==='platform') ? 'platform' : (typeof window!=='undefined' && window.MS_SCOPE==='dist') ? 'dist' : (function(){ try{ const r=window.MSRoleNow(); return r==='supplier'?'platform':r==='customer'?'cust':'dist'; }catch(e){ return 'dist'; } })();
   // customers see their distributor's colourway; suppliers see Merchsmith's. Neither can change it.
   const CT_KEY = SCOPE==='platform' ? 'ms-platform-custom-themes' : 'ms-custom-themes';
   function customThemes(){ try{ return JSON.parse(localStorage.getItem(CT_KEY)||'[]'); }catch(e){ return []; } }
@@ -76,7 +79,7 @@
   function build(){
     const tools = document.querySelector('.headtools');
     if(!tools || document.getElementById('cwSwitch')) return;
-    try{ const r=localStorage.getItem('ms-identity'); if(r==='customer'||r==='supplier') return; }catch(e){}
+    try{ const r=window.MSRoleNow(); if(r==='customer'||r==='supplier') return; }catch(e){}
     const cur = current();
     const list = allThemes();
     const curT = list.find(t=>t.id===cur) || list[0];
@@ -169,7 +172,7 @@
 
 /* platform favicon uploaded in Platform Admin → Settings → Your Profile */
 /* distributor favicon (Distributor Settings → Branding → Logos) wins on every page the distributor and its customers see */
-window.MSFavPick=function(){ try{ const plat=window.MS_SCOPE==='platform'||/Admin\.html/i.test(location.pathname)||/[?&]store=merchsmith\b/.test(location.search), role=localStorage.getItem('ms-identity')||'distributor';
+window.MSFavPick=function(){ try{ const plat=window.MS_SCOPE==='platform'||/Admin\.html/i.test(location.pathname)||/[?&]store=merchsmith\b/.test(location.search), role=window.MSRoleNow();
   return (!plat&&role!=='supplier'&&localStorage.getItem('ms-brand-favicon'))||localStorage.getItem('ms-platform-favicon')||''; }catch(e){ return ''; } };
 (function(){ try{ const u=window.MSFavPick(); if(!u) return; const set=()=>{ let l=document.querySelector('link[rel="icon"]'); if(!l){ l=document.createElement('link'); l.rel='icon'; document.head.appendChild(l); } l.type=/^data:image\/svg/.test(u)?'image/svg+xml':'image/png'; l.href=u; }; document.head?set():document.addEventListener('DOMContentLoaded',set); }catch(e){} })();
 
@@ -177,7 +180,7 @@ window.MSFavPick=function(){ try{ const plat=window.MS_SCOPE==='platform'||/Admi
    every page seen by the distributor and their customers, plus their storefront. Never Platform Admin
    (MS_SCOPE=platform), suppliers, or the Merchsmith default store. */
 (function(){ try{
-  const role=window.MS_SCOPE==='platform'?'admin':(localStorage.getItem('ms-identity')||'distributor');
+  const role=window.MS_SCOPE==='platform'?'admin':window.MSRoleNow();
   const store=/Store\.html|Page\.html/i.test(decodeURIComponent(location.pathname));
   if(/[?&]store=merchsmith\b/.test(location.search)||/Admin\.html/i.test(location.pathname)) return;
   if(!store&&role!=='distributor'&&role!=='customer') return;

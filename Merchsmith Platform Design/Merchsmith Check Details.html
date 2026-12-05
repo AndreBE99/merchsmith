@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
-<head><script src="./_runtime/open-from-disk.js" data-key="5442e177-d817-4fa3-a986-9781b8b5921a"></script>
+<head><script src="./_runtime/open-from-disk.js" data-key="5a5c60f1-0770-4c1c-a952-921503a78540"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Merchsmith — Check your details</title>
@@ -9,7 +9,12 @@
 <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600&family=Fredoka:wght@500;600&family=Mulish:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="tokens.css">
 <link rel="stylesheet" href="components.css">
-<script src="theme.js?v=16"></script>
+<script>/* RETIRED: customers finish setting up in Customer Onboarding. Old links are passed straight on to their steps. */
+(function(){ try{ const id=decodeURIComponent((location.hash.match(/[#&]org=([^&]+)/)||[])[1]||localStorage.getItem('ms-cust-current')||localStorage.getItem('ms-lead-current')||''); if(!id) return;
+  const L=JSON.parse(localStorage.getItem('ms-cust-lead')||'{}'), e=((L[id]||{}).signup||{}).email;
+  location.replace('Merchsmith Customer Onboarding.html?org='+encodeURIComponent(id)+(e?'&u='+encodeURIComponent(e):'')); }catch(x){} })();</script>
+<script>if(!/[#&]as=/.test(location.hash)) history.replaceState(null,'',location.pathname+location.search+(location.hash?location.hash+'&':'#')+'as=customer');</script>
+<script src="theme.js?v=17"></script>
 <style>
 *{box-sizing:border-box;}
 body{margin:0;background:var(--paper);font-family:var(--sans);color:var(--ink);-webkit-font-smoothing:antialiased;}
@@ -37,6 +42,19 @@ a{color:inherit;text-decoration:none;}
 .cd-tip{margin:0;font-size:13px;background:#fbeccd;color:#6f4a10;border-radius:12px;padding:10px 12px;line-height:1.5;}
 .cd-new{display:flex;flex-direction:column;gap:10px;background:var(--paper);border-radius:12px;padding:12px;} .cd-new .ld-btn{align-self:flex-start;} .cd-ok{font-size:12.5px;font-weight:700;color:var(--green-deep);}
 .cd-acts{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;}
+/* from onboarding.js: the finish (tick, tour offer, confetti) */
+.ob-done-ic{width:76px;height:76px;margin-bottom:-4px;} .ob-done-ic svg{width:100%;height:100%;fill:none;stroke-linecap:round;stroke-linejoin:round;}
+.ob-done-ic circle{stroke:var(--ob-p,var(--periwinkle-deep));stroke-width:3;fill:color-mix(in srgb,var(--ob-p,#4E5BA6) 10%,#fff);stroke-dasharray:151;stroke-dashoffset:151;animation:obDraw .8s .1s ease forwards;}
+.ob-done-ic path{stroke:var(--ob-p,var(--periwinkle-deep));stroke-width:4;stroke-dasharray:36;stroke-dashoffset:36;animation:obDraw .45s .75s ease forwards;}
+.ob-tourcta{display:flex;flex-direction:column;gap:12px;background:linear-gradient(135deg,color-mix(in srgb,var(--ob-p,#4E5BA6) 12%,#fff),#fff);border:1.5px solid color-mix(in srgb,var(--ob-p,#4E5BA6) 25%,#fff);border-radius:18px;padding:18px 20px;}
+.ob-tourcta b{display:block;font-family:var(--serif);font-weight:500;font-size:22px;} .ob-tourcta span{font-size:14px;color:var(--ink-2);line-height:1.5;}
+.ob-btn svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s;} .ob-btn:hover svg{transform:translateX(3px);} .ob-btn.ghost:hover svg{transform:translateX(-3px);} .ob-btn{gap:8px;} .ob-btn:hover{transform:translateY(-1px);}
+.ob-conf{position:fixed;inset:0;pointer-events:none;z-index:4000;} .ob-conf i{position:absolute;top:42%;animation:obBurst 2.6s cubic-bezier(.15,.7,.35,1) forwards;}
+@keyframes obBurst{0%{transform:translate(0,0) rotate(0);opacity:1;}35%{transform:translate(calc(var(--dx)*.6),var(--dy)) rotate(calc(var(--r)*.5));}100%{transform:translate(var(--dx),70vh) rotate(var(--r));opacity:0;}}
+.ob-btn{font:inherit;font-size:14.5px;font-weight:800;border:0;border-radius:999px;padding:12px 24px;background:var(--ob-p,var(--periwinkle-deep));color:#fff;cursor:pointer;white-space:nowrap;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;transition:filter .15s,transform .15s;} .ob-btn:hover{filter:brightness(1.08);}
+.ob-btn.ghost{background:#fff;color:var(--ink);border:1.5px solid var(--line-soft);padding:10.5px 20px;} .ob-btn.ghost:hover{border-color:var(--ob-p,var(--periwinkle));filter:none;} .ob-btn:disabled{opacity:.4;cursor:default;}
+.ob-row{display:flex;gap:10px;flex-wrap:wrap;}
+@keyframes obDraw{to{stroke-dashoffset:0;}}
 </style>
 </head>
 <body>
@@ -44,21 +62,23 @@ a{color:inherit;text-decoration:none;}
 <div class="crumbband"><div class="crumb"><span class="crumb-org">Citrix</span><span class="sep">›</span><span class="here">Check your details</span></div></div>
 <div class="main" id="cdRoot"></div>
 <script src="logos.js"></script>
-<script src="identity.js?v=2"></script>
-<script src="sidebar.js?v=42"></script>
+<script src="identity.js?v=3"></script>
+<script src="sidebar.js?v=44"></script>
 <script src="avatars.js"></script>
 <script src="names.js?v=3"></script>
 <script src="address.js?v=1"></script>
 <script src="org-data.js?v=13"></script>
 <script src="customer-defaults.js?v=2"></script>
-<script src="cust-onboard.js?v=13"></script>
-<script src="product-notes.js?v=5"></script>
-<script src="people.js?v=21"></script>
+<script src="cust-onboard.js?v=15"></script>
+<script src="product-notes.js?v=6"></script>
+<script src="people.js?v=22"></script>
 <script src="erasure.js?v=1"></script>
 <script src="acct-manager.js?v=3"></script>
-<script src="chrome.js?v=8"></script>
-<script src="cust-lead.js?v=13"></script>
-<script>(function(){ const id=(location.hash.match(/[#&]org=([^&]+)/)||[])[1]||localStorage.getItem('ms-lead-current'); const c=id&&(ORG_DATA.customers||[]).find(x=>x.id===decodeURIComponent(id)); document.querySelectorAll('.crumb-org').forEach(e=>e.textContent=c?c.name:'Your organisation'); })();</script>
+<script src="chrome.js?v=9"></script>
+<script src="org-onboard.js?v=4"></script>
+<script src="cust-lead.js?v=21"></script>
+<script>(function(){ const id=(location.hash.match(/[#&]org=([^&]+)/)||[])[1]||localStorage.getItem('ms-cust-current')||localStorage.getItem('ms-lead-current'); try{ if(id) localStorage.setItem('ms-cust-current',decodeURIComponent(id)); }catch(e){} const c=id&&(ORG_DATA.customers||[]).find(x=>x.id===decodeURIComponent(id)); document.querySelectorAll('.crumb-org').forEach(e=>e.textContent=c?c.name:'Your organisation');  /* header: the distributor × this customer (not the demo customer) */
+  if(c&&window.MSOBX){ let n=0; const iv=setInterval(()=>{ const L=document.querySelector('.header .msid-lock'), d=L&&L.querySelector('.msid-logo'); if(d){ clearInterval(iv); MSOBX.setLockup('<span class="msid-lock"><span class="msid-logo">'+d.innerHTML+'</span><span class="msid-x">×</span><span class="msid-logo">'+((c.brand&&(c.brand.logoFull||c.brand.logoSq))?'<img class="msid-logoimg" src="'+(c.brand.logoFull||c.brand.logoSq)+'" alt="" style="height:26px;width:auto;display:block;filter:brightness(0) invert(1)">':'<span class="msid-custname">'+MSOBX.esc(c.name)+'</span>')+'</span></span>'); } else if(++n>30) clearInterval(iv); },120); } })();</script>
 <script>MSLEAD.detailsPage(document.getElementById('cdRoot'));</script>
 </body>
 </html>

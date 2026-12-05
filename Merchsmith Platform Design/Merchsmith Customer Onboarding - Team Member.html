@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><script src="./_runtime/open-from-disk.js" data-key="5a5c60f1-0770-4c1c-a952-921503a78540"></script>
+<meta charset="UTF-8">
+<!-- Team-member version of this onboarding: what Owen Doyle, Buyer at Northwind Ltd sees from their invitation link. Same flow as the main page, opened with ?org=northwind&u=owen.doyle@northwind.com -->
+<script>if(!/[?&](org|d|s)=/.test(location.search)) history.replaceState(null,'',location.pathname+'?org=northwind&u=owen.doyle@northwind.com'+location.hash);</script>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Customer onboarding · team member</title>
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600&family=Mulish:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="components.css">
+<!-- shown as the customer, inside the normal platform window (header + left menu, faded and locked until setup is done) -->
+<script>if(!/[#&]as=/.test(location.hash)) history.replaceState(null,'',location.pathname+location.search+(location.hash?location.hash+'&':'#')+'as=customer');</script>
+<script src="theme.js?v=17"></script>
+<script src="logos.js"></script>
+<script src="identity.js?v=3"></script>
+<script src="avatars.js"></script>
+<script src="names.js?v=3"></script>
+<script src="address.js?v=1"></script>
+<script src="org-data.js?v=13"></script>
+<script src="customer-defaults.js?v=2"></script>
+<script src="cust-onboard.js?v=15"></script>
+<script src="product-notes.js?v=6"></script>
+<script src="people.js?v=22"></script>
+<script src="erasure.js?v=1"></script>
+<script src="acct-manager.js?v=3"></script>
+<script src="terms-approval.js?v=5"></script>
+<script src="notifications.js?v=16"></script>
+<script src="onboarding.js?v=19"></script>
+<script src="org-onboard.js?v=4"></script>
+<style>
+*{box-sizing:border-box;}
+body{margin:0;font-family:var(--sans);color:var(--ink);-webkit-font-smoothing:antialiased;}
+a{color:var(--periwinkle-deep);} a:hover{color:var(--ink);}
+.icn{width:20px;height:20px;display:inline-block;vertical-align:middle;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;}
+/* platform header (as on every page) */
+.header{background:#fff;display:flex;align-items:center;justify-content:space-between;padding:12px 24px;border-bottom:1px solid var(--line-soft);position:relative;z-index:25;}
+.brand{display:flex;align-items:center;gap:13px;}
+.brand .mojo{font-family:"Fredoka",var(--sans);font-weight:600;font-size:26px;color:var(--periwinkle-deep);}
+.brand .ctx{font-size:12px;font-weight:700;color:var(--ink-3);border-left:1px solid var(--line-soft);padding-left:13px;line-height:1.1;}
+.brand .ctx small{display:block;font-size:10.5px;color:var(--muted);font-weight:600;}
+.headtools{display:flex;align-items:center;gap:14px;color:var(--ink-3);}
+.headtools .it{position:relative;}
+.headtools .av{width:30px;height:30px;border-radius:50%;background:var(--periwinkle);color:#fff;display:grid;place-items:center;font-weight:800;font-size:12px;}
+.main.ob-main-wrap{padding:0;} body.ob .ms-footer,body.ob .crumbband{display:none!important;}
+</style>
+</head>
+<body class="ob">
+<header class="header">
+  <div class="brand" data-identity-lockup></div>
+  <div class="headtools">
+    <span class="it" title="Notifications"><svg class="icn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9a6 6 0 0 1 12 0c0 5 2 6 2 6H4s2-1 2-6M10 20a2 2 0 0 0 4 0"/></svg></span>
+    <span class="av" id="hav">SK</span>
+  </div>
+</header>
+<div class="main ob-main-wrap" id="main"><div id="obRoot"></div></div>
+<script src="sidebar.js?v=44"></script>
+<script src="store-feed.js?v=2"></script>
+<script src="chrome.js?v=9"></script>
+<script>MSONB.mount(document.getElementById('obRoot')); if(window.MSOBX) MSOBX.resetCustomer();
+/* the customer now signed in to this browser (cust-gate.js locks the platform until their organisation is set up) */ try{ const q=new URLSearchParams(location.search); localStorage.setItem('ms-cust-current',q.get('org')||localStorage.getItem('ms-cust-onboard-latest')||'citrix'); if(q.get('u')) localStorage.setItem('ms-cust-user',q.get('u')); else localStorage.removeItem('ms-cust-user'); }catch(e){}</script>
+</body>
+</html>

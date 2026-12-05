@@ -32,7 +32,7 @@ window.MSPEOPLE=(function(){
   const ROLES={
     distributor:['Admin','Sales Manager','Account Manager','Production Manager','Studio','Finance'],
     customer:['Admin','Buyer','Finance','Viewer'],
-    supplier:['Admin','Contact'],
+    supplier:['Admin','Product Range','Contact'],   // Product Range (Dec 2026): the product feed and range, without Admin rights
     merchsmith:['Owner','Admin','Support','Billing']
   };
   // legacy seed labels → the current role names
@@ -61,7 +61,7 @@ window.MSPEOPLE=(function(){
       closeAccount:['Owner'], changePlan:['Owner'], handOver:['Owner'] },
     customer:{ invite:['Admin'], editUsers:['Admin'], changeRoles:['Admin'], deactivate:['Admin'], manageTeams:['Admin'],
       editOrg:['Admin'], finance:['Admin'], approveOrders:['Admin','Buyer'] },
-    supplier:{ invite:['Admin'], editUsers:['Admin'], changeRoles:['Admin'], deactivate:['Admin'], manageTeams:['Admin'], editOrg:['Admin'] },
+    supplier:{ invite:['Admin'], editUsers:['Admin'], changeRoles:['Admin'], deactivate:['Admin'], manageTeams:['Admin'], editOrg:['Admin'], manageRange:['Admin','Product Range'] },
     merchsmith:{ invite:['Owner','Admin'], editUsers:['Owner','Admin'], changeRoles:['Owner'], deactivate:['Owner','Admin'],
       manageTeams:['Owner','Admin'], editOrg:['Owner','Admin'], editCustomers:['Owner','Admin','Support'], finance:['Owner','Billing'],
       manageRange:['Owner','Admin'], resetRange:['Owner'] }

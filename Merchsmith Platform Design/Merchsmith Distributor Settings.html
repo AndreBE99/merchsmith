@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
-<head><script src="./_runtime/open-from-disk.js" data-key="5442e177-d817-4fa3-a986-9781b8b5921a"></script>
+<head><script src="./_runtime/open-from-disk.js" data-key="5a5c60f1-0770-4c1c-a952-921503a78540"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Merchsmith — Distributor Settings</title>
@@ -162,7 +162,8 @@ a.settab{text-decoration:none;display:inline-block;}
 .card{background:#fff;border:1px solid var(--line-soft);border-radius:18px;padding:24px 26px;margin-top:22px;box-shadow:0 4px 16px rgba(40,44,80,.04);}
 #orgProfileMount .op{max-width:none;margin-top:22px;border-radius:18px;padding:24px 26px;box-shadow:0 4px 16px rgba(40,44,80,.04);}
 #orgProfileMount .op-hdt{min-width:0;}
-.orguse{font-size:13.5px;color:var(--ink-2);line-height:1.55;background:var(--tint-peri,#eef0fa);border-radius:12px;padding:12px 16px;margin:0 0 -6px;}
+#orgProfileMount .op-lstrip{display:none;} /* logos live in the Branding tab (Dec 2026) */
+.orguse{font-size:13.5px;color:var(--ink-2);line-height:1.55;background:var(--tint-peri,#eef0fa);border-radius:12px;padding:12px 16px;margin:18px 0 0;}
 .orguse a{color:var(--periwinkle-deep);font-weight:700;}
 .orgph{font-size:12px;color:var(--muted);margin:-4px 0 10px;}
 .orgph code{font:inherit;font-weight:700;color:var(--periwinkle-deep);background:var(--paper-2);border-radius:5px;padding:1px 5px;}
@@ -452,8 +453,8 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;back
   </div>
 
   <div class="panel" id="panel-orgprofile" hidden>
-    <p class="orguse">Your legal name, company number, VAT number, addresses, email and phone fill in your <a href="#tab=footer" data-gotab="footer">footer</a> and your <a href="#tab=pages" data-gotab="pages">Terms &amp; conditions, Privacy and Contact us pages</a>. Change them here and every page follows, except where you have typed over a detail on that page. Name an address <b>Postal address</b> to use it as your postal address.</p>
-    <div id="orgProfileMount"></div></div>
+    <div id="orgProfileMount"></div>
+    <p class="orguse">Your legal name, company number, VAT number, addresses, email and phone fill in your <a href="#tab=footer" data-gotab="footer">footer</a> and your <a href="#tab=pages" data-gotab="pages">Terms &amp; conditions, Privacy and Contact us pages</a>. Change them here and every page follows, except where you have typed over a detail on that page. Name an address <b>Postal address</b> to use it as your postal address.</p></div>
 
   <div class="panel" id="panel-branding" hidden>
   <div class="card">
@@ -485,6 +486,15 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;back
     <div class="card-h"><h2>Add to project button</h2><span class="tag">Store product page</span></div>
     <p class="lede">The colour of the <b>Add to Project</b> button on store product pages. By default it matches the store’s header bar; pick your own colour to make it stand out.</p>
     <div id="apbMount"></div>
+  </div>
+
+  <div class="card" id="visualsCard">
+    <div class="card-h"><h2>Visual background colours</h2><span class="tag">Visuals</span></div>
+    <p class="lede">The colour behind your studio’s product visuals: on the Visual tab, in the project list and gallery, and on the A3 quote. It shows through transparent PNGs. Each project can override it in its brief.</p>
+    <div id="vbgMount"></div>
+    <div class="fcfg-h" style="margin-top:22px">Project table images</div>
+    <p class="lede">The colour behind product images in the project table only: the list thumbnails and gallery view. White usually looks cleanest here. It doesn’t change the Visual tab or the A3 quote.</p>
+    <div id="tbgMount"></div>
   </div>
 
   <div class="card">
@@ -556,16 +566,16 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;back
 <script src="store-domain.js?v=3"></script>
 <script src="bacs-deadline.js?v=2"></script>
 <script src="po-lines.js?v=1"></script>
-<script src="two-supplier.js?v=17"></script>
+<script src="doc-name.js?v=1"></script><script src="two-supplier.js?v=18"></script>
 <script src="payments.js?v=12"></script>
 <script src="project-ref.js?v=1"></script>
-<script src="finance-tables.js?v=31"></script>
+<script src="finance-tables.js?v=37"></script>
 <script src="finance-access.js?v=2"></script><script src="finance-invoices.js?v=12"></script><script src="receive-payment.js?v=10"></script>
 <script src="store-appearance.js?v=4"></script>
-<script src="subinv-doc.js?v=2"></script>
-<script src="billing.js?v=8"></script>
+<script src="subinv-doc.js?v=3"></script>
+<script src="billing.js?v=9"></script>
 <script src="account-owner.js?v=1"></script>
-<script src="markup.js?v=1"></script>
+<script src="markup.js?v=2"></script>
 <script src="discounts.js?v=2"></script>
 <script src="org-data.js?v=13"></script>
 <script src="supplier-owner.js?v=3"></script>
@@ -579,7 +589,7 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;back
 <script src="catalogue-data.js?v=2"></script>
 <script src="sus-data.js?v=3"></script>
 <script src="sus-score.js?v=21"></script>
-<script src="product-notes.js?v=4"></script>
+<script src="product-notes.js?v=6"></script>
 <script src="dist-storerange.js?v=30"></script>
 <script src="branding-methods.js?v=2"></script>
 <script src="price-table.js?v=3"></script>
@@ -595,14 +605,14 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;back
 <script src="dist-storehome.js?v=10"></script>
 <script src="image-slot.js"></script>
 <script src="logos.js"></script>
-<script src="identity.js?v=2"></script>
+<script src="identity.js?v=3"></script>
 <script src="avatars.js"></script>
-<script src="people.js?v=21"></script>
+<script src="people.js?v=22"></script>
 <script src="erasure.js?v=1"></script>
 <script src="org-profile.js?v=15"></script>
-<script src="sidebar.js?v=42"></script>
+<script src="sidebar.js?v=44"></script>
 <script src="site-content.js?v=8"></script>
-<script src="chrome.js?v=8"></script>
+<script src="chrome.js?v=9"></script>
 <script>
 const ML=window.MSLead;
 const toast=(()=>{ const el=document.getElementById('toast'); let t, d=null; return m=>{ const sp=el.querySelector('span')||el; if(d===null) d=sp.textContent; sp.textContent=m||d; el.classList.add('show'); clearTimeout(t); t=setTimeout(()=>el.classList.remove('show'),m?3600:1400); }; })();
@@ -1239,6 +1249,24 @@ window.addEventListener('ms-org-updated',()=>{ readFooterDOM(); renderFooter(); 
       const sv=el.querySelector('[data-apbsave]'); if(sv) sv.onclick=()=>{ try{ localStorage.setItem(K,pend||hdr()); }catch(e){} editing=false; draw(); if(typeof toast==='function') toast(); };
       const cx=el.querySelector('[data-apbcancel]'); if(cx) cx.onclick=()=>{ editing=false; pend=''; draw(); }; }
     draw(); })();
+  // visual background colour (Dec 2026): same picker as the Add to project button; saved to ms-visual-bg
+  [['vbgMount','ms-visual-bg','vbg'],['tbgMount','ms-table-img-bg','tbg']].forEach(([MID,KEY])=>(function(){ const el=document.getElementById(MID); if(!el) return; const K=KEY, DEF='#ffffff';
+    let editing=false, pend='';
+    function draw(){ let v=''; try{ v=localStorage.getItem(K)||''; }catch(e){} const col=(editing&&pend)||v||DEF;
+      const pv=c=>`<span data-vbgpv style="display:inline-grid;place-items:center;width:150px;height:75px;border-radius:10px;border:1px solid var(--line-soft);background:${c};overflow:hidden"><img src="assets/products/cable.png" alt="" style="height:86%;width:auto;object-fit:contain" onerror="this.remove()"></span>`;
+      el.innerHTML=`<div class="smp-row"><div><b>Background colour</b><span>${v?v.toUpperCase():'White (default)'}</span></div></div>
+        <div style="display:flex;align-items:center;gap:14px;margin-top:12px;flex-wrap:wrap">
+          ${!editing?`<button type="button" class="btn ghost" data-vbgedit style="display:inline-flex;align-items:center;gap:8px"><i style="width:18px;height:18px;border-radius:5px;background:${col};border:1px solid rgba(0,0,0,.15);display:inline-block"></i>Change colour</button>${v?'<button type="button" class="btn ghost" data-vbgreset>Reset to white</button>':''}`:''}
+          ${editing?`<input type="color" data-vbgcol value="${col}" style="width:44px;height:36px;border:0;background:none;padding:0;cursor:pointer"><input type="text" data-vbghex value="${col}" maxlength="7" style="width:90px;font:600 13px var(--sans);border:1.5px solid var(--line-soft);border-radius:9px;padding:8px 10px"><button type="button" class="btn" data-vbgsave>Save colour</button><button type="button" class="btn ghost" data-vbgcancel>Cancel</button>`:''}
+          <span style="font-size:12px;color:var(--muted)">Preview</span>${pv(col)}</div>`;
+      const ed=el.querySelector('[data-vbgedit]'); if(ed) ed.onclick=()=>{ editing=true; pend=v||DEF; draw(); };
+      const rs=el.querySelector('[data-vbgreset]'); if(rs) rs.onclick=()=>{ try{ localStorage.removeItem(K); }catch(e){} draw(); if(typeof toast==='function') toast(); };
+      const ci=el.querySelector('[data-vbgcol]'), hx=el.querySelector('[data-vbghex]'), setP=c=>{ pend=c; const p=el.querySelector('[data-vbgpv]'); if(p) p.style.background=c; };
+      if(ci) ci.oninput=()=>{ setP(ci.value); if(hx) hx.value=ci.value; };
+      if(hx) hx.oninput=()=>{ if(/^#[0-9a-f]{6}$/i.test(hx.value)){ setP(hx.value); if(ci) ci.value=hx.value; } };
+      const sv=el.querySelector('[data-vbgsave]'); if(sv) sv.onclick=()=>{ try{ localStorage.setItem(K,pend||DEF); }catch(e){} editing=false; draw(); if(typeof toast==='function') toast(); };
+      const cx=el.querySelector('[data-vbgcancel]'); if(cx) cx.onclick=()=>{ editing=false; pend=''; draw(); }; }
+    draw(); })());
   // breadcrumb header colour grid
   (function(){
     const grid=document.getElementById('crumbGrid'); if(!grid||!window.MSTheme||!MSTheme.crumbCats) return;
@@ -1343,10 +1371,10 @@ if((location.hash.match(/tab=([a-z]+)/i)||[])[1]==='subscription') renderSubscri
 <script src="product-warnings.js?v=4"></script>
 <script>(function(){ const p=document.getElementById('panel-warndrafts'); if(p&&!p.hidden&&window.MSWARN) MSWARN.settings(document.getElementById('warnDraftsMount')); })();</script>
 <script src="split-delivery.js?v=12"></script>
-<script src="sales-lit.js?v=1"></script>
+<script src="sales-lit.js?v=4"></script>
 <script src="po-terms.js?v=2"></script>
 <script src="customer-defaults.js?v=2"></script>
-<script src="cust-lead.js?v=13"></script>
+<script src="cust-lead.js?v=21"></script>
 <script src="ai-prefs.js?v=4"></script>
 <script src="platform-terms.js?v=1"></script>
 <script>(function(){ const p=document.getElementById('panel-aifeatures'); if(p&&!p.hidden&&window.MSAI) MSAI.settingsPanel(document.getElementById('aiMount')); })();</script>
