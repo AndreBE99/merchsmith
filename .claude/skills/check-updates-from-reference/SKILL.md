@@ -89,6 +89,8 @@ Structure of `REFERENCE-UPDATES-TODO.md`:
 | Fecha | Ventana | Tareas nuevas | Cerradas |
 ## Handoff para nuevas sesiones
 <prompt corto y autocontenido: qué es este archivo, cómo retomar (leer Resumen + primera tarea P0 abierta), reglas del proyecto relevantes, y cómo marcar tareas hechas>
+### Prompt para ejecutar todo de forma continua
+<el bloque de handoff de Step 7, relleno para este check>
 ```
 
 Rewrite the file for the new pass (only the Historial table and still-valid project rules in Handoff are carried over). Update `Último check`, `Ventana`, `Baseline` (current `HEAD` short hash, plus note if there are uncommitted reference changes - in that case record a content fingerprint: `git diff -w --stat | tail -1`) and the history table. Keep completed tasks as one-liners so the file stays short; the open-task section must be the only long part.
@@ -105,6 +107,42 @@ Rewrite the file for the new pass (only the Historial table and still-valid proj
 2. Conclusión clara: 5-10 líneas con lo más importante (qué cambió, impacto, orden recomendado).
 3. Lista de tareas abiertas (id · título · prioridad · tamaño), agrupada por área.
 4. Decisiones que necesitan al usuario.
-5. Ruta del archivo `REFERENCE-UPDATES-TODO.md` como link, y el bloque de handoff listo para pegar en una sesión nueva.
+5. Ruta del archivo `REFERENCE-UPDATES-TODO.md` como link, y el bloque de handoff listo para pegar en una sesión nueva (plantilla abajo).
+
+### Handoff block (final answer and on request)
+
+Always give it as one `text` code block, in Spanish, built from this template. Fill `<…>` from the current file: the open decisions (or "ya resueltas") and the real task order (P0 first, then the dependency chains from the Resumen's "Orden recomendado"). List the tasks blocked by third parties by id. Add any new project rule that this pass put in the file's Handoff section to the Reglas list. Keep everything else verbatim.
+
+```text
+Lee /Users/AndreBE99/Codes/Merchsmith/REFERENCE-UPDATES-TODO.md: el Resumen ejecutivo, las Decisiones (<D-… ya resueltas | D-… abiertas: pídeme la respuesta antes de las tareas que dependen de ellas>) y el Handoff. Después implementa TODAS las tareas abiertas de forma continua, en el orden de prioridad del archivo: <orden, p. ej. T-1, T-7, T-25, luego T-17 → T-16 y el resto>. No te detengas entre tareas ni esperes a que te diga "sigue".
+
+Autorización expresa para esta sesión: aplica tú mismo las migraciones (`doppler run -- pnpm prisma:migrate` en merchsmith-backend), ejecuta `prisma generate` y reinicia el backend o el frontend cuando haga falta para validar. Agrupa las migraciones cuando puedas. Nunca generes Prisma desde un worktree.
+
+Detente solo si:
+(a) necesitas algo de mí: credenciales, una decisión de producto que el archivo no resuelve o acceso a un servicio externo;
+(b) no puedes continuar por un bloqueo real: un error que no sabes resolver o un tercero pendiente, como en <T-… bloqueadas por terceros>. En ese caso sáltate la tarea bloqueada, anótalo en el archivo y sigue con la siguiente; para del todo solo si ya no queda ninguna tarea posible.
+
+Para cada tarea:
+- abre la referencia citada en "Origen" (`/open-reference-in-browser`) y las líneas "<fechas del HANDOVER de esta ventana, p. ej. 3 Dec / 4 Dec>" de "Merchsmith Platform Design/HANDOVER.md";
+- implementa backend y frontend;
+- pasa los tests y el typecheck;
+- verifica en el navegador con datos acotados;
+- muévela a Completadas con fecha y evidencia.
+
+Reglas:
+- tablas nuevas con RLS, o claves JSON existentes en vez de columnas nuevas en modelos existentes;
+- revisa los CHECK constraints de los valores nuevos;
+- todo email nuevo respeta `private_mode_enabled`;
+- el cliente nunca ve proveedores;
+- Xero y QuickBooks siempre juntos;
+- los límites y bloqueos se aplican en el backend;
+- nunca lances syncs de feed sin acotar (5–10 productos como máximo);
+- no construyas los botones "Start again";
+- sin commits.
+
+Al terminar, o al detenerte, resume qué quedó hecho, qué quedó bloqueado y por qué, y re-imprime la lista de tareas abiertas.
+```
+
+The "Handoff para nuevas sesiones" section of the TODO file keeps its reference role: what the file is, how to resume, the project rules, how to mark tasks done. It ends with this same block, filled in, under the heading "Prompt para ejecutar todo de forma continua".
 
 Do not commit the TODO file unless asked. If the reference folder shows no changes in the window, say so, still update `Último check`, and report the open tasks that remain.

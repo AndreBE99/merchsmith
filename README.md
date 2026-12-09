@@ -12,7 +12,7 @@ Merchsmith es una plataforma B2B de merchandising promocional que conecta **dist
 - **Proyectos**: el flujo de trabajo colaborativo alrededor de un pedido de merchandising — brief, selección de producto, diseño/precio/muestra/stock, aprobación — que conecta al distribuidor con su cliente final.
 - **Administración de la plataforma**: organizaciones (distribuidor/proveedor/cliente), usuarios, roles y permisos, invitaciones, y configuración a nivel plataforma (planes, entornos, registro de proveedores).
 
-El backend (`merchsmith-backend`, NestJS + Prisma sobre Supabase Postgres) expone la API REST que consume el frontend (`merchsmith-frontend`, Next.js + React). Ambos son proyectos independientes que **solo se comunican por HTTP** — no comparten código ni se importan entre sí.
+El backend (`merchsmith-backend`, NestJS + Prisma sobre Cloud SQL (PostgreSQL)) expone la API REST que consume el frontend (`merchsmith-frontend`, Next.js + React). Ambos son proyectos independientes que **solo se comunican por HTTP** — no comparten código ni se importan entre sí.
 
 ## Por qué submodules y no un monorepo fusionado
 
