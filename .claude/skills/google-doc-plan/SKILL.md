@@ -133,7 +133,7 @@ evidence is unclear.
 8. **Acceptance criteria**: observable, checkable statements ("Check & send for order X shows SKU 269140-001").
 9. **Validation**: where and as whom (local ghost of the client's account, specific record), what to look at, and that
    it must be re-checked on the deployed environment the client uses.
-10. **Reply draft**: one short `✅ …` line in the doc's language to post under the anchor once done (plain user-facing
+10. **Reply draft** (first person singular, "I" not "we"; see "Doc replies" below for the output format): one short `✅ …` line in the doc's language to post under the anchor once done (plain user-facing
     wording, where to find it in the app; no internal names).
 
 If an item turns out to be already working, it still gets a task: "verify on <env> with <record>" plus the reply text
@@ -190,6 +190,40 @@ Use the user's language for the plan body; keep quotes from the doc verbatim.
 Send a short message: where the plan file is, item counts by status, the Phase 0 questions (they are what the user
 needs to act on first), anything you could not verify and why (no access, missing login, unreadable screenshot), and
 the recommended first task. Offer to start executing **one task at a time** — but do not start without the user's go.
+
+## Doc replies ("checks") — always this format
+
+Whenever the user asks for the check/reply messages to paste in the doc (during planning or after execution), output
+them like this, every time:
+
+1. **Order = the doc's order, never the plan's.** The plan is grouped by area, so re-read the doc's HTML export
+   (Step 1) for the in-scope range just before writing the replies. If the doc can't be read (e.g. Google asks to
+   sign in), say so and ask the user to sign in; never reconstruct the order from the plan.
+2. **Skip what is already pasted.** If a reply already sits under a comment in the doc, leave it out, and say in one
+   line which ones are already there.
+3. **One numbered item per comment, in this shape** (intro and notes in the user's language; the reply text in the
+   doc's language, usually English):
+
+   ```
+   N. «<the comment's first words, verbatim from the doc>…» (<where it goes, only when not obvious: e.g. "debajo de la captura «Undesigned»", "debajo de las cuatro preguntas">)
+   ✅ <reply: what changed, where to find it, in plain user-facing words; no internal names, file names or task numbers>
+   ```
+
+   - Quote the comment's real opening words between «», ending in "…" when cut; never paraphrase or describe it.
+   - The reply goes on the next line, with no label like "Respuesta:". Start with ✅ only when it is done and verified.
+     A question, proposal or pending item has no ✅ and ends with the question for the client.
+   - Several separate answers to one comment become a short bullet list under it.
+   - "Covered in <section>" when another reply already answers it.
+4. **Intro line**: one sentence saying where each reply goes (normally right below that comment's screenshot) and,
+   when some are already pasted, from which point the list starts.
+5. **Notes at the end, only if needed**: which items are not "done" (questions, pending decisions) and why; anything
+   in the reply text the user must make true before pasting (e.g. an external setting only they can change); any
+   reply already pasted in the doc that needs fixing (e.g. missing ✅).
+6. **First person singular**: the replies speak as one person — "I", "I've", "my", "me" — never "we", "we've",
+   "our", "us" (e.g. "I've checked Backpack…", "My suggestion: …", "I'll let you know when it's live").
+   Product wording such as "Merchsmith" or "your account" is fine.
+7. Don't promise what isn't done, and don't ask the client something the doc already answers (e.g. the rounding
+   rule it states).
 
 ## Rules
 

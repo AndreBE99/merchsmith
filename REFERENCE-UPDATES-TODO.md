@@ -16,12 +16,42 @@
 
 ## Tareas abiertas
 
-### Proyectos — modal de producto
-### Onboarding y acceso
-### Finance y comentarios
+> Brechas de la validación 2026-12-05 (V-*). Decisiones del usuario: precio caducado bloquea el pedido; se restaura "Take card payment" masivo; con app contable los write-offs se gestionan fuera.
+
+### Pendiente de la validación 2026-12-05
+- [x] V-3b · Sample: "Supplier quote" solo si ya está en uso (Cost price / Free por defecto), sin panel blanco, sin "Order sample" duplicado. Stock: "N needed" por color, confirmaciones registradas, sin panel blanco.
+- [x] V-6b · Visual images por posición (`p.visuals`; legacy `productVisuals` se conserva) y chip punteado "Choose colour". Verificado en el navegador (QA Branded Flow).
+- [x] V-7b · Matriz y Quote del cliente limitados a la ventana (`windowBreaks`), con paradas etiquetadas en el slider.
+- [x] V-8b · No aplica: el changelog posterior de la referencia quita la fila plegada y decide no hacer snapping.
+- [x] V-14b · Project Status Sheet e informes Finance / Orders / Sustainability con nombre de PDF (`printAs`, `dashPdfName`). Blank Stock PO y Projects Summary no tienen pantalla equivalente en el sistema real: no aplica.
+- [x] Grupo 1 (resto de la validación 2026-12-05):
+  - T-2: título "Branding: Position, Method, Colours" (las variantes ya eran chips en el paso 1).
+  - T-3: guías de tamaño detrás de un chip "Tips" con tooltip.
+  - T-7: "N days" editable por línea (`branding_build.priceValidDays`, 1–365; DTO lo acepta).
+  - T-11: insignia "In stock · live feed".
+  - T-12: muestra de color en la tabla de pedidos de muestra.
+  - T-17: paginación 20 (grupos) / 25 (overrides) / 18 (selector del Quote); columna "Set by" con quién y cuándo.
+  - T-18: Quote y Project Sheet usan el nombre del proyecto; el adjunto de Send quote ya llevaba ddmmyy.
+  - T-20: el onboarding completo de cliente no ofrece Skip.
+  - T-23: el paso Team de un distribuidor sin terminar deja a la gente en espera (`POST /onboarding/team-waiting`) y se invita al pasar a live.
+  - T-17 Pages: vista Pages (búsqueda, filtro por grupo, orden, rejilla de 24, selección múltiple con Add to group / Add to a new group / Delete, cajón con detalles). El editor de grupo añade páginas desde una rejilla con búsqueda de 18. El orden global desaparece: lo marca cada grupo. Como en la migración de la referencia (sales-lit v4), si aún no hay grupos, las páginas activadas pasan a un grupo "Standard pages" por defecto (se crea al abrir los grupos).
+  - T-15: slider del cliente con tramos equiespaciados y pasos de 5 entre ellos (v211); Sample options con interruptores. Las tarjetas Sample/Stock y la tabla por color ya coincidían.
+
 ### Heredadas
+_Ninguna. Las tareas externas (T-33…T-35) están en "Apartadas para después"._
+
+## Apartadas para después
+> Fuera de la lista principal: dependen de cuentas, permisos o credenciales externas. Retomar cuando estén disponibles.
+
 - [ ] T-33 · Llamadas con Aircall: activar el número y probar llamadas reales (antes T-29) · Prioridad P1 · Tamaño M
-  - Estado: código completo (`src/phone/`, `features/calls`). Queda trabajo externo: registro RIS del número, webhook en el entorno desplegado, OAuth cuando Aircall apruebe la app, y una llamada real.
+  - Estado (2026-12-09): **funcionando en PRD**. Mojo Promotions conectado el 2026-12-08 (credenciales cifradas, webhook registrado, grabación confirmada, sin errores). Último evento recibido el 2026-12-09 a las 15:01 UTC. 4 salientes completadas. Config de PRD correcta: `BACKEND_PUBLIC_URL=https://api.merchsmith.com`, `FEED_CREDENTIALS_KEY` definida, `DEVELOPMENT_MODE=false`, y el webhook responde 401 sin token.
+  - Hecho 2026-12-09: el cliente no encontraba cómo colgar. El SDK no tiene comando de colgar (el botón está dentro del panel de Aircall), así que, si se oculta el panel durante una llamada, ahora aparece una píldora «On a call · Show Aircall to hang up» para volver a abrirlo. Además, el panel hace scroll en pantallas bajas. Falta desplegarlo.
+  - Pendiente:
+    - una llamada **entrante** real después de la conexión, que aparezca en History al momento;
+    - ver «Recording» en el detalle de una llamada;
+    - confirmar que el admin de Aircall autorizó el dominio `merchsmith.com` (widget Everywhere);
+    - registro RIS del número;
+    - OAuth cuando Aircall apruebe la app.
 - [ ] T-34 · Mailbox: Bcc real, Microsoft 365 y redeploy (antes T-30) · Prioridad P1 · Tamaño M
   - Estado: Gmail verificado. Microsoft 365 hecho en código (2026-12-04) sin probar. Pendiente externo:
     - permisos `Mail.Read` / `Mail.Send` y redirect `<BACKEND_PUBLIC_URL>/api/mailbox/microsoft/callback` en Entra;
@@ -47,13 +77,25 @@
 - `_runtime/files/*.js`, `?v=` y `assets/modal-review/` (capturas de auditoría, útiles como referencia de T-15).
 
 ## Completadas
+- [x] V-1…V-14 · Brechas de la validación 2026-12-05
+  - Hecho 2026-12-05. Decisiones: precio caducado bloquea; "Take card payment" masivo vuelve; write-offs en la app contable.
+  - V-1: cesta y checkout dan 409 / problema "The approved price has expired" (`priceExpired`); barra, chip de fila ("Resubmit" / "Expired") y pill "Expired"; sin Add to basket; "Valid for N days" y el quote sheet leen el ajuste.
+  - V-2: lista "Recorded confirmations" en Stock (GET confirmations). V-3: etiquetas de estado de muestra (Ordered, Being checked / With the supplier, In production, Dispatched, Review sample / Awaiting review, Approved, Rejected · feedback, Cancelled); sin "Order sample" duplicado (v212); el botón de la tarjeta dice "Order another sample".
+  - V-4: "View all N proof visuals to approve (k left)" salta al siguiente sin ver. V-5: chip en espera sin borde; fila "Visual · Submit" / "Proof ✓" (V/P solo en celdas <120px).
+  - V-6: pasos a todo el ancho; "unbranded" dentro del paso 2 (sin paso Other); proof visuals y Branding size (actual) dentro de cada posición con Required (fuera del Proof tab, que deja Notes/Warnings); completitud con proof visuals, tamaño y visual images.
+  - V-7: "Remove window"; columnas de la tabla del cliente limitadas a la ventana; paradas del slider en extremos + tramos con etiqueta. V-8: resaltado y subrayado deslizantes en PanelTabs.
+  - V-9: gate abre solo proyecto, tienda y chat (Home y settings se bloquean); textos de la referencia. V-10: final del quick sin terminar (Steps left, Back to your project / Do <step> now, sin tour); "Looks right" para todos los clientes. V-11: casilla "It's a different company, carry on" obligatoria también en Quick sign-up.
+  - V-12: "Take card payment" masivo restaurado. V-13: con app contable, Receive payment rechaza write-offs (409) y oculta la opción; ya no se encolan `write_off`; SyncPanel sin cuentas de write-off.
+  - V-14: albarán con empresa del cliente (solo distribuidor), statement de cliente con su empresa, Subscription / Onboarding Invoice, PO borrador sin "Draft".
+  - Evidencia: backend 2977/2978 (el fallo es `calendar-calendly.spec`, intermitente: pasa solo 14/14); frontend 1251/1251; tsc limpio en los dos; sin errores de lint nuevos. Navegador (Test Distributor, QA Branded Flow 2026-10-21): chips "Visual · Submit" / "Proof · Submit" y "Resubmit"; barra "Price expired · was valid until 20/11/2026" sin Add to basket y pill Expired; Branding a todo el ancho con Required y unbranded en el paso 2; pestañas deslizantes (transición left/width). Sin probar en el navegador: vista de cliente (gate, onboarding, muestras), Finance y PDFs.
 - [x] T-15 · Rediseño visual del modal de producto · Prioridad P2 · Tamaño L
   Scroll rebuilt to the handover's final state, with no snapping: the product row scrolls with the work; an IntersectionObserver folds it once it is out of view (nothing changes height, so no jumps or flicker). The old freeze/slim logic and the shrinking title are gone
   Folded title bar (.pm-mini, new ProductMiniBar): 56px thumbnail (visual on its background colour, else the product image), name, supplier (distributor only), and .pmm-seg: Design · Price · Sample · Stock in equal 96px columns, a status dot each, a sliding pill, and the status words in the tooltip. Picking an area opens it and lands its first card under the pinned title + tabs (the bar stays folded); clicking the product goes back to the top. Tabs stay pinned under the bar
   Tabs A+C (PanelTabs): tinted open tab with an underline in the accent; faint tint on the others that deepens on hover; reduced motion respected
   Carried over from T-14: the section header (read-only), the Sample/Stock/Price pills and the tabs use StatusChip (Branding 'N to add' / Complete; Visual and Proof: Approve / Reply to studio / Submit / Revise or the status); the big 'Visual approved' and 'In stock' blocks are gone (a quiet 'Reserved' / 'From the live feed' note stays); Stock bar buttons are 34px
   Verified in browser as Test Distributor (qa-combined-checkout): fold on scroll, the bar's area switch (Price → Design, landing under the tabs), Design tab chips. Customer view covered by tests only (the bar has no supplier for a customer)
-  Not done: grey card background with headers / 30px spacing and the narrower table; the section header is not sticky (only the tabs)
+  Closed 2026-12-05 (was 'Not done'): the section header is pinned with the tabs (24px paper strip below; tabs sit under it via --pm-sec-h); builder cards carry a grey header strip, 30px gaps (tabs → panel and between Branding cards); bar buttons are all 34px (Design, Price, Sample, Stock); the folded bar shows deadline chips (supplier order-by/delivery for the distributor only, customer order-by/delivery); narrower table (flag/comment 0.32fr, 0.36fr under 1101px; price 0.9fr)
+  Verified in browser 2026-12-05 as Test Distributor (qa-combined-checkout, Design): header at 211px under the mini bar, tabs at 291px, chips 'Supplier order by Mon. 7th Dec' / 'Customer order by Mon. 7th Dec'. Full frontend suite 1249/1249, tsc and eslint clean
   Tests: full frontend suite 1249/1249 (ProductModal and StockBuilder expectations updated); tsc and eslint clean on the changed files
 - [x] T-14 · Estados y chips unificados · Prioridad P2 · Tamaño M
   One chip component (StatusChip: green ✓ done, pink your move, white/grey ◷ waiting, red ✕ Not approved / Not in stock) used by the row's Design chips and now Price, Sample and Stock (stageChip in product-status.ts, built from the existing whose-move table). The whole stage row is the button, so clicking the chip opens that tab
@@ -67,14 +109,14 @@
   Company step (supplier): new 'Your logo' block under the company details (the supplier steps had no logo upload) with Crop to the logo and Remove white background, applied by editLogo before upload
   Notifications step: supplier-only group 'Product approvals and feed' (feed_error, sus_review); notifyGroupsFor(kind) + test
   Terms: the supplier terms step had no placement-fees line — nothing to remove
-  Not done: Tone for the supplier logo (suppliers keep one square logo and there is nowhere to store a tone)
+  Closed 2026-12-05 (was 'Not done'): the supplier's logo step adds a Full logo (portal header) with Tone Original / Mono white / Mono black, Crop and Remove white background; stored on the organisation's full_logo + full_logo_tone (no migration), which the supplier header already renders. Onboarding tests 34/34, tsc clean
   Verified in browser as Supplier Admin (Test) at /onboarding: Set up later shows the text (not saved); Your logo block with both options. tsc clean; the remaining eslint error in OnboardingFlow (react-hooks/refs, StoreAddress) was already there
 - [x] T-4 · Colores de fondo de visuales y de imágenes de tabla · Prioridad P2 · Tamaño M
   Settings › Branding: new 'Visual background colour' card with 'Visual background' and 'Project table images' pickers (white default), saved as branding.visualBg / tableImgBg in environment settings (no migration). Verified in browser as Test Distributor: PATCH 200, value kept after reload, then reset
   View brief: 'Distributor only · Not shown to the customer' panel with the Visual background tile (Studio default / This project + colour); stored in project_briefs.defaults.visualBg. Verified in browser and DB (#eef1e6), then returned to Studio default. Hidden for customers; the backend keeps the stored value on a customer save and drops malformed colours (projects.service guardVisualBg + spec)
   Applied via useVisualBackgrounds(projectId): Visual tab viewer, project table thumbnail (visual → visual bg, product image → table bg), gallery card, quote cover thumbnails and product pages (stock photos keep grey + multiply)
   Fixed in passing: the workspace tab title showed the print sheet's file name (T-18); it now changes only while printing
-  Not moved into the panel: Sample and Sustainability minimum (they stay in Project defaults)
+  Closed 2026-12-05 (was 'Not moved'): the brief's 'Distributor only' panel now holds Sample, Sustainability, Split delivery and the Visual background tile; colour tiles full width; Design's 'Background colour' chip opens the brief and flashes the tile. Verified in browser as Test Distributor
   Tests: backend projects.service 39/39; frontend VisualBgPanel test + projects/settings suites 308/308; tsc and eslint clean
 - [x] T-28 · Admin: asistentes de invitación de distribuidor y proveedor · Prioridad P2 · Tamaño S
   Supplier wizard steps now Organisation / Type / Contacts / Logo / Review (colours removed; brand_colours no longer sent) — verified in browser at /admin/suppliers?add=1
