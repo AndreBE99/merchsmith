@@ -503,12 +503,25 @@
  }
 });
 
-  function store(){ try{ return JSON.parse(localStorage.getItem(KEY)||'{}')||{}; }catch(e){ return {}; } }
-  function save(o){ try{ localStorage.setItem(KEY,JSON.stringify(o)); }catch(e){} }
+  const J=(k,d)=>{ try{ return JSON.parse(localStorage.getItem(k)||'null')||d; }catch(e){ return d; } };
+  const PUT=(k,v)=>{ try{ localStorage.setItem(k,JSON.stringify(v)); return true; }catch(e){ return false; } };
+  function store(){ return J(KEY,{}); }
+  function save(o){ PUT(KEY,o); }
 
+  /* ---------- page editor data (Dec 2026, page-editor.js) ----------
+     'ms-site-custom'    [{slug,title,type:'custom',nav,created,by}]   pages the distributor made
+     'ms-page-meta'      {slug:{header,footer,order,seo:{title,desc,image,noindex},status,publishAt,approval,preview:{token,until}}}
+     'ms-page-drafts'    {slug:{content,at,by}}   unpublished changes; visitors only see published content
+     'ms-page-versions'  {slug:[{v,at,by,content}]}  every publish (newest first, 25 kept)
+     'ms-page-redirects' {oldSlug:newSlug}   when a page's web address changes */
+  const CK='ms-site-custom', MK='ms-page-meta', DK='ms-page-drafts', VK='ms-page-versions', RK='ms-page-redirects';
+  const custom=()=>J(CK,[]);
+  const metaAll=()=>J(MK,{});
+  const all=()=>PAGES.concat(custom());
+  const find=slug=>all().find(p=>p.slug===slug);
   const def=slug=>JSON.parse(JSON.stringify(DEFAULTS[slug]||{}));
   function page(slug){
-    const meta=PAGES.find(p=>p.slug===slug); if(!meta) return null;
+    const meta=find(slug); if(!meta) return null;
     const saved=store()[slug]||{};
     return Object.assign({},meta,def(slug),saved);
   }
@@ -516,8 +529,41 @@
   function resetPage(slug){ const o=store(); delete o[slug]; save(o); }
   const isEdited=slug=>Object.prototype.hasOwnProperty.call(store(),slug);
   const isPlatform=slug=>!!(PAGES.find(p=>p.slug===slug)||{}).platform;
+  const isCustom=slug=>custom().some(p=>p.slug===slug);
+  function meta(slug){ const m=metaAll()[slug]||{}; const p=find(slug)||{};
+    return Object.assign({header:false,footer:p.platform||p.group==='merchsmith'?'':(p.nav||''),order:null,seo:{},status:isCustom(slug)?'draft':'published'},m); }
+  function setMeta(slug,patch){ const o=metaAll(); o[slug]=Object.assign({},o[slug]||{},patch); PUT(MK,o); }
+  const drafts=()=>J(DK,{});
+  const draft=slug=>drafts()[slug]||null;
+  function saveDraft(slug,content,by){ const o=drafts(); o[slug]={content,at:new Date().toISOString(),by:by||''}; return PUT(DK,o); }
+  function clearDraft(slug){ const o=drafts(); delete o[slug]; PUT(DK,o); }
+  const versions=slug=>(J(VK,{})[slug]||[]);
+  // publish: the content becomes live, is kept as a version, and the draft is cleared
+  function publish(slug,content,by){ const cur=versions(slug); const v=(cur[0]?cur[0].v:0)+1;
+    setPage(slug,content); const o=J(VK,{}); o[slug]=[{v,at:new Date().toISOString(),by:by||'',content}].concat(cur).slice(0,25); PUT(VK,o);
+    clearDraft(slug); setMeta(slug,{status:'published',publishAt:null,approval:null,publishedAt:new Date().toISOString(),version:v}); return v; }
+  function unpublish(slug){ setMeta(slug,{status:'draft'}); }
+  function createPage(rec){ const l=custom(); if(find(rec.slug)) return null; const p={slug:rec.slug,title:rec.title,type:'custom',nav:rec.nav||'',created:new Date().toISOString(),by:rec.by||''}; l.push(p); PUT(CK,l);
+    setMeta(rec.slug,{status:'draft',header:false,footer:''}); return p; }
+  function updateCustom(slug,patch){ const l=custom(); const i=l.findIndex(p=>p.slug===slug); if(i<0) return null;
+    if(patch.slug&&patch.slug!==slug){ if(find(patch.slug)) return null;
+      // move every store along with the new address and remember the old one
+      [KEY,MK,DK,VK].forEach(k=>{ const o=J(k,{}); if(o[slug]!==undefined){ o[patch.slug]=o[slug]; delete o[slug]; PUT(k,o); } });
+      const r=J(RK,{}); Object.keys(r).forEach(k=>{ if(r[k]===slug) r[k]=patch.slug; }); r[slug]=patch.slug; delete r[patch.slug]; PUT(RK,r); }
+    l[i]=Object.assign({},l[i],patch); PUT(CK,l); return l[i]; }
+  function removePage(slug){ if(!isCustom(slug)) return false; PUT(CK,custom().filter(p=>p.slug!==slug)); [KEY,MK,DK,VK].forEach(k=>{ const o=J(k,{}); delete o[slug]; PUT(k,o); }); return true; }
+  const redirect=slug=>{ const r=J(RK,{}); let s=slug, n=0; while(r[s]&&n<5){ s=r[s]; n++; } return s; };
+  // scheduled publishing: due drafts go live the next time any page loads (the real build runs this on the server)
+  function applyScheduled(){ const M=metaAll(), now=Date.now(); Object.keys(M).forEach(slug=>{ const m=M[slug]; if(m&&m.publishAt&&Date.parse(m.publishAt)<=now){ const d=draft(slug); if(d) publish(slug,d.content,(m.scheduledBy||'')+' (scheduled)'); else setMeta(slug,{publishAt:null}); } }); }
+  try{ applyScheduled(); }catch(e){}
+  // pages shown in the store header / footer, in the order the distributor set
+  function navPages(where){ return all().filter(p=>!p.platform&&p.group!=='merchsmith').map(p=>Object.assign({},p,{m:meta(p.slug)}))
+    .filter(p=>p.m.status==='published'&&(where==='header'?p.m.header:!!p.m.footer))
+    .sort((a,b)=>(a.m.order==null?999:a.m.order)-(b.m.order==null?999:b.m.order)); }
 
   const placeholders=slug=>{ const p=page(slug); return p&&p.clauses?p.clauses.filter(c=>/\[[^\]]+\]/.test(window.MSORGD?MSORGD.fill(c.body||''):(c.body||''))).length:0; };
-  window.MSSITE={ PAGES, page, setPage, resetPage, isEdited, isPlatform, placeholders, storePages:()=>PAGES.filter(p=>p.group!=='merchsmith'), defaults:def,
+  window.MSSITE={ PAGES, page, setPage, resetPage, isEdited, isPlatform, placeholders, defaults:def,
+    storePages:()=>{ const M=metaAll(); return all().filter(p=>p.group!=='merchsmith').map((p,i)=>({p,i,o:(M[p.slug]||{}).order})).sort((a,b)=>(a.o==null?100+a.i:a.o)-(b.o==null?100+b.i:b.o)).map(x=>x.p); },
+    all, isCustom, custom, meta, setMeta, draft, saveDraft, clearDraft, versions, publish, unpublish, createPage, updateCustom, removePage, redirect, navPages, applyScheduled,
     url:slug=>'Merchsmith Page.html?p='+encodeURIComponent(slug) };
 })();

@@ -1,13 +1,13 @@
 <!DOCTYPE html>
 <html lang="en">
-<head><script src="./_runtime/open-from-disk.js" data-key="c5cf13aa-ac0c-4e41-8fd9-44b0ad348470"></script>
+<head><script src="./_runtime/open-from-disk.js" data-key="53648db9-c4cb-4f2d-8bfd-42338bb5672e"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Merchsmith — Create a Project</title>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600&family=Fredoka:wght@500;600&family=Mulish:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="tokens.css">
-<script src="theme.js?v=16"></script><style>
+<script src="theme.js?v=18"></script><style>
 *{box-sizing:border-box;}
 html,body{margin:0;height:100%;}
 body{font-family:var(--sans);color:var(--ink);background:var(--paper);-webkit-font-smoothing:antialiased;overflow:hidden;}
@@ -604,8 +604,8 @@ html .cp-panel.in{animation:cpInR .5s cubic-bezier(.22,.61,.36,1) both;} html .c
 <script src="cust-account.js?v=6"></script>
 <script src="project-ref.js?v=1"></script>
 <script src="dist-projects-data.js?v=7"></script>
-<script src="proj-state.js?v=3"></script>
-<script src="create-project.js?v=17"></script>
+<script src="proj-state.js?v=5"></script>
+<script src="create-project.js?v=18"></script>
 <script>/* Budget step: the customer's payment terms + credit (same rules as the Basket) */
 (function(){ const CUST='citrix', gbp=n=>'£'+Math.round(+n||0).toLocaleString('en-GB'), esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
   function draw(){ const el=document.getElementById('cpTerms'); if(!el||!window.MSCUSTACCT) return; const a=MSCUSTACCT.get(CUST), up=MSCUSTACCT.upfront?MSCUSTACCT.upfront(a.terms):false, lim=+a.creditLimit||0, used=+a.creditUsed||0, avail=Math.max(0,lim-used);

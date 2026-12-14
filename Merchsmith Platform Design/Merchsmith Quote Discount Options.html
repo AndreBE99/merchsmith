@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en"><head><script src="./_runtime/open-from-disk.js" data-key="53648db9-c4cb-4f2d-8bfd-42338bb5672e"></script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Quote with discounts · price table options</title>
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:wght@400;500;600&family=Mulish:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="tokens.css">
+<style>
+/* Decision page (Dec 2026): fewer rows in the price table of the quote PDF that shows discounts
+   (Merchsmith Quote (Discounts).dc.html), keeping the discount information. Not linked from the platform. */
+:root{--ink:#23232a;--ink2:#475467;--mu:#6a6a73;--ln:#e4e7ec;--ln2:#eeede8;--bg:#f4f5f8;--g:#1f8a5b;--gbg:#e6f4ec;--tint:color-mix(in oklch,#5860a6 9%,white)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);font:14px/1.5 Mulish,Arial,sans-serif;color:var(--ink);-webkit-font-smoothing:antialiased}
+.top{max-width:1120px;margin:0 auto;padding:34px 28px 6px}
+h1{font:500 38px "EB Garamond",Georgia,serif;margin:0 0 6px}
+.lede{color:var(--ink2);max-width:860px;margin:0 0 10px}
+.ctl{display:flex;gap:10px;align-items:center;font-size:13px;color:var(--ink2);margin:6px 0}
+.ctl label{display:inline-flex;gap:6px;align-items:center;cursor:pointer;font-weight:700}
+.wrap{max-width:1120px;margin:0 auto;padding:14px 28px 70px;display:grid;gap:24px}
+.opt{background:#fff;border:1px solid var(--ln);border-radius:18px;padding:22px 24px 20px}
+.opt.rec{border-color:#5860a6;box-shadow:0 0 0 3px color-mix(in oklch,#5860a6 14%,white)}
+.opt>header{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin:0 0 4px}
+.opt>header b{font:600 22px "EB Garamond",Georgia,serif}
+.tag{font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--mu)}
+.tag.r{color:#fff;background:#5860a6;border-radius:999px;padding:3px 9px;letter-spacing:.04em}
+.opt>p{margin:0 0 14px;color:var(--ink2);font-size:13.5px;max-width:860px}
+.stage{background:#fff;border:1px solid var(--ln2);border-radius:12px;padding:18px 22px 12px}
+.why{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:14px;font-size:12.5px;color:var(--ink2)}
+.why b{display:block;color:var(--ink);font-size:12px;letter-spacing:.04em;text-transform:uppercase;margin-bottom:3px}
+.why ul{margin:0;padding-left:17px}
+/* the quote's price table */
+table.pt{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.pt th,.pt td{padding:9px 12px;border-bottom:1px solid var(--ln2);text-align:right;vertical-align:middle}
+.pt th:first-child,.pt td:first-child{text-align:left;padding-left:0;font-size:13px;font-weight:700;color:var(--mu);white-space:nowrap}
+.pt td{font-size:15px}
+.pt .cur{background:var(--tint)}
+.pt tr.q td{font-size:19px;font-weight:700;border-bottom:1.5px solid var(--ink)} .pt tr.q td:first-child{font-size:15px;color:var(--ink)}
+.pt tr.tot td{font-size:19px;font-weight:700} .pt tr.tot td:first-child{font-size:15px;color:var(--ink)}
+.pt tr:last-child td{border-bottom:0}
+.pt .yq{display:block;font-size:10.5px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:#5860a6}
+.was{color:#8a8a93;text-decoration:line-through;font-size:12.5px;font-weight:500}
+.was.blk{display:block;line-height:1.1}
+.sv{display:block;font-size:12px;font-weight:700;color:var(--g);line-height:1.2;margin-top:2px}
+.gr{color:var(--g);font-weight:700} .pt td.gl{color:var(--g)}
+.chip{display:inline-flex;align-items:center;gap:5px;background:var(--gbg);color:var(--g);font-size:11.5px;font-weight:800;border-radius:999px;padding:3px 9px;white-space:nowrap}
+.pill{display:inline-block;margin-top:3px;background:var(--gbg);color:var(--g);font-size:11px;font-weight:800;border-radius:999px;padding:2px 7px}
+.band{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 8px}
+.note{margin:10px 0 0;background:var(--gbg);color:var(--g);border-radius:10px;padding:10px 14px;font-size:13px;font-weight:600}
+.note b{font-weight:800}
+.rc{font-size:12px;color:var(--mu);margin:8px 0 0}
+</style></head>
+<body>
+<div class="top">
+  <h1>Quote with discounts: fewer rows in the price table</h1>
+  <p class="lede">The discount version of the quote PDF adds three rows to the standard price table: <b>Price before discount</b>, the <b>discount</b> and <b>You save</b>. Below is today’s table, then four ways to show the same information in fewer rows. Each uses the same example: a 10% project discount, prices at four quantities, your quantity 100.</p>
+  <div class="ctl"><label><input type="checkbox" id="vat"> Show VAT rows (when the quote includes VAT)</label></div>
+</div>
+<div class="wrap" id="wrap"></div>
+<script>
+const B=[{q:100,u:8.45,d:25,cur:true},{q:250,u:7.12,d:25},{q:500,u:5.04,d:34},{q:1000,u:3.86,d:43}].map(b=>Object.assign(b,{pre:b.u/0.9}));
+const g=n=>'£'+n.toLocaleString('en-GB',{minimumFractionDigits:2,maximumFractionDigits:2}), int=n=>n.toLocaleString('en-GB');
+const ex=b=>b.u*b.q+b.d, save=b=>(b.pre-b.u)*b.q;
+const td=(b,v,c)=>`<td class="${b.cur?'cur':''} ${c||''}">${v}</td>`;
+const row=(label,f,cls,lc)=>`<tr class="${cls||''}"><td${lc?' class="'+lc+'"':''}>${label}</td>${B.map(b=>td(b,f(b))).join('')}</tr>`;
+const qrow=(extra)=>`<tr class="q"><td>Quantity</td>${B.map(b=>td(b,(b.cur?'<span class="yq">Your quantity</span>':'')+int(b.q)+(extra?extra(b):''))).join('')}</tr>`;
+const vat=()=>document.getElementById('vat').checked?row('VAT at 20%',b=>g(ex(b)*.2))+row('Total inc VAT',b=>g(ex(b)*1.2)):'';
+const tbl=r=>`<table class="pt">${r}</table>`;
+const count=h=>(h.match(/<tr/g)||[]).length;
+const OPTS=[
+ {k:'Now',t:'Today’s table',p:'Every figure on its own row: the price before discount (struck through), the discount, your unit price, delivery, total and the saving.',
+  h:()=>tbl(qrow()+row('Price before discount',b=>`<span class="was" style="font-size:15px">${g(b.pre)}</span>`)+row('Project discount',()=>'<span class="gr">−10%</span>','','gl')+row('Your unit price inc. branding',b=>`<b>${g(b.u)}</b>`)+row('UK delivery',b=>g(b.d))+row('Total ex VAT',b=>g(ex(b)),'tot')+row('You save',b=>`<span class="gr">${g(save(b))}</span>`,'','gl')+vat()),
+  pros:['Nothing has to be worked out','Each figure has its own label'],cons:['Three more rows than the standard quote','With VAT on, the table runs to 9 rows and pushes the specification down the page']},
+ {k:'A',t:'Was and now in the price cell',p:'The price before discount sits small and struck through above your unit price, in the same cell. The row label says which discount it is. The saving keeps its own row.',
+  h:()=>tbl(qrow()+row('Unit price inc. branding<span class="sv">After 10% project discount</span>',b=>`<span class="was blk">${g(b.pre)}</span><b>${g(b.u)}</b>`)+row('UK delivery',b=>g(b.d))+row('Total ex VAT',b=>g(ex(b)),'tot')+row('You save',b=>`<span class="gr">${g(save(b))}</span>`,'','gl')+vat()),
+  pros:['The familiar “was / now” look from shops','The saving still has its own row, easy to compare'],cons:['One row more than the standard quote','Taller price cells']},
+ {k:'B',t:'Discount in the header, saving under the total',rec:true,p:'A green “10% project discount applied” chip sits above the table. Each unit price shows the old price struck through beside it, and each total has “You save …” in green underneath. The table has the same four rows as the standard quote.',
+  h:()=>`<div class="band"><span class="chip">✓ 10% project discount applied</span><span style="font-size:12.5px;color:var(--mu)">Prices below already include it</span></div>`+tbl(qrow()+row('Unit price inc. branding',b=>`<span class="was">${g(b.pre)}</span>&nbsp; <b>${g(b.u)}</b>`)+row('UK delivery',b=>g(b.d))+row('Total ex VAT',b=>g(ex(b))+`<span class="sv">You save ${g(save(b))}</span>`,'tot')+vat()),
+  pros:['Same number of rows as the standard quote','Discount, old price and saving all still shown','The saving sits next to the total it reduces'],cons:['Saving is smaller text than a row of its own','When the discount differs by quantity, the chip says “Discounts applied” and the % moves under each quantity (as in option C)']},
+ {k:'C',t:'Discount under each quantity',p:'Each quantity carries a small green “−10%” tag. One row shows your unit price with the old price struck through; the saving goes under the total, as in B.',
+  h:()=>tbl(qrow(()=>'<br><span class="pill">−10% project discount</span>')+row('Unit price inc. branding',b=>`<span class="was">${g(b.pre)}</span>&nbsp; <b>${g(b.u)}</b>`)+row('UK delivery',b=>g(b.d))+row('Total ex VAT',b=>g(ex(b))+`<span class="sv">You save ${g(save(b))}</span>`,'tot')+vat()),
+  pros:['Same number of rows as the standard quote','Works when the discount differs by quantity'],cons:['The same tag repeats in every column when the discount is the same','Busier quantity row']},
+ {k:'D',t:'Standard table with a discount note',p:'The table is the standard quote. A green note under it gives the discount and the saving at your quantity, with the price before discount.',
+  h:()=>tbl(qrow()+row('Unit price inc. branding',b=>`<b>${g(b.u)}</b>`)+row('UK delivery',b=>g(b.d))+row('Total ex VAT',b=>g(ex(b)),'tot')+vat())+`<p class="note">Includes your <b>10% project discount</b>. At 100, the unit price before discount is ${g(B[0].pre)} and you save <b>${g(save(B[0]))}</b>.</p>`,
+  pros:['Cleanest table','Reads like the standard quote, with the discount called out once'],cons:['Saving only shown for your quantity, not every column','The old price is easy to miss']}
+];
+function draw(){ document.getElementById('wrap').innerHTML=OPTS.map(o=>{ const h=o.h(), n=count(h);
+  return `<section class="opt${o.rec?' rec':''}"><header><span class="tag">${o.k==='Now'?'Now':'Option '+o.k}</span><b>${o.t}</b>${o.rec?'<span class="tag r">Chosen · built 12 Dec 2026</span>':''}<span class="tag">${n} rows</span></header><p>${o.p}</p>
+    <div class="stage">${h}</div>
+    <div class="why"><div><b>Good</b><ul>${o.pros.map(x=>`<li>${x}</li>`).join('')}</ul></div><div><b>Watch</b><ul>${o.cons.map(x=>`<li>${x}</li>`).join('')}</ul></div></div></section>`; }).join(''); }
+document.getElementById('vat').onchange=draw; draw();
+</script>
+</body></html>

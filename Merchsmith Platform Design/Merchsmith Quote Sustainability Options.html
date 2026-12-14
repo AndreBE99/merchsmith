@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en"><head><script src="./_runtime/open-from-disk.js" data-key="53648db9-c4cb-4f2d-8bfd-42338bb5672e"></script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Quote · Evermerch sustainability pages · options</title>
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:wght@400;500;600&family=Mulish:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="tokens.css">
+<script src="store-feed.js?v=2"></script>
+<script src="ms-data.js"></script>
+<script src="catalogue-data.js?v=12"></script>
+<script src="sus-data.js?v=3"></script>
+<script src="sus-score.js?v=21"></script>
+<style>
+/* Decision page (Dec 2026): Evermerch sustainability page(s) at the end of the quote PDF, for 1 to 15+ products.
+   Not linked from the platform. Scores are live from MSSUS (sus-score.js) over the catalogue data, as in Sustainability. */
+:root{--ink:#23232a;--ink2:#475467;--mu:#6a6a73;--ln:#e4e7ec;--ln2:#eeede8;--bg:#f4f5f8;--sl:#527489}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);font:14px/1.5 Mulish,Arial,sans-serif;color:var(--ink);-webkit-font-smoothing:antialiased}
+.top{max-width:1240px;margin:0 auto;padding:34px 28px 6px}
+h1{font:500 38px "EB Garamond",Georgia,serif;margin:0 0 6px}
+.lede{color:var(--ink2);max-width:900px;margin:0 0 12px}
+.ctl{display:flex;flex-wrap:wrap;gap:14px;align-items:center;font-size:13px;color:var(--ink2);margin:6px 0}
+.ctl b{color:var(--ink)}
+.seg{display:inline-flex;background:#fff;border:1px solid var(--ln);border-radius:10px;padding:3px;gap:2px}
+.seg button{border:0;background:none;font:600 12.5px Mulish,Arial,sans-serif;color:var(--ink2);padding:6px 11px;border-radius:7px;cursor:pointer}
+.seg button.on{background:var(--ink);color:#fff}
+.wrap{max-width:1240px;margin:0 auto;padding:14px 28px 70px;display:grid;gap:26px}
+.opt{background:#fff;border:1px solid var(--ln);border-radius:18px;padding:22px 24px 20px}
+.opt.rec{border-color:#5860a6;box-shadow:0 0 0 3px color-mix(in oklch,#5860a6 14%,white)}
+.opt>header{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin:0 0 4px}
+.opt>header b{font:600 22px "EB Garamond",Georgia,serif}
+.tag{font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--mu)}
+.tag.r{color:#fff;background:#5860a6;border-radius:999px;padding:3px 9px;letter-spacing:.04em}
+.opt>p{margin:0 0 14px;color:var(--ink2);font-size:13.5px;max-width:900px}
+.pages{display:flex;flex-direction:column;gap:14px;background:#e9e9ee;border-radius:14px;padding:16px}
+.pgcap{font-size:11.5px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--mu);margin:0 0 -6px}
+.why{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:14px;font-size:12.5px;color:var(--ink2)}
+.why b{display:block;color:var(--ink);font-size:12px;letter-spacing:.04em;text-transform:uppercase;margin-bottom:3px}
+.why ul{margin:0;padding-left:17px}
+/* an A3 landscape page, drawn at 1190 × 842 and scaled to fit */
+.pw{position:relative;width:100%;}
+.pg{position:absolute;left:0;top:0;width:1190px;height:842px;transform-origin:0 0;background:#fff;box-shadow:0 2px 10px rgba(20,22,45,.12);display:flex;flex-direction:column;overflow:hidden;font-family:Mulish,Arial,sans-serif;color:var(--ink)}
+.pgb{flex:1;min-height:0;overflow:hidden;padding:36px 52px 16px;display:flex;flex-direction:column}
+.pgf{height:46px;flex:none;border-top:1px solid #e7e6e1;padding:0 52px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;font-size:11.5px;color:#6a6a73}
+.pgf .mj{font:600 18px Mulish;color:#d6338a;letter-spacing:-.02em} .pgf b{color:#23232a}
+.eyebrow{font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#d6338a}
+.ph{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;margin:0 0 18px}
+.ph h2{font:500 44px "EB Garamond",Georgia,serif;margin:6px 0 0;letter-spacing:-.01em;line-height:1}
+.em{color:var(--sl);display:flex;align-items:center;gap:8px;font-size:11px;font-weight:700;color:#6a6a73}
+.em svg.sp-wm{height:18px;width:auto;color:var(--sl);display:block}
+.thumb{width:32px;height:32px;border-radius:8px;background:#f3f2ee;flex:none;overflow:hidden;display:grid;place-items:center}
+.thumb img{width:100%;height:100%;object-fit:contain;mix-blend-mode:multiply}
+.lab{display:inline-block;font-size:11px;font-weight:800;border-radius:999px;padding:2px 8px;color:#fff;white-space:nowrap}
+.na{color:#98a2b3;font-size:11px;font-weight:700}
+/* pillar segments */
+.segs{display:inline-flex;gap:2px} .segs i{width:9px;height:9px;border-radius:2px;background:#e5e7eb}
+/* score ring */
+.ring{position:relative;display:grid;place-items:center;flex:none}
+.ring svg{position:absolute;inset:0}
+.ring b{font:700 30px Mulish;letter-spacing:-.02em;line-height:1} .ring small{display:block;font-size:10px;font-weight:700;color:#6a6a73;text-align:center}
+/* summary band */
+.sum{display:flex;gap:26px;align-items:center;background:var(--sl);color:#fff;border-radius:16px;padding:18px 24px;margin:0 0 16px}
+.sum .ring b{color:#fff} .sum .ring small{color:rgba(255,255,255,.8)}
+.sum h3{font:500 26px "EB Garamond",Georgia,serif;margin:0} .sum p{margin:2px 0 0;font-size:12.5px;color:rgba(255,255,255,.85);max-width:430px}
+.sum .k{display:flex;gap:22px;margin-left:auto} .sum .k div{display:flex;flex-direction:column} .sum .k b{font-size:20px} .sum .k span{font-size:11px;color:rgba(255,255,255,.8);font-weight:600}
+.pbars{display:grid;grid-template-columns:auto 120px;gap:3px 10px;font-size:11px;align-items:center}
+.pbars span{color:rgba(255,255,255,.88)} .pbars i{display:block;height:6px;border-radius:3px;background:rgba(255,255,255,.25);overflow:hidden} .pbars i>u{display:block;height:100%}
+/* table (A) */
+table.st{width:100%;border-collapse:collapse;font-size:12.5px}
+.st th{font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#6a6a73;text-align:left;padding:0 8px 7px;border-bottom:1.5px solid #23232a;white-space:nowrap}
+.st td{padding:4px 8px;border-bottom:1px solid #eeede8;vertical-align:middle}
+.st .nm{display:flex;align-items:center;gap:10px;font-weight:700;font-size:13px}
+.st .sc{display:flex;align-items:center;gap:8px} .st .sc b{font-size:16px;width:26px;text-align:right}
+.st .bar{width:120px;height:7px;border-radius:4px;background:#eef0f4;overflow:hidden} .st .bar u{display:block;height:100%}
+.st th.c,.st td.c{text-align:center}
+/* cards (B) */
+.cards{display:grid;gap:12px}
+.cd{border:1px solid #e7e6e1;border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:8px;min-height:0}
+.cd .hd{display:flex;align-items:center;gap:10px} .cd .hd b{font-size:13.5px;line-height:1.2}
+.cd .pl{display:grid;grid-template-columns:1fr auto;gap:3px 8px;font-size:11px;color:#475467;align-items:center}
+/* heatmap (D) */
+table.hm{width:100%;border-collapse:separate;border-spacing:3px;font-size:12px}
+.hm th{font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#6a6a73;padding:0 6px 4px;text-align:center}
+.hm th:first-child{text-align:left}
+.hm td{padding:5px 8px;border-radius:6px;text-align:center;font-weight:700}
+.hm td.n{text-align:left;font-weight:700;background:none;padding-left:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:300px}
+.hm tr.avg td{border-top:0;font-weight:800}
+/* product page strip (C) */
+.strip{display:flex;align-items:center;gap:18px;background:var(--sl);color:#fff;border-radius:14px;padding:12px 18px}
+.strip .ring b{color:#fff} .strip .ring small{color:rgba(255,255,255,.8)}
+.strip .ps{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;flex:1}
+.strip .ps div{display:flex;flex-direction:column;gap:4px;font-size:10.5px;color:rgba(255,255,255,.88)}
+.strip .ps i{display:block;height:6px;border-radius:3px;background:rgba(255,255,255,.25);overflow:hidden} .strip .ps i>u{display:block;height:100%}
+.ghost{background:#f3f2ee;border-radius:12px;display:grid;place-items:center;color:#9a9aa3;font-size:12px;font-weight:700}
+.big{display:grid;grid-template-columns:330px 1fr;gap:28px;flex:1;min-height:0}
+.bigl{background:var(--sl);color:#fff;border-radius:18px;padding:26px;display:flex;flex-direction:column;gap:14px}
+.bigl .ring b{color:#fff;font-size:44px} .bigl .ring small{color:rgba(255,255,255,.8)}
+.prow{display:grid;grid-template-columns:150px 1fr;gap:4px 14px;padding:10px 0;border-bottom:1px solid #eeede8;font-size:12.5px}
+.prow b{font-size:13px} .prow p{margin:0;color:#475467;grid-column:2}
+.pl{color:inherit;text-decoration:none} .pl .go{font-size:11px;color:#5860a6;margin-left:5px;font-weight:800} .pl:hover{text-decoration:underline}
+.chips{display:flex;gap:6px;flex-wrap:wrap} .chips span{font-size:11px;font-weight:700;background:#eef3f6;color:#36556a;border-radius:999px;padding:3px 9px}
+.more{font-size:12px;color:#6a6a73;margin-top:auto;padding-top:8px}
+/* stone pages (option A, chosen): the quote's image-panel stone #f3f2ee behind the whole page */
+.pg.stone{background:#f3f2ee} .pg.stone .pgf{border-top-color:#e2e0d9}
+.pg.stone .st td{border-bottom-color:#e2e0d9} .pg.stone .thumb{background:#fff} .pg.stone .st .bar{background:#e4e2db}
+.pg.stone .segs i{background:#e2e0d9} .pg.stone .prow{border-bottom-color:#e2e0d9}
+
+.dl{display:flex;flex-direction:column;gap:1px;margin-top:3px;font-size:10.5px;font-weight:500;color:#475467;line-height:1.35;max-width:330px}
+.dl i{display:inline-block;width:6px;height:6px;border-radius:50%;margin-right:5px;vertical-align:1px} .dl b{font-weight:700;color:#23232a}
+.hls{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:18px}
+.hl{background:#fff;border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:4px}
+.hle{font-size:10px;font-weight:800;letter-spacing:.1em;text-transform:uppercase} .hl>b{font:500 19px "EB Garamond",Georgia,serif;line-height:1.15} .hl p{margin:0;font-size:11.5px;line-height:1.45;color:#475467} .hl p b{color:#23232a}
+.sw{background:#fff;border-radius:14px;padding:14px 18px;margin-top:18px} .swh{font:500 20px "EB Garamond",Georgia,serif} .sws{font-size:11.5px;color:#6a6a73;margin-left:10px}
+.swr{display:grid;grid-template-columns:1fr 24px 1.4fr auto;gap:10px;align-items:center;padding:7px 0;border-top:1px solid #eeede8;font-size:12.5px;font-weight:600;margin-top:6px}
+.swx{color:#98a2b3;font-weight:800;text-align:center} .swu{font-size:12px;font-weight:800;color:#1f8a5b}
+
+.pg .inner{display:flex;flex-direction:column}
+table.adapt{table-layout:fixed} table.adapt th:nth-child(1){width:31%} table.adapt th:nth-child(2){width:15%} table.adapt th:nth-child(3){width:10%} table.adapt th:nth-child(n+4){width:7.6%} table.adapt th:last-child{width:6%} table.adapt td:last-child{white-space:nowrap} .nm{min-width:0} .nmt .pl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis} table.adapt.tight td{padding-top:2px;padding-bottom:2px} table.adapt.tight .thumb{width:26px;height:26px} .nmt{display:flex;flex-direction:column;min-width:0}
+table.adapt .dl{display:none} table.adapt.lv1 .d1{display:flex} table.adapt.lv2 .d2{display:flex}
+.dl{flex-direction:column;gap:0;margin-top:2px;font-size:10.5px;font-weight:500;color:#475467;line-height:1.35;max-width:100%;min-width:0}
+.dl>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis} table.adapt.lv2 .d2>span{white-space:normal}
+.hls{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:16px;min-height:0}
+.hl{overflow:hidden}
+.hl{min-height:0} .hlm{margin-top:8px;min-height:0} .hlm.off{display:none} .hm2 .x,.hgap .x,.hx .x{display:none}
+.hm2{display:grid;grid-template-columns:minmax(0,1fr) 56px 26px;gap:4px 8px;align-items:center;font-size:10.5px;color:#475467}
+.hm2 span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .hm2 i{display:block;height:6px;border-radius:3px;background:#e4e2db;overflow:hidden} .hm2 i>u{display:block;height:100%} .hm2 em{font-style:normal;font-weight:700;color:#23232a;text-align:right}
+.hx p{margin:0 0 4px;font-size:11px;line-height:1.45;color:#475467}
+.hgap{display:flex;flex-direction:column;gap:4px;font-size:10.5px;color:#475467} .hgap b{display:block;color:#23232a}
+</style></head>
+<body>
+<div class="top">
+  <h1>Quote: Evermerch sustainability pages</h1>
+  <p class="lede">Ways to add the Evermerch sustainability scores for the products in a quote, as page(s) after the product pages. Every option is drawn as A3 landscape quote pages with real Evermerch scores from the catalogue. Switch the number of products to see how each one copes with a single product, a typical quote and a long one.</p>
+  <div class="ctl"><b>Products in the quote</b><span class="seg" id="nseg"></span><span>The page count for each option is shown in its header.</span></div>
+</div>
+<div class="wrap" id="wrap"></div>
+<script>
+const M=window.MSSUS;
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const PICK=[['Eco Wheat-Straw Charging Cable','cable',100,8.45],['Tech Travel Bag','bag',250,16.4],['Prodir Ds8 True Biotic Pen','pen',500,1.35],['Recycled Cotton Tote','bags',500,2.9],['Cork Cover Notebook (2024)','notebooks',250,5.6],['Heavy Weight T-Shirt','clothing',200,7.8],['Bamboo Travel Mug','drinkware',150,6.2],['Seed Pencil Set','writing',300,2.1],['Steel Bottle','drinkware',200,9.4],['Bamboo Power Bank','tech',100,14.5],['Canvas Backpack','bags',100,19.9],['Wireless Charging Cable','tech',150,11.2],['Hoton A5 Kraft Paper Notebook','notebooks',400,3.2],['Eco T-Shirt','clothing',300,4.9],['Cork Notebook','book',250,4.4]];
+const ALL=(()=>{ const A=window.MSCAT?MSCAT.all():[]; return PICK.map(([n,img,qty,unit])=>{ const p=A.find(x=>x.name===n); if(!p||!M) return null; const s=M.score(p); return {name:n,id:String(p.id).toLowerCase(),cat:p.cat,img:'assets/products/'+img+'.png',qty,val:qty*unit,s,d:M.data?M.data(p):{}}; }).filter(Boolean); })();
+const BAND={Excellent:'#1d7c4d',Good:'#6aa84f',Fair:'#c99532',Limited:'#e3846f',Poor:'#c0392b'};
+const TH=M&&M.theme?M.theme('distributor'):{bars:['#93c47d','#ea9aa6','#4fb3a1','#e6c27a','#f4a596']};
+const PC=TH.bars||['#93c47d','#ea9aa6','#4fb3a1','#e6c27a','#f4a596'];
+const SHORT=['Origin','Materials','Longevity','Packaging','End of life'];
+const HEAT=['#f3d6d2','#f6e1cf','#f6eccb','#e4efd2','#cfe6cf','#a9d3b1'];
+// each product links to its store page, scrolled to the Evermerch panel and opened (store-page.js #product=<id>&sus=open)
+const href=x=>'Merchsmith Store.html#product='+encodeURIComponent(x.id)+'&sus=open';
+const plink=x=>`<a class="pl" href="${href(x)}" target="_blank" rel="noopener">${esc(x.name)}<span class="go">↗</span></a>`;
+const lab=s=>`<span class="lab" style="background:${BAND[s.label]||'#6a6a73'}">${esc(s.label)}</span>`;
+const segs=(sc,na,col)=>na?'<span class="na">Data NA</span>':`<span class="segs">${[1,2,3,4,5].map(i=>`<i style="${i<=sc?'background:'+(col||'#527489'):''}"></i>`).join('')}</span>`;
+function ring(n,size,stroke,col,track){ const r=(size-stroke)/2, c=2*Math.PI*r, f=c*(n/100);
+  return `<div class="ring" style="width:${size}px;height:${size}px"><svg viewBox="0 0 ${size} ${size}"><circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="${track||'#eef0f4'}" stroke-width="${stroke}"/><circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="${col}" stroke-width="${stroke}" stroke-linecap="round" stroke-dasharray="${f} ${c}" transform="rotate(-90 ${size/2} ${size/2})"/></svg><div><b>${n}</b><small>/ 100</small></div></div>`; }
+const logo=()=>`<span class="em">Scored by ${M&&M.LOGO?M.LOGO:'<b>Evermerch</b>'}</span>`;
+const foot=(n,T)=>`<div class="pgf"><span class="mj">mojo</span><span>Quote <b>Q-261212-360</b> · Citrix · Autumn Giveaways · Valid until <b>11 January 2027</b></span><span style="justify-self:end">Page <b>${n}</b> of ${T}</span></div>`;
+// quote score: the plain average of the products' Evermerch scores (every product counts the same, not weighted by spend)
+function quoteSum(L){ const W=L.length||1, tot=Math.round(L.reduce((a,x)=>a+x.s.total,0)/W);
+  const pil=(M?M.PILLARS:[]).map((P,i)=>{ const v=L.reduce((a,x)=>{ const q=x.s.pillars.find(y=>y.k===P.k); return a+(q&&!q.na?q.score:0); },0)/W; return {t:P.t,v,c:PC[i]}; });
+  return {tot,label:M?M.labelFor(tot):'',pil,good:L.filter(x=>x.s.shown>=60).length,complete:L.filter(x=>x.s.completeness==='Complete').length}; }
+function sumBand(L,o){ o=o||{}; const Q=quoteSum(L);
+  return `<div class="sum">${ring(Q.tot,o.size||92,9,'#ffffff','rgba(255,255,255,.25)')}<div><h3>${L.length>1?'This quote scores '+Q.tot+' · '+esc(Q.label):esc(L[0].name)}</h3><p>${L.length>1?'The average Evermerch score of the '+L.length+' products in this quote.':'Evermerch score for this product.'} Scores run 0–100 across five pillars.</p></div>
+    <div class="pbars" style="margin-left:auto">${Q.pil.map(p=>`<span>${esc(p.t)}</span><i><u style="width:${p.v/5*100}%;background:${p.c}"></u></i>`).join('')}</div>
+    ${L.length>1?`<div class="k"><div><b>${Q.good} of ${L.length}</b><span>score Good or better</span></div><div><b>${Q.complete} of ${L.length}</b><span>complete data</span></div></div>`:''}</div>`; }
+const pageHTML=(body,n,T,cls)=>`<div class="pw"><div class="pg ${cls||''}"><div class="pgb">${body}</div>${foot(n,T)}</div></div>`;
+const head=(t,sub)=>`<div class="ph"><div><span class="eyebrow">${sub||'Sustainability'}</span><h2>${t}</h2></div>${logo()}</div>`;
+
+// the single-product page every option uses
+function single(x){ const s=x.s, certs=(s.certs||[]).map(c=>c.t||c.name||c).filter(Boolean);
+  return head('How sustainable is this merch?')+`<div class="big"><div class="bigl"><div style="display:flex;align-items:center;gap:16px">${ring(s.shown,112,10,'#fff','rgba(255,255,255,.25)')}<div><b style="font:500 21px 'EB Garamond',serif;display:block;line-height:1.15">${esc(x.name)}</b><span style="font-size:12.5px;opacity:.85">${esc(s.label)} · ${esc(s.completeness)} data</span><a href="${href(x)}" target="_blank" rel="noopener" style="display:block;margin-top:6px;color:#fff;font-size:12px;font-weight:800">See it in the store ↗</a></div></div>
+    <div class="pbars" style="grid-template-columns:auto 1fr;font-size:12px;gap:8px 12px">${s.pillars.map((p,i)=>`<span>${esc(p.t)}</span><i style="height:8px"><u style="width:${p.na?0:p.score/5*100}%;background:${PC[i]}"></u></i>`).join('')}</div>
+    <p style="margin:auto 0 0;font-size:11.5px;opacity:.85">Evermerch scores five pillars from 0 to 5 against fixed standards. A pillar with no data scores 0.</p></div>
+    <div>${s.pillars.map((p,i)=>`<div class="prow"><b><i style="display:inline-block;width:9px;height:9px;border-radius:2px;background:${PC[i]};margin-right:7px"></i>${esc(p.t)}</b><span>${p.na?'<span class="na">Data NA</span>':segs(p.score,false,PC[i])+' <b style="margin-left:6px">'+p.score+' / 5</b>'}</span><p>${esc(p.na?p.reason:(p.fact||'')+' '+(p.reason||''))}</p></div>`).join('')}
+    <div class="prow" style="border:0"><b>Certifications</b><span>${certs.length?`<span class="chips">${certs.map(c=>`<span>${esc(c)}</span>`).join('')}</span>`:'<span class="na">None recorded</span>'}</span></div></div></div>`; }
+
+
+/* ---------- option A (chosen): adaptive layout ----------
+   Every page is laid out to fill the sheet: product rows get deeper (and show more) when there is room, narrower when there
+   are many; the Highlights cards (always shown, on the last page) take the rest. Products are split evenly across pages.
+   Row depth: 34px minimum · from 58px a row shows its strongest and weakest pillar · from 128px all five pillars. */
+// rows are never narrower than 63px (the 4-product spacing); how many fit: one page alone, first (with the band), middle, last (with the highlights)
+const CAP={one:5,first:7,mid:9,last:7}, FILL={first:6,mid:7};
+const ROWMIN=63, ROWMAX=90, ROWMAX_FULL=105, LV1=58, LV2=128, HLMIN=128, TALL=200;
+const pil=(x,best)=>{ const k=x.s.pillars.filter(p=>!p.na); return k.length?k.slice().sort((a,b)=>best?b.score-a.score:a.score-b.score)[0]:null; };
+const cut=t=>String(t||'').replace(/\.$/,'');
+function detail(x){ const b=pil(x,true), w=pil(x,false), na=x.s.pillars.filter(p=>p.na);
+  return `<span class="dl d1">${b?`<span><i style="background:#1f8a5b"></i>Strongest: <b>${esc(b.t)}</b> ${b.score}/5 · ${esc(cut(b.fact))}</span>`:''}${w&&w!==b?`<span><i style="background:#c0392b"></i>Weakest: <b>${esc(w.t)}</b> ${w.score}/5 · ${esc(cut(w.fact))}</span>`:''}</span>
+    <span class="dl d2">${x.s.pillars.map((p,j)=>`<span><i style="background:${PC[j]}"></i><b>${esc(p.t)}</b> ${p.na?'Data NA · '+esc(cut(p.reason)):p.score+'/5 · '+esc(cut(p.fact))}</span>`).join('')}</span>`; }
+const mini=(rows)=>`<div class="hm2">${rows.map(([n,v,c])=>`<span>${esc(n)}</span><i><u style="width:${v==null?0:v/5*100}%;background:${c}"></u></i><em>${v==null?'NA':v+'/5'}</em>`).join('')}</div>`;
+function highlights(L){ const Q=quoteSum(L), P=Q.pil.slice().sort((a,b)=>b.v-a.v), best=P[0], low=P[P.length-1], kOf=t=>(M.PILLARS.find(x=>x.t===t)||{}).k,
+    byP=(t,asc)=>{ const k=kOf(t), j=M.PILLARS.findIndex(x=>x.k===k); return L.map(x=>{ const q=x.s.pillars.find(y=>y.k===k); return [x.name,q&&!q.na?q.score:null,PC[j]]; }).sort((a,b)=>asc?(a[1]==null?-1:a[1])-(b[1]==null?-1:b[1]):(b[1]||0)-(a[1]||0)); },
+    gaps=L.filter(x=>x.s.pillars.some(p=>p.na)), weakN=byP(low.t,true).filter(r=>r[1]==null||r[1]<=2).map(r=>r[0]);
+  const card=(ey,col,t,body,more)=>`<div class="hl"><span class="hle" style="color:${col}">${ey}</span><b>${t}</b><p>${body}</p><div class="hlm">${more||''}</div></div>`;
+  const one=L.length===1, x0=L[0], why1=t=>{ const q=x0.s.pillars.find(p=>p.t===t)||{}; return `<div class="hx">${q.fact?`<p>${esc(q.fact)}</p>`:''}${q.reason&&q.reason!==q.fact?`<p>${esc(cut(q.reason))}.</p>`:''}</div>`; };
+  const first=one?(()=>{ const certs=(x0.s.certs||[]).map(c=>c.t||c.name||c).filter(Boolean);
+      return card('Certifications','#527489',certs.length?certs.length+' recorded':'None recorded',certs.length?'Product and manufacturer certifications from the supplier.':'No certifications have been recorded for this product or its manufacturer yet.',certs.length?`<span class="chips">${certs.map(c=>`<span>${esc(c)}</span>`).join('')}</span>`:''); })()
+    :(()=>{ const top=L.slice().sort((a,b)=>b.s.shown-a.s.shown)[0]; return card('Top scorer','#1f8a5b',esc(top.name),`Scores <b>${top.s.shown}</b> · ${esc(top.s.label)}. ${esc((pil(top,true)||{}).t||'')} is its strongest pillar.`,mini(top.s.pillars.map((p,j)=>[p.t,p.na?null:p.score,PC[j]]))); })();
+  return `<div class="hls">${first}
+    ${card('Strongest pillar','#527489',esc(best.t),one?`Scores <b>${best.v.toFixed(0)} / 5</b> for this product.`:`Averages <b>${best.v.toFixed(1)} / 5</b> across this merch.`,one?why1(best.t):mini(byP(best.t).slice(0,8)))}
+    ${card('Most room to improve','#c0392b',esc(low.t),one?`Scores <b>${low.v.toFixed(0)} / 5</b> for this product.`:`Averages <b>${low.v.toFixed(1)} / 5</b>.${weakN.length?' Lowest on '+weakN.slice(0,3).map(esc).join(', ')+(weakN.length>3?' and '+(weakN.length-3)+' more':'')+'.':''}`,one?why1(low.t):mini(byP(low.t,true).slice(0,8)))}
+    ${card('Data still to come','#6a6a73',gaps.length?gaps.length+' of '+L.length+' product'+(L.length>1?'s':''):'None',gaps.length?'Some pillars have no supplier data yet, so they score 0. Scores can rise as data arrives.':'Every product has data for all five pillars.',gaps.length?`<div class="hgap">${gaps.slice(0,8).map(x=>`<span><b>${esc(x.name)}</b>${x.s.pillars.filter(p=>p.na).map(p=>esc(p.t)).join(', ')}</span>`).join('')}</div>`:'')}</div>`; }
+// split the products over pages: one page up to 10; beyond that as evenly as possible (first page has the band, last page the highlights)
+function splitA(n){ if(n<=CAP.one) return [n];
+  // pages without the highlights must be filled by their rows alone (63–105px each): first page 6–8 rows, middle 7–10;
+  // the last page has at least one row and the highlights take whatever is left
+  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+  const pages=n<=CAP.first+CAP.last?2:2+Math.ceil((n-CAP.first-CAP.last)/CAP.mid);
+  if(pages===2){ const f=Math.min(n-1,clamp(Math.round(n/2),FILL.first,CAP.first)); return [f,n-f]; }
+  const mids=pages-2, arr=[FILL.first].concat(Array(mids).fill(FILL.mid)); let rest=n-arr.reduce((a,b)=>a+b,0);
+  // anything over the last page's room goes to the middle pages, then the first
+  for(let i=arr.length-1;i>=0&&rest>CAP.last;i--){ const cap=i===0?CAP.first:CAP.mid, add=Math.min(cap-arr[i],rest-CAP.last); arr[i]+=add; rest-=add; }
+  return arr.concat([rest]); }
+// lay out one page: measure, then deepen rows and grow the highlights to fill the sheet
+function adapt(pg){ const body=pg.querySelector('.pgb'), inner=pg.querySelector('.inner'), tb=pg.querySelector('table.adapt'); if(!body||!inner||!tb) return;
+  const rows=[...tb.tBodies[0].rows], n=rows.length, hl=pg.querySelector('.hls'), cs=getComputedStyle(body), avail=body.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom);
+  // how deep a row must be to show each level of detail (measured, so long facts or names never overflow)
+  const need=cls=>{ tb.classList.remove('lv1','lv2','tight'); if(cls) tb.classList.add(cls); rows.forEach(r=>r.style.height=''); const m=Math.max(...rows.map(r=>r.offsetHeight)); tb.classList.remove('lv1','lv2'); return m; };
+  const N1=Math.max(LV1,need('lv1')), N2=Math.max(LV2,need('lv2'));
+  const lv=h=>{ tb.classList.toggle('lv2',h>=N2); tb.classList.toggle('lv1',h>=N1&&h<N2); tb.classList.toggle('tight',h<44); };
+  let cur=ROWMIN; const setRows=h=>{ cur=h; lv(h); rows.forEach(r=>r.style.height=h+'px'); }, tall=()=>{ if(!hl) return;   // each card shows as much of its extra detail as fits, a whole line at a time
+    [...hl.children].forEach(c=>{ const m=c.querySelector('.hlm'); if(!m) return; m.classList.remove('off'); const L=[...m.querySelectorAll('.hm2>*,.hgap>span,.hx>p')]; L.forEach(e=>e.classList.remove('x'));
+      const items=m.querySelector('.hm2')?[...m.querySelectorAll('.hm2>*')].reduce((a,e,i)=>{ (a[Math.floor(i/3)]=a[Math.floor(i/3)]||[]).push(e); return a; },[]):L.map(e=>[e]);
+      // fits when every visible line ends inside the card's padding (rects are scaled with the page, so the padding is too)
+      const fits=()=>{ const r=c.getBoundingClientRect(), k=r.height/(c.offsetHeight||1), pb=parseFloat(getComputedStyle(c).paddingBottom)*k;
+        const bottom=Math.max(...[...c.querySelectorAll('*')].filter(e=>e.getClientRects().length&&!e.closest('.x,.off')).map(e=>e.getBoundingClientRect().bottom)); return bottom<=r.bottom-pb+0.5; };
+      while(!fits()&&items.length){ items.pop().forEach(e=>e.classList.add('x')); }
+      if(!items.length) m.classList.add('off'); }); };
+  // the cards' own minimum: their title and sentence with no extra lines (never cropped)
+  let hmin=HLMIN; if(hl){ hl.classList.remove('tall'); hl.querySelectorAll('.hlm').forEach(m=>m.classList.add('off')); hl.style.height='auto'; hmin=Math.max(HLMIN,hl.offsetHeight); hl.style.height=hmin+'px'; }
+  setRows(ROWMIN); const h0=rows[0].offsetHeight;                       // the narrowest a row can be
+  let free=Math.max(0,avail-inner.offsetHeight);
+  const RMAX=hl?ROWMAX:ROWMAX_FULL, share=hl?free*(n<=2?.45:n<=6?.6:.8):free; let h=Math.min(RMAX,Math.floor(h0+share/n));
+  // prefer the next level of detail when the highlights can spare the room (keeping at least 40px of extra card)
+  h=Math.min(h,RMAX); setRows(h);
+  let left=avail-inner.offsetHeight;
+  if(hl){ if(left>0) hl.style.height=(hmin+left)+'px'; }
+  else if(left>0){ setRows(Math.min(RMAX,rows[0].offsetHeight+Math.floor(left/n))); }
+  tall();
+  // never spill onto the footer: shrink the highlights first, then the rows
+  let g=0; while(inner.offsetHeight>avail&&g++<60){ const over=inner.offsetHeight-avail;
+    if(hl&&hl.offsetHeight>hmin){ hl.style.height=Math.max(hmin,hl.offsetHeight-over)+'px'; tall(); continue; }
+    cur=Math.max(ROWMIN,cur-Math.max(2,Math.ceil(over/n))); setRows(cur); if(cur===ROWMIN) break; } }
+/* ---------- options ---------- */
+const OPTS=[
+ {k:'A',t:'Overview table',rec:true,stone:true,p:'Mock-up of the chosen design: stone background, the summary band (the average Evermerch score of the products, each counting the same), a row per product and the Highlights cards. Every page fills the sheet: with few products the rows get deeper and the Highlights cards grow to show more; with many the rows narrow. Rows are never narrower than 63px (the 4-product spacing), so up to 5 products fit on one page; more run over pages, with the band on the first page and the Highlights on the last. Each product name links to its store page, opened at the Evermerch panel.',
+  pages(L){ const split=splitA(L.length), P=[]; let i=0;
+    split.forEach((k,pi)=>{ const part=L.slice(i,i+k); i+=k; const first=pi===0, last=pi===split.length-1;
+      P.push(`<div class="inner">`+head(first?'How sustainable is this merch?':'Sustainability, continued')+(first?sumBand(L):'')+`<table class="st adapt"><thead><tr><th>Product</th><th>Evermerch score</th><th>Rating</th>${SHORT.map(t=>`<th class="c">${esc(t)}</th>`).join('')}<th>Data</th></tr></thead><tbody>${part.map(x=>`<tr><td class="nmc"><span class="nm"><span class="thumb"><img src="${x.img}" alt=""></span><span class="nmt">${plink(x)}</span></span></td><td><span class="sc"><b>${x.s.shown}</b><span class="bar"><u style="width:${x.s.shown}%;background:${BAND[x.s.label]}"></u></span></span></td><td>${lab(x.s)}</td>${x.s.pillars.map((p,j)=>`<td class="c">${segs(p.score,p.na,PC[j])}</td>`).join('')}<td style="font-size:11.5px;color:#475467">${esc(x.s.completeness)}</td></tr>`).join('')}</tbody></table>`+(last?highlights(L):'')+`</div>`); });
+    return P; },
+  pros:['Fills every page whatever the number of products','Compares every product at a glance','Highlights always give the customer a quick takeaway','Each product name links to its store page, opened at the Evermerch panel'],cons:['Row depth and detail vary from quote to quote','Highlights sit on the last page when the products run over two pages']},
+ {k:'B',t:'Score cards',p:'The same summary band, then a card per product: score ring, rating and the five pillar bars. The grid adapts: 2 to 4 products in a 2 × 2 grid, up to 6 in 3 × 2, up to 12 in 4 × 3; beyond 12 the cards continue on the next page. One product gets the single detailed page.',
+  pages(L){ if(L.length===1) return [single(L[0])]; const P=[]; let i=0, first=true;
+    while(i<L.length){ const room=first?(L.length<=4?4:L.length<=6?6:8):12, cols=first?(L.length<=4?2:L.length<=6?3:4):4, part=L.slice(i,i+room);
+      P.push(head(first?'How sustainable is this merch?':'Sustainability, continued')+(first?sumBand(L,{size:78}):'')+`<div class="cards" style="grid-template-columns:repeat(${cols},1fr);align-content:start">${part.map(x=>`<div class="cd"><div class="hd">${ring(x.s.shown,58,6,BAND[x.s.label])}<div><b>${esc(x.name)}</b><div style="margin-top:4px">${lab(x.s)} <span style="font-size:10.5px;color:#6a6a73">${esc(x.s.completeness)} data</span></div></div></div><div class="pl">${x.s.pillars.map((p,j)=>`<span>${esc(p.t)}</span>${segs(p.score,p.na,PC[j])}`).join('')}</div></div>`).join('')}</div>`);
+      i+=room; first=false; } return P; },
+  pros:['Most visual, closest to the Evermerch panel customers see on the store','Each product stands on its own'],cons:['Harder to compare across products than a table','More pages for long quotes (12 a page, 8 on the first)']},
+ {k:'C',t:'On each product page, plus a summary',p:'A slim Evermerch strip is added to every product page, under the price table: the score ring and the five pillar bars. A one-page summary (the table from A, without pillar meters) closes the quote. Shown here: a product page, then the summary.',
+  pages(L){ const x=L[0], P=[`<div style="display:grid;grid-template-columns:1fr 1fr;gap:30px;flex:1;min-height:0"><div class="ghost">Product image</div><div style="display:flex;flex-direction:column;gap:12px"><span class="eyebrow">${esc('LM-CABLE-01')}</span><h2 style="font:500 40px 'EB Garamond',serif;margin:0">${esc(x.name)}</h2><div class="ghost" style="height:200px">Description, product and branding details</div><div class="ghost" style="height:140px">Price table</div>
+      <div class="strip">${ring(x.s.shown,62,6,'#fff','rgba(255,255,255,.25)')}<div style="width:110px"><b style="font-size:13px">${esc(x.s.label)}</b><div style="font-size:10.5px;opacity:.85">Evermerch score</div></div><div class="ps">${x.s.pillars.map((p,j)=>`<div><span style="white-space:nowrap">${esc(SHORT[j])}</span><i><u style="width:${p.na?0:p.score/5*100}%;background:${PC[j]}"></u></i></div>`).join('')}</div></div></div></div>`];
+    if(L.length>1) for(let i0=0;i0<L.length;){ const first=!i0, per=first?10:16, part=L.slice(i0,i0+per), off=i0; i0+=per; P.push(head(first?'How sustainable is this merch?':'Sustainability, continued')+(first?sumBand(L):'')+`<table class="st"><thead><tr><th>Product</th><th>Page</th><th>Evermerch score</th><th>Rating</th><th>Data</th></tr></thead><tbody>${part.map((y,i)=>`<tr><td><span class="nm"><span class="thumb"><img src="${y.img}" alt=""></span>${plink(y)}</span></td><td style="color:#8a8a93;font-weight:700">p.${off+i+2}</td><td><span class="sc"><b>${y.s.shown}</b><span class="bar"><u style="width:${y.s.shown}%;background:${BAND[y.s.label]}"></u></span></span></td><td>${lab(y.s)}</td><td style="font-size:11.5px">${esc(y.s.completeness)}</td></tr>`).join('')}</tbody></table>`); }
+    return P; },
+  pages_note:'Adds no pages for the product detail (it lives on each product page); one summary page at the end.',
+  pros:['The score sits next to the product and its price','Only one extra page for up to 10 products'],cons:['Product pages get busier; the strip needs room under the price table','Pillar detail is bars only']},
+ {k:'D',t:'Pillar heat map',p:'A grid with a row per product and a column per pillar, each cell shaded from red (0) to green (5), with the overall score at the end and a quote average row at the bottom. Fits about 20 products on a page. One product gets the single detailed page.',
+  pages(L){ if(L.length===1) return [single(L[0])]; const per=20, P=[], Q=quoteSum(L);
+    for(let i=0;i<L.length;i+=per){ const part=L.slice(i,i+per), first=!i, last=i+per>=L.length;
+      P.push(head(first?'How sustainable is this merch?':'Sustainability, continued')+`<div style="display:flex;gap:26px;align-items:flex-start;flex:1;min-height:0"><table class="hm" style="flex:1"><thead><tr><th>Product</th>${(M?M.PILLARS:[]).map(x=>`<th>${esc(x.t.replace(' (EPI)',''))}</th>`).join('')}<th>Score</th></tr></thead><tbody>${part.map(x=>`<tr><td class="n">${esc(x.name)}</td>${x.s.pillars.map(p=>`<td style="background:${p.na?'#f2f4f7':HEAT[p.score]};color:${p.na?'#98a2b3':'#23232a'}">${p.na?'NA':p.score}</td>`).join('')}<td style="background:${BAND[x.s.label]};color:#fff">${x.s.shown}</td></tr>`).join('')}
+        ${last?`<tr class="avg"><td class="n">Quote average</td>${Q.pil.map(p=>`<td style="background:#eef0f4">${p.v.toFixed(1)}</td>`).join('')}<td style="background:#23232a;color:#fff">${Q.tot}</td></tr>`:''}</tbody></table>
+        ${first?`<div style="width:250px;flex:none">${ring(Q.tot,120,10,BAND[Q.label])}<p style="font-size:12.5px;color:#475467">Average Evermerch score of the products in the quote: <b>${esc(Q.label)}</b>.</p><div style="display:flex;gap:3px;margin:10px 0 4px">${HEAT.map(c=>`<i style="flex:1;height:10px;border-radius:2px;background:${c}"></i>`).join('')}</div><div style="display:flex;justify-content:space-between;font-size:10.5px;color:#6a6a73"><span>0</span><span>Pillar score</span><span>5</span></div></div>`:''}</div>`); } return P; },
+  pros:['Most compact: about 20 products a page','Spots strong and weak pillars across the range instantly'],cons:['Feels like a report, less like a sales document','Colour does a lot of the work; needs a key']}
+];
+let N=4; const NS=[1,2,4,6,10,15].filter(n=>n<=ALL.length||n===1);
+function fit(){ document.querySelectorAll('.pw').forEach(w=>{ const pg=w.firstElementChild, sc=w.clientWidth/1190; adapt(pg); pg.style.transform='scale('+sc+')'; w.style.height=(842*sc)+'px'; }); }
+function draw(){ document.getElementById('nseg').innerHTML=NS.map(n=>`<button class="${n===N?'on':''}" data-n="${n}">${n} product${n>1?'s':''}</button>`).join('');
+  document.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{ N=+b.dataset.n; draw(); });
+  const L=ALL.slice(0,N);
+  document.getElementById('wrap').innerHTML=!ALL.length?'<p>Scores could not be loaded.</p>':OPTS.map(o=>{ const P=o.pages(L);
+    return `<section class="opt${o.rec?' rec':''}"><header><span class="tag">Option ${o.k}</span><b>${o.t}</b>${o.rec?'<span class="tag r">Chosen · built 12 Dec 2026</span>':''}<span class="tag">${o.k==='C'?(N>1?(N>10?'2 summary pages':'1 summary page')+' + a strip on each product page':'a strip on the product page'):P.length+' page'+(P.length>1?'s':'')+' at '+N+' product'+(N>1?'s':'')}</span></header><p>${o.p}</p>${o.ctl?o.ctl():''}
+      <div class="pages">${P.map((h,i)=>`<p class="pgcap">${o.k==='C'&&i===0?'Product page (p.2)':'Sustainability page'+(P.length>1&&o.k!=='C'?' '+(i+1):'')}</p>`+pageHTML(h,o.k==='C'&&i===0?2:N+2+i,N+2+P.length-(o.k==='C'?1:0),o.stone?'stone':'')).join('')}</div>
+      <div class="why"><div><b>Good</b><ul>${o.pros.map(x=>`<li>${x}</li>`).join('')}</ul></div><div><b>Watch</b><ul>${o.cons.map(x=>`<li>${x}</li>`).join('')}</ul></div></div></section>`; }).join('');
+  fit(); }
+window.addEventListener('resize',fit); draw();
+// lay out again once the web fonts have loaded (their sizes change how much fits) and once images are in
+try{ document.fonts.ready.then(fit); }catch(e){} window.addEventListener('load',fit);
+</script>
+</body></html>

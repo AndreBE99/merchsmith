@@ -479,14 +479,15 @@ window.MSLEADS=window.MSLEADS||(function(){
     const L=people(c).filter(u=>u.status!=='deactivated'), pc=l.contact||{}, hit=L.find(u=>pc.email&&String(u.email||'').toLowerCase()===String(pc.email).toLowerCase())||L.find(u=>pc.n&&u.n===pc.n);
     const P=projs(l); if(!P.length) return toast('Add it to a project first');
     let to=hit||L.find(u=>u.status==='active')||L[0]||{}, custom=false;
-    const msgDef=(u,p)=>`Hi ${first(u.n)||'there'},\n\nThanks for getting in touch. I’ve added your request to ${p}. Sign in to see the ideas, comment on anything you like, and we can take it from there.\n\n${first(l.owner||me())}`;
+    const W=window.MSWELCOME, msgDef=(u,p)=>W&&W.cwel?W.fillT(W.cwel().body,W.tvars(c,u,l.owner||me(),p)):`Hi ${first(u.n)||'there'},\n\nThanks for getting in touch. I’ve added your request to ${p}. Have a look at the ideas, comment on anything you like, and we can take it from there.\n\n${first(l.owner||me())}`;
     const M=modal('Send project link','For someone who already has a login: they sign in and go straight to the project.',`
       ${pc.n&&!hit?`<div class="lx-hint"><b>${esc(pc.n)}</b> isn’t on ${esc(c.name)}’s account yet, so they can’t sign in. Add them in <a href="Merchsmith Organisations.html#tab=customers">Organisations › ${esc(c.name)} › People</a> (they get a full invitation), or send the link to someone who is.</div>`:''}
       <label class="lx-f"><span>Send to</span><select data-wbto>${L.map(u=>`<option value="${esc(u.email||u.n)}"${u===to?' selected':''}>${esc(u.n)}${u.title?' · '+esc(u.title):''}${u.status==='active'?'':' · '+(u.status==='invited'?'invited, not joined yet':'no login yet')}</option>`).join('')}</select></label>
       <div data-wbnote></div>
       <label class="lx-f"><span>Project</span><select data-wbp>${P.map(p=>`<option>${esc(p.name||p)}</option>`).join('')}</select></label>
       <label class="lx-f"><span>Your message</span><textarea data-wbmsg rows="6">${esc(msgDef(to,(P[0].name||P[0])))}</textarea></label>
-      <p class="lx-note" style="margin:0">The email comes from ${esc(l.owner||me())} at ${esc(DIST())} with a <b>Sign in and see your project</b> button. No new account is made.</p>`,
+      ${W&&W.emailHTML?`<div class="lx-f"><span>What they’ll get</span><div data-wbprev></div></div>`:''}
+      <p class="lx-note" style="margin:0">The email comes from ${esc(l.owner||me())} at ${esc(DIST())}. Its button signs them in (no password), works once and expires after ${W&&W.EXP_DAYS||7} days. No new account is made.</p>`,
       `<button class="lx-btn ghost" data-lxmx>Cancel</button><button class="lx-btn" data-wbgo>Send link</button>`);
     const pick=()=>L.find(u=>(u.email||u.n)===M.q('[data-wbto]').value)||{};
     const note=()=>{ const u=pick(), n=M.q('[data-wbnote]'), go=M.q('[data-wbgo]');
@@ -494,8 +495,9 @@ window.MSLEADS=window.MSLEADS||(function(){
         :u.status==='invited'?`<div class="lx-hint">${esc(first(u.n))} hasn’t accepted their invitation yet. The link takes them to it first, then to the project.</div>`
         :`<div class="lx-hint">${esc(first(u.n)||'This person')} has no login yet. Invite them to ${esc(c.name)} first.</div>`;
       go.disabled=!(u.status==='active'||u.status==='invited')||!u.email; };
-    const re=()=>{ if(custom) return; M.q('[data-wbmsg]').value=msgDef(pick(),M.q('[data-wbp]').value); };
-    M.q('[data-wbto]').onchange=()=>{ note(); re(); }; M.q('[data-wbp]').onchange=re; M.q('[data-wbmsg]').oninput=()=>{ custom=true; }; note();
+    const prev=()=>{ const b=M.q('[data-wbprev]'); if(!b) return; b.innerHTML=W.emailHTML(c,{u:pick(),from:l.owner||me(),msg:M.q('[data-wbmsg]').value,project:M.q('[data-wbp]').value,subject:l.subject}); };
+    const re=()=>{ if(!custom) M.q('[data-wbmsg]').value=msgDef(pick(),M.q('[data-wbp]').value); prev(); };
+    M.q('[data-wbto]').onchange=()=>{ note(); re(); }; M.q('[data-wbp]').onchange=re; M.q('[data-wbmsg]').oninput=()=>{ custom=true; prev(); }; note(); prev();
     M.q('[data-wbgo]').onclick=()=>{ const u=pick(); if(!u.email) return; const p=M.q('[data-wbp]').value, now=new Date().toISOString();
       upd(id,x=>{ x.welcome={to:u.n,email:u.email,project:p,msg:M.q('[data-wbmsg]').value,from:l.owner||me(),at:now}; if(['new','contacted'].includes(x.stage)) x.stage='proposal'; if(!x.repliedAt) x.repliedAt=now; log(x,'Sent '+u.n+' a link to '+p+'. They sign in and go straight to it.','email'); });
       M.close(); toast('Project link sent to '+u.email,['Customer view',WB_PAGE+'#lead='+encodeURIComponent(id)]); done&&done(); }; }

@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
-<head><script src="./_runtime/open-from-disk.js" data-key="c5cf13aa-ac0c-4e41-8fd9-44b0ad348470"></script>
+<head><script src="./_runtime/open-from-disk.js" data-key="53648db9-c4cb-4f2d-8bfd-42338bb5672e"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Mojo Promotions</title>
@@ -8,7 +8,8 @@
 <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600&family=Fredoka:wght@500;600&family=Mulish:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="tokens.css">
 <link rel="stylesheet" href="components.css">
-<script src="theme.js?v=16"></script>
+<link rel="stylesheet" href="page-blocks.css?v=1">
+<script src="theme.js?v=18"></script>
 <script src="store-appearance.js?v=4"></script>
 <script>if(!/[?&]store=merchsmith\b/.test(location.search)&&window.MSAPPEAR) MSAPPEAR.apply();</script>
 <style>
@@ -119,6 +120,19 @@ a:hover{color:var(--ink);}
 .cdetail address{font-style:normal;white-space:pre-line;line-height:1.6;}
 .cdetail hr{border:0;border-top:1px solid var(--line-soft);margin:18px 0;}
 
+/* rich text in legal clauses and FAQ answers (page-blocks.js) */
+.pclause .pb-rt{font-size:14.5px;max-width:66ch;}
+.pq .pa.pb-rt{font-size:14.5px;}
+.pq .pa.pb-rt p{margin:0 0 10px;}
+.pfsearch{display:flex;align-items:center;gap:10px;border:1.5px solid var(--line-soft);border-radius:12px;padding:10px 14px;max-width:520px;margin:6px 0 26px;}
+.pfsearch input{border:0;outline:0;font:15px var(--sans);flex:1;background:none;}
+.pfnone{color:var(--muted);font-size:14px;}
+/* draft / preview banner */
+.pgban{background:#fff4e0;color:#6b4a00;font-size:13px;font-weight:700;padding:10px var(--page-gutter);display:flex;gap:12px;align-items:center;flex-wrap:wrap;}
+.pgban a{color:inherit;}
+.pgban.v{background:#eceef8;color:#3C4279;}
+.storecats a.pgnav{opacity:.92;}
+
 /* edit hint */
 .pedit{max-width:1080px;margin:0 auto;padding:12px 30px 0;}
 .pedit a{display:inline-flex;align-items:center;gap:7px;font-size:12px;font-weight:700;color:var(--muted);text-decoration:none;}
@@ -160,15 +174,18 @@ html.ui-polish .pcard,html.ui-polish .pcard:hover{border:0!important;box-shadow:
 <script src="logos.js"></script>
 <script src="identity.js?v=3"></script>
 <script src="sidebar.js?v=44"></script>
-<script src="site-content.js?v=8"></script>
+<script src="store-feed.js"></script>
+<script src="site-content.js?v=9"></script>
+<script src="page-blocks.js?v=1"></script>
 <script src="platform-terms.js?v=1"></script>
 <script src="sus-score.js?v=21"></script>
 <script src="sus-rules.js?v=4"></script>
-<script src="chrome.js?v=9"></script>
+<script src="chrome.js?v=10"></script>
 <script src="org-data.js?v=13"></script>
 <script src="saved-replies.js?v=1"></script>
 <script src="erasure.js?v=1"></script>
-<script src="leads.js?v=42"></script>
+<script src="welcome-back.js?v=3"></script>
+<script src="leads.js?v=43"></script>
 <script>
 (function(){
   const esc=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
@@ -178,7 +195,19 @@ html.ui-polish .pcard,html.ui-polish .pcard:hover{border:0!important;box-shadow:
     try{ const k=localStorage.getItem('ms-page-p'); if(k) return k; }catch(e){}
     return 'about';
   })();
-  let p=window.MSSITE?MSSITE.page(slug):null;
+  const QS=new URLSearchParams(location.search), role0=window.MSID?MSID.current():'distributor', staff=role0==='distributor'||role0==='admin';
+  const slug1=window.MSSITE&&MSSITE.redirect?MSSITE.redirect(slug):slug;
+  let p=window.MSSITE?MSSITE.page(slug1):null;
+  // what to show: the live page, the draft (staff, or a valid preview link) or an earlier version
+  let mode='live', banner='';
+  if(p&&MSSITE.meta){ const m=MSSITE.meta(slug1), d=MSSITE.draft(slug1), tok=QS.get('preview'), vq=+QS.get('v')||0;
+    const okTok=tok&&m.preview&&m.preview.token===tok&&Date.parse(m.preview.until)>Date.now();
+    if(vq){ const v=MSSITE.versions(slug1).find(x=>x.v===vq); if(v&&staff){ p=Object.assign({},p,v.content); mode='version'; banner=`<div class="pgban v">Version ${vq} · published ${new Date(v.at).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})}${v.by?' by '+v.by:''}. This is an old version, not what visitors see.</div>`; } }
+    else if((QS.get('draft')==='1'&&staff||okTok)&&d){ p=Object.assign({},p,d.content); mode='draft'; banner=`<div class="pgban">Draft preview${okTok?' (shared link, valid until '+new Date(m.preview.until).toLocaleDateString('en-GB',{day:'numeric',month:'short'})+')':''}: these changes aren’t live yet.</div>`; }
+    else if(m.status==='draft'){ if(staff||okTok){ if(d) p=Object.assign({},p,d.content); mode='draft'; banner='<div class="pgban">Not published: only your team can see this page.</div>'; } else p=null; }
+    else if(staff&&d) banner=`<div class="pgban">This page has unpublished changes. <a href="${'Merchsmith Page.html?p='+encodeURIComponent(slug1)+'&draft=1'}">Preview the draft</a></div>`;
+    if(p){ p.seo=m.seo||{}; p.headerMode=(p.headerMode||(m.headerMode))||p.headerMode; }
+  }
   // {Legal name}-style tokens fill from the Organisation profile; wording typed over them is the override
   if(p&&window.MSORGD){ const off=(p.offices||[]).map(o=>Object.assign({},o,{body:MSORGD.fill(o.body,{lines:true})}));
     p=MSORGD.deep(p); if(off.length) p.offices=off; }
@@ -193,7 +222,12 @@ html.ui-polish .pcard,html.ui-polish .pcard:hover{border:0!important;box-shadow:
     if(crm) crm.innerHTML='<span class="here">Page not found</span>';
     return;
   }
-  document.title=p.title+' · Mojo Promotions';
+  document.title=(p.seo&&p.seo.title)||(p.title+' · Mojo Promotions');
+  if(p.seo&&p.seo.desc){ const md=document.createElement('meta'); md.name='description'; md.content=p.seo.desc; document.head.appendChild(md); }
+  if(p.seo&&p.seo.noindex){ const mr=document.createElement('meta'); mr.name='robots'; mr.content='noindex'; document.head.appendChild(mr); }
+  // pages the distributor shows in the store header
+  (function(){ const nv=document.querySelector('.storecats'); if(!nv||!MSSITE.navPages) return;
+    nv.insertAdjacentHTML('afterbegin',MSSITE.navPages('header').map(x=>`<a class="pgnav" href="${MSSITE.url(x.slug)}"${x.slug===slug1?' style="text-decoration:underline;text-underline-offset:5px"':''}>${esc(x.title)}</a>`).join('')); })();
 
   // breadcrumb: [section] › this page
   const cr=document.getElementById('crumb');
@@ -208,9 +242,12 @@ html.ui-polish .pcard,html.ui-polish .pcard:hover{border:0!important;box-shadow:
       ${extra||''}
     </div></div>`;
 
+  const RT=t=>window.MSPB?MSPB.rich(t):esc(t);
+  function blocks(extraTop){ return MSPB.render(p,{}); }
   function editorial(){
+    if(window.MSPB&&Array.isArray(p.blocks)) return blocks();
     const secs=(p.sections||[]).map(s=>`<div class="psec ${s.img?'hasimg':''}">
-        <div><h2>${esc(s.h)}</h2><p>${esc(s.body)}</p></div>
+        <div><h2>${esc(s.h)}</h2><div class="pb-rt">${RT(s.body)}</div></div>
         ${s.img?'<div class="pimg"><span>Image<br>drop one in here</span></div>':''}
       </div>`).join('');
     const stats=(p.stats||[]).length?`<div class="pstats">${p.stats.map(s=>
@@ -231,17 +268,18 @@ html.ui-polish .pcard,html.ui-polish .pcard:hover{border:0!important;box-shadow:
     const body=`<div>${cl.map((c,i)=>`<section class="pclause" id="${id(i)}">
         <h2><i>${i+1}.</i>${esc(c.h)}</h2>
         ${TODO_RE.test(c.body)?'<span class="ptodo">Needs your wording</span><br>':/\[[^\]]+\]/.test(c.body)&&(p.group==='merchsmith'?(window.MSID?MSID.current():'')==='admin':(window.MSID?MSID.current():'distributor')!=='customer')?'<span class="ptodo">Fill in the [bracketed] details</span><br>':''}
-        <p>${esc(c.body)}</p></section>`).join('')}</div>`;
+        <div class="pb-rt">${RT(c.body)}</div></section>`).join('')}</div>`;
     const rev=p.group==='merchsmith'?`<p class="previewed">Published by Merchsmith Ltd${window.MSPTERMS?' · version '+(slug==='merchsmith-supplier-terms'?MSPTERMS.version('supplier'):MSPTERMS.version('distributor')):''} · draft for legal review</p>`:p.reviewed?`<p class="previewed">Last reviewed ${esc(p.reviewed)}</p>`
                         :`<p class="previewed">Not yet reviewed — set a review date in Settings once the wording is signed off.</p>`;
-    return hero(rev)+`<div class="wrap"><div class="plegal">${toc}${body}</div></div>`;
+    return hero(rev)+`<div class="wrap"><div class="plegal">${toc}${body}</div></div>`+extra();
   }
 
   function faq(){
     const gs=(p.groups||[]).map(g=>`<div class="pfgroup"><h2>${esc(g.h)}</h2>
       ${(g.items||[]).map(it=>`<details class="pq"><summary>${esc(it.q)}</summary>
-          <p class="pa">${esc(it.a)}</p></details>`).join('')}</div>`).join('');
-    return hero()+`<div class="wrap"><div class="pfaq">${gs}</div></div>`;
+          <div class="pa pb-rt">${RT(it.a)}</div></details>`).join('')}</div>`).join('');
+    const sb=p.search?`<label class="pfsearch"><svg class="icn" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4.3-4.3"/></svg><input id="pfq" type="search" placeholder="Search the FAQ" aria-label="Search the FAQ"></label><p class="pfnone" id="pfnone" hidden>No questions match. Try another word, or <a href="${MSSITE.url('contact')}">ask us</a>.</p>`:'';
+    return hero()+`<div class="wrap"><div class="pfaq">${sb}${gs}</div></div>`+extra();
   }
 
   function contact(){
@@ -272,10 +310,16 @@ html.ui-polish .pcard,html.ui-polish .pcard:hover{border:0!important;box-shadow:
       <div class="row"><svg viewBox="0 0 24 24"><path d="M4 6h16v12H4zM4 9h16"/></svg>
         Raise it against the project so your account manager sees it in context.</div>
     </div>`;
-    return hero()+`<div class="wrap"><div class="pcontact"><div id="cwrap">${form}</div>${detail}</div></div>`;
+    return hero()+`<div class="wrap"><div class="pcontact"><div id="cwrap">${form}</div>${detail}</div></div>`+extra();
   }
 
-  main.innerHTML=({editorial,legal,faq,contact,scoring}[p.type]||editorial)();
+  // blocks added below a legal, FAQ or contact page (map, team, form…)
+  function extra(){ return window.MSPB&&Array.isArray(p.blocks)&&p.blocks.length?MSPB.render(p,{noHeader:true}):''; }
+  main.innerHTML=banner+({editorial,legal,faq,contact,scoring,custom:blocks}[p.type]||editorial)();
+  if(window.MSPB) MSPB.hydrate(main,{slug:slug1,staff});
+  const fq=document.getElementById('pfq'); if(fq) fq.oninput=()=>{ const q=fq.value.trim().toLowerCase(); let n=0;
+    main.querySelectorAll('.pq').forEach(d=>{ const hit=!q||d.textContent.toLowerCase().indexOf(q)>=0; d.hidden=!hit; if(hit) n++; if(q&&hit) d.open=true; });
+    main.querySelectorAll('.pfgroup').forEach(g=>g.hidden=![...g.querySelectorAll('.pq')].some(d=>!d.hidden)); document.getElementById('pfnone').hidden=n>0; };
 
   const cf=document.getElementById('cform');
   if(cf) cf.addEventListener('submit',e=>{ e.preventDefault();
@@ -301,9 +345,9 @@ html.ui-polish .pcard,html.ui-polish .pcard:hover{border:0!important;box-shadow:
   }
   else if(role==='distributor'||role==='admin'){
     document.getElementById('editHint').innerHTML=
-      `<a href="Merchsmith Distributor Settings.html#tab=pages&p=${encodeURIComponent(slug)}">
+      `<a href="Merchsmith Distributor Settings.html#tab=pages&p=${encodeURIComponent(slug1)}">
         <svg class="icn" viewBox="0 0 24 24" style="width:14px;height:14px"><path d="M14.5 5.5l4 4M4 20l1-4L16 5a2.1 2.1 0 0 1 3 3L8 19l-4 1z"/></svg>
-        Edit this page${MSSITE.isEdited(slug)?'':' — showing default content'}</a>`;
+        Edit this page${MSSITE.isEdited(slug1)||MSSITE.isCustom&&MSSITE.isCustom(slug1)?'':' — showing default content'}</a>`;
   }
   const wm=document.getElementById('wm');
   if(role==='admin'&&wm) wm.textContent='Merchsmith';

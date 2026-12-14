@@ -28,7 +28,9 @@ window.MSSAMPLE=window.MSSAMPLE||(function(){
   // a product's sample settings: untouched products follow the project; a hand-made choice (_user) is kept
   function cfg(p){ if(!p) return {}; p.design=p.design||{}; const c=p.design.sampleCfg=p.design.sampleCfg||{};
     const untouched=!c._user&&(c._auto||(c.notRequired===undefined&&c.mode===undefined));
-    if(untouched){ const req=project().required; c._auto=true; c.notRequired=!req; if(!req){ c.mode='none'; c.includeBranded=false; } else if(c.mode==='none') delete c.mode; }
+    // a sample setting on the product's own brief item (Create Project / View brief › item) comes before the project's
+    let iv=null; try{ const X=window.MSBRIEFX, e=X&&X.eff(X.pid(),p.name); if(e&&e.sample&&e.sample.src==='item') iv=e.sample.v; }catch(e){}
+    if(untouched){ const req=iv&&iv.required!=null?!!iv.required:project().required; c._auto=true; c.notRequired=!req; if(!req){ c.mode='none'; c.includeBranded=false; } else if(c.mode==='none') delete c.mode; }
     return c; }
   return {company,setCompany,override,setOverride,customer,project,cfg};
 })();

@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
-<head><script src="./_runtime/open-from-disk.js" data-key="c5cf13aa-ac0c-4e41-8fd9-44b0ad348470"></script>
+<head><script src="./_runtime/open-from-disk.js" data-key="53648db9-c4cb-4f2d-8bfd-42338bb5672e"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Merchsmith — Sign up</title>
@@ -13,7 +13,7 @@
 <!-- Light sign-up from a shared project (leads flow, cust-lead.js MSLEAD.signupPage). Shown as the customer inside the normal platform window:
      header + left menu faded and locked until they have signed up, as in onboarding. -->
 <script>if(!/[#&]as=/.test(location.hash)) history.replaceState(null,'',location.pathname+location.search+(location.hash?location.hash+'&':'#')+'as=customer');</script>
-<script src="theme.js?v=17"></script>
+<script src="theme.js?v=18"></script>
 <script src="logos.js"></script>
 <script src="identity.js?v=3"></script>
 <script src="avatars.js"></script>
@@ -26,7 +26,7 @@
 <script src="people.js?v=22"></script>
 <script src="erasure.js?v=1"></script>
 <script src="acct-manager.js?v=3"></script>
-<script src="cust-lead.js?v=21"></script>
+<script src="cust-lead.js?v=25"></script>
 <script src="onboarding.js?v=19"></script>
 <script src="org-onboard.js?v=4"></script>
 <style>
@@ -70,6 +70,9 @@ a{color:var(--periwinkle-deep);} a:hover{color:var(--ink);}
 .su-btn:disabled{opacity:.45;cursor:not-allowed;}
 .su-small{font-size:12px;color:var(--muted);margin:0;line-height:1.5;}
 .su-proto{font-size:12px;color:var(--muted);text-align:center;margin-top:18px;}
+.su-proto+.ie{max-width:720px;margin:12px auto 0;box-shadow:0 18px 50px rgba(20,22,45,.07);}
+.su-in{display:flex;gap:10px;align-items:flex-start;background:#e9f6ee;border-radius:12px;padding:10px 12px;font-size:13.5px;}
+.su-in svg{width:18px;height:18px;flex:none;color:var(--green-deep,#1f7a4a);margin-top:1px;} .su-in small{display:block;font-size:12px;color:var(--muted);margin-top:1px;}
  body.ob .ms-footer,body.ob .crumbband{display:none!important;}
 </style>
 </head>
@@ -84,7 +87,7 @@ a{color:var(--periwinkle-deep);} a:hover{color:var(--ink);}
 <div class="main ob-main-wrap" id="main"><div class="su-wrap"><div id="suRoot"></div></div></div>
 <script src="sidebar.js?v=44"></script>
 <script src="store-feed.js?v=2"></script>
-<script src="chrome.js?v=9"></script>
+<script src="chrome.js?v=10"></script>
 <script>MSLEAD.signupPage(document.getElementById('suRoot'));
 /* the platform around it: faded and locked until they've signed up; header shows the distributor × this company */
 (function(){ if(!window.MSOBX) return; MSOBX.resetLead(); MSOBX.lockChrome('Your project, store, orders and chat unlock as soon as you’ve signed up.');

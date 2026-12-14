@@ -1,6 +1,6 @@
 # START HERE — Merchsmith Platform (new-chat handover)
 
-_Written 2 Jul 2026 for a fresh Claude picking up this project. Read this first, then `HANDOVER.md` for the full architecture/status log._
+_Written 2 Jul 2026 for a fresh Claude picking up this project; last updated 12 Dec 2026. Read this first, then `HANDOVER.md` for the full architecture/status log (its last section is the latest summary and open items)._
 
 ## What this is
 **Merchsmith** — a B2B promotional-merchandise SaaS platform, built as a **no-framework, hand-authored HTML/CSS/JS prototype** (vanilla JS, no build step, no React). Three audiences / surfaces:
@@ -48,3 +48,15 @@ There is **no backend**. All state is `localStorage` (`ms-*` keys), per-browser.
 - Product images from suppliers are external URLs — many 404 → letter-tile fallbacks (not a bug).
 - Two data layers: hardcoded JS seed (regenerates on load) vs `localStorage` runtime data — clearing storage alone won't remove seed; use blank mode.
 - localStorage is per-browser/per-file; shared/standalone copies start from baked-in data and edits don't sync back.
+
+## Working rules (Dec 2026)
+- After every change: dated entry in `Merchsmith Developer Index.html` (`h:[` of each affected page), a line in `HANDOVER.md`, bump `?v=` on every page that loads a changed JS/CSS file, add new pages to `compat.json`.
+- Publishing: the platform is the artifact "Merchsmith Platform Design" (files under `project/`). Check the live version first; if it is not your last publish, diff the live copies of the files you change before publishing.
+- Example distributor is Mojo Promotions; example customer Citrix.
+- `.dc.html` pages (quotes, guides) need React from unpkg; to test locally, route unpkg to local npm copies.
+
+## Recent (Dec 2026)
+- Quote PDFs: `Merchsmith Quote.dc.html` and `Merchsmith Quote (Discounts).dc.html` (option B discount table), Evermerch sustainability pages from `quote-sus.js`, switch in Settings › Sales literature.
+- Customer sign-up and welcome back by email link (`cust-lead.js`, `welcome-back.js`, templates in `emails.js`).
+- Project brief flows into products (`brief-resolve.js`, product-modal.js brief panel).
+- Store page editor (`page-blocks.js`, `page-editor.js`), own suppliers, two-supplier products: see their developer guides (`*.dc.html`).

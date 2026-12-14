@@ -154,7 +154,7 @@
       <span class="bc-ic"><svg class="icn"><use href="#s-search"/></svg></span>
       <div class="bc-txt"><b>Adding products for the brief — ${esc(it.type)}${n?` · ${n} added`:''}</b><span>${(+it.qty||0).toLocaleString()} units · target ${gbp(+it.unit||0)}/unit${cols?' · '+esc(cols):''}${d.country!=null?' · ships to '+esc(CTRY[d.country]||'UK'):''}</span></div>
       ${n?`<a class="bc-done" id="bcDone">Done · back to project ›</a>`:''}<a class="bc-cancel" id="bcCancel">${n?'Cancel':'Cancel'}</a></div>`; }
-  function wireBrief(){ const c=document.getElementById('bcCancel'); if(c) c.onclick=()=>{ briefClear(); route(); }; const d=document.getElementById('bcDone'); if(d) d.onclick=()=>{ const ctx=briefCtx(); const itemId=ctx?ctx.pen.itemId:''; briefClear(); window.location.href='Merchsmith Project - Autumn Giveaways.html'+(itemId?'#briefitem='+encodeURIComponent(itemId):''); }; }
+  function wireBrief(){ const c=document.getElementById('bcCancel'); if(c) c.onclick=()=>{ briefClear(); route(); }; const d=document.getElementById('bcDone'); if(d) d.onclick=()=>{ const ctx=briefCtx(); const itemId=ctx?ctx.pen.itemId:''; briefClear(); const proj=ctx&&ctx.pen.project&&ctx.pen.project!=='autumn'?ctx.pen.project:''; window.location.href='Merchsmith Project - Autumn Giveaways.html'+((proj||itemId)?'#'+[proj?'pid='+encodeURIComponent(proj):'',itemId?'briefitem='+encodeURIComponent(itemId):''].filter(Boolean).join('&'):''); }; }
   // inject brief-context styles once
   (function(){ if(document.getElementById('brief-ctx-style'))return; const s=document.createElement('style'); s.id='brief-ctx-style';
     s.textContent='.brief-ctx{display:flex;align-items:center;gap:14px;background:var(--tint-peri,#eceef9);border:1px solid var(--periwinkle,#9aa3d8);border-radius:13px;padding:13px 16px;margin:0 0 20px;}'+
@@ -182,7 +182,12 @@
   function renderTopNav(activeSectionId){
     const nav=document.getElementById('storecats'); if(!nav) return;
     nav.innerHTML=`<a data-goall class="${activeSectionId==='all'?'active':''}">All Products</a>`
-      +SECTIONS().map(s=>`<a data-gosection="${s.id}" class="${s.id===activeSectionId?'active':''}">${esc(s.name)}</a>`).join('');
+      +SECTIONS().map(s=>`<a data-gosection="${s.id}" class="${s.id===activeSectionId?'active':''}">${esc(s.name)}</a>`).join('')
+      // content pages the distributor shows in the store header (Distributor Settings › Pages › Page settings)
+      +(function(){ try{ const M=JSON.parse(localStorage.getItem('ms-page-meta')||'{}'), C=JSON.parse(localStorage.getItem('ms-site-custom')||'[]'), all=C.map(p=>({slug:p.slug,title:p.title}));
+          Object.keys(M).forEach(k=>{ if(!all.some(x=>x.slug===k)&&M[k].header&&M[k].title) all.push({slug:k,title:M[k].title}); });
+          return all.filter(p=>M[p.slug]&&M[p.slug].header&&M[p.slug].status!=='draft').sort((a,b)=>((M[a.slug].order==null?999:M[a.slug].order)-(M[b.slug].order==null?999:M[b.slug].order)))
+            .map(p=>`<a href="Merchsmith Page.html?p=${encodeURIComponent(p.slug)}">${esc(p.title)}</a>`).join(''); }catch(e){ return ''; } })();
     const allLink=nav.querySelector('[data-goall]'); if(allLink) allLink.onclick=()=>{ location.hash='all'; };
     nav.querySelectorAll('[data-gosection]').forEach(a=>a.onclick=()=>{ location.hash='section='+a.dataset.gosection; });
   }
@@ -196,11 +201,16 @@
     return out;
   }
 
+  // #product=<id>&sus=open (Dec 2026, from the quote's sustainability page): open the Evermerch panel expanded and scroll to it
+  function openSus(){ let n=0; const go=()=>{ const P=document.querySelector('.sus-panel'); if(!P){ if(++n<20) setTimeout(go,100); return; }
+      P.classList.add('open'); const x=P.querySelector('.sp-exp'); if(x) x.setAttribute('aria-expanded','true');
+      const hh=(document.querySelector('.header')||{}).offsetHeight||64; window.scrollTo({top:P.getBoundingClientRect().top+window.scrollY-hh-16,behavior:'auto'}); };
+    setTimeout(go,150); }
   // ---- routing via hash: #dept=writing , #product=mp34576 , #section=treats , else departments ----
   function route(){
     view.classList.remove('home');
     const h=location.hash.slice(1); const p=new URLSearchParams(h);
-    if(p.get('product')) return productView(p.get('product'));
+    if(p.get('product')){ const r=productView(p.get('product')); if(p.get('sus')==='open') openSus(); return r; }
     if(p.has('all')) return listingView(null,{all:true});
     if(p.has('dept')) return listingView(p.get('dept'));
     if(p.has('section')) return deptView();
