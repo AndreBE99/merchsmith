@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
-<head><script src="./_runtime/open-from-disk.js" data-key="c5cf13aa-ac0c-4e41-8fd9-44b0ad348470"></script>
+<head><script src="./_runtime/open-from-disk.js" data-key="53648db9-c4cb-4f2d-8bfd-42338bb5672e"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Merchsmith — Check your details</title>
@@ -14,7 +14,7 @@
   const L=JSON.parse(localStorage.getItem('ms-cust-lead')||'{}'), e=((L[id]||{}).signup||{}).email;
   location.replace('Merchsmith Customer Onboarding.html?org='+encodeURIComponent(id)+(e?'&u='+encodeURIComponent(e):'')); }catch(x){} })();</script>
 <script>if(!/[#&]as=/.test(location.hash)) history.replaceState(null,'',location.pathname+location.search+(location.hash?location.hash+'&':'#')+'as=customer');</script>
-<script src="theme.js?v=17"></script>
+<script src="theme.js?v=18"></script>
 <style>
 *{box-sizing:border-box;}
 body{margin:0;background:var(--paper);font-family:var(--sans);color:var(--ink);-webkit-font-smoothing:antialiased;}
@@ -74,9 +74,9 @@ a{color:inherit;text-decoration:none;}
 <script src="people.js?v=22"></script>
 <script src="erasure.js?v=1"></script>
 <script src="acct-manager.js?v=3"></script>
-<script src="chrome.js?v=9"></script>
+<script src="chrome.js?v=10"></script>
 <script src="org-onboard.js?v=4"></script>
-<script src="cust-lead.js?v=21"></script>
+<script src="cust-lead.js?v=25"></script>
 <script>(function(){ const id=(location.hash.match(/[#&]org=([^&]+)/)||[])[1]||localStorage.getItem('ms-cust-current')||localStorage.getItem('ms-lead-current'); try{ if(id) localStorage.setItem('ms-cust-current',decodeURIComponent(id)); }catch(e){} const c=id&&(ORG_DATA.customers||[]).find(x=>x.id===decodeURIComponent(id)); document.querySelectorAll('.crumb-org').forEach(e=>e.textContent=c?c.name:'Your organisation');  /* header: the distributor × this customer (not the demo customer) */
   if(c&&window.MSOBX){ let n=0; const iv=setInterval(()=>{ const L=document.querySelector('.header .msid-lock'), d=L&&L.querySelector('.msid-logo'); if(d){ clearInterval(iv); MSOBX.setLockup('<span class="msid-lock"><span class="msid-logo">'+d.innerHTML+'</span><span class="msid-x">×</span><span class="msid-logo">'+((c.brand&&(c.brand.logoFull||c.brand.logoSq))?'<img class="msid-logoimg" src="'+(c.brand.logoFull||c.brand.logoSq)+'" alt="" style="height:26px;width:auto;display:block;filter:brightness(0) invert(1)">':'<span class="msid-custname">'+MSOBX.esc(c.name)+'</span>')+'</span></span>'); } else if(++n>30) clearInterval(iv); },120); } })();</script>
 <script>MSLEAD.detailsPage(document.getElementById('cdRoot'));</script>

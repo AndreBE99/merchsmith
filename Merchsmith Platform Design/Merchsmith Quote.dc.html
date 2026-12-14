@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html>
-<head><script src="./_runtime/open-from-disk.js" data-key="c5cf13aa-ac0c-4e41-8fd9-44b0ad348470"></script>
+<head><script src="./_runtime/open-from-disk.js" data-key="53648db9-c4cb-4f2d-8bfd-42338bb5672e"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script src="./support.js"></script>
@@ -15,11 +15,16 @@
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="tokens.css">
 <script>window.MS_SCOPE='dist';</script>
-<script src="theme.js?v=13"></script>
+<script src="theme.js?v=18"></script>
 <script src="project-ref.js?v=1"></script>
 <script src="doc-name.js?v=1"></script>
 <script src="colour-map.js"></script>
 <script src="store-feed.js?v=2"></script>
+<script src="ms-data.js"></script>
+<script src="catalogue-data.js?v=12"></script>
+<script src="sus-data.js?v=3"></script>
+<script src="sus-score.js?v=21"></script>
+<script src="quote-sus.js?v=2"></script>
 <style>
 @page{size:420mm 297mm;margin:0}
 html,body{margin:0;padding:0;background:#54566b;-webkit-print-color-adjust:exact;print-color-adjust:exact}
@@ -32,6 +37,9 @@ a{color:inherit} a:hover{color:inherit}
     <span><b>Quote {{ q.no }}</b> · A3 landscape · {{ q.pageCount }} pages</span>
     <span style="display:flex;gap:4px;background:rgba(255,255,255,.1);border-radius:999px;padding:4px;">
       <sc-for list="{{ exOpts }}" as="e" hint-placeholder-count="4"><a href="{{ e.href }}" style="white-space:nowrap;text-decoration:none;border-radius:999px;padding:6px 12px;font-size:12.5px;font-weight:700;background:{{ e.bg }};color:{{ e.fg }};">{{ e.label }}</a></sc-for>
+    </span>
+    <span style="display:flex;gap:4px;background:rgba(255,255,255,.1);border-radius:999px;padding:4px;" title="Quote version">
+      <sc-for list="{{ verOpts }}" as="e" hint-placeholder-count="2"><a href="{{ e.href }}" style="white-space:nowrap;text-decoration:none;border-radius:999px;padding:6px 12px;font-size:12.5px;font-weight:700;background:{{ e.bg }};color:{{ e.fg }};">{{ e.label }}</a></sc-for>
     </span>
     <span style="display:flex;gap:10px;">
       <button onClick="{{ back }}" style="font:inherit;font-size:13px;font-weight:700;border-radius:9px;padding:9px 16px;cursor:pointer;background:transparent;color:#fff;border:1.5px solid rgba(255,255,255,.3);white-space:nowrap;">← Back</button>
@@ -46,7 +54,7 @@ a{color:inherit} a:hover{color:inherit}
         
         <div>
           <div style="font-size:14px;font-weight:800;letter-spacing:.24em;text-transform:uppercase;color:var(--periwinkle-deep,#5860a6);">Quote</div>
-          <h1 style="font-family:var(--serif,'Fraunces',serif);font-weight:500;font-size:104px;line-height:.95;letter-spacing:-.02em;margin:18px 0 0;text-wrap:balance;">{{ cust.name }}</h1>
+          <h1 style="font-family:var(--serif,'Fraunces',serif);font-weight:500;font-size:78px;line-height:.95;letter-spacing:-.02em;margin:18px 0 0;text-wrap:balance;">{{ cust.name }}</h1>
           <div style="font-family:var(--serif,'Fraunces',serif);font-size:36px;line-height:1.2;color:#55555f;margin-top:14px;"><a href="{{ q.projectHref }}" style="color:inherit;text-decoration:none;">{{ q.project }}</a></div>
         </div>
         <div style="margin-top:30px;padding-top:22px;border-top:2px solid #23232a;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px 32px;">
@@ -179,6 +187,19 @@ a{color:inherit} a:hover{color:inherit}
       </section>
     </sc-for>
 
+    <!-- Evermerch sustainability pages (quote-sus.js, Dec 2026): filled and laid out after render by fillSus() -->
+    <sc-for list="{{ susPages }}" as="sp" hint-placeholder-count="0">
+      <section id="{{ sp.anchor }}" data-page="1" data-screen-label="{{ sp.label }}" style="width:1587px;height:1122px;flex:none;display:flex;flex-direction:column;background:#f3f2ee;box-shadow:0 24px 70px rgba(0,0,0,.4);overflow:hidden;">
+        <div style="flex:1;min-height:0;overflow:hidden;"><div class="qs" data-suspage="{{ sp.i }}"></div></div>
+        <div style="height:60px;flex:none;border-top:1px solid #e2e0d9;padding:0 56px;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:24px;font-size:13px;color:#6a6a73;white-space:nowrap;"><span style="display:flex;align-items:center;justify-self:start;">
+          <sc-if value="{{ dist.hasLogo }}" hint-placeholder-val="{{ true }}"><img src="{{ dist.logo }}" alt="{{ dist.name }}" style="height:22px;width:auto;display:block;filter:{{ dist.logoFilter }};"></sc-if>
+          <sc-if value="{{ dist.noLogo }}" hint-placeholder-val="{{ false }}"><b style="color:#23232a;">{{ dist.name }}</b></sc-if></span>
+          <span style="text-align:center;">Quote <b style="color:#23232a;">{{ q.no }}</b> · {{ cust.name }} · {{ q.project }} · Valid until <b style="color:#23232a;">{{ q.valid }}</b></span>
+          <span style="justify-self:end;">Page <b style="color:#23232a;">{{ sp.page }}</b> of {{ q.pageCount }}</span>
+        </div>
+      </section>
+    </sc-for>
+
     <sc-for list="{{ lit }}" as="l" hint-placeholder-count="0">
       <section data-page="1" data-screen-label="{{ l.label }}" style="width:1587px;height:1122px;flex:none;background:#fff;box-shadow:0 24px 70px rgba(0,0,0,.4);overflow:hidden;">
         <img src="{{ l.img }}" alt="{{ l.title }}" style="width:100%;height:100%;object-fit:cover;display:block;">
@@ -202,7 +223,13 @@ class Component extends DCLogic {
     // opened from a download link (#print=1): print once the logos and product images have loaded
     if (/print=1/.test(location.hash)) { history.replaceState(null, '', location.pathname + location.search); const go = () => Promise.all([...document.images].map(i => i.complete ? 0 : new Promise(r => { i.onload = i.onerror = r; }))).then(() => setTimeout(() => { if (this._fname) document.title = this._fname; window.print(); }, 400)); setTimeout(go, 1200); }
   }
-  componentDidUpdate() { if (this._fname) document.title = this._fname; clearTimeout(this._dt); this._dt = setTimeout(() => this.fitDetails(), 150); }
+  componentDidUpdate() { if (this._fname) document.title = this._fname; this.fillSus(); clearTimeout(this._dt); this._dt = setTimeout(() => { this.fitDetails(); this.fillSus(true); }, 150); }
+  // Evermerch pages: write each page's content into its placeholder, then lay it out to fill the sheet (again once fonts and images are in)
+  fillSus(relayout) { const S = this._sus; if (!S || !window.MSQSUS) return;
+    document.querySelectorAll('[data-suspage]').forEach(el => { const k = +el.dataset.suspage, key = S.sig + '#' + k + '/' + S.split.join(',');
+      if (el._k !== key) { el.innerHTML = MSQSUS.pageHTML(S.items, k, S.split); el._k = key; el.querySelectorAll('img').forEach(i => { if (!i.complete) i.addEventListener('load', () => MSQSUS.adapt(el), { once: true }); }); }
+      MSQSUS.adapt(el); });
+    if (!this._susFonts) { this._susFonts = 1; try { document.fonts.ready.then(() => this.fillSus(true)); } catch (e) {} } }
   // safety net: when a product page's details don't fit, drop the notes first, then the lowest detail rows, and show one 'More details online' link
   fitDetails() { document.querySelectorAll('[data-det]').forEach(d => { const m = d.querySelector('[data-detmore]'); d.querySelectorAll('[data-drop]').forEach(x => { if (x.dataset.d0 == null) x.dataset.d0 = x.style.display || ''; x.style.display = x.dataset.d0; }); if (m) m.style.display = 'none';
       const over = () => d.scrollHeight > d.clientHeight + 2; if (!over()) return;
@@ -311,6 +338,11 @@ class Component extends DCLogic {
       };
     });
     products.forEach(p => { p.specs.concat(p.brand).forEach(s => { s.href = p.storeHref; }); });
+    // Evermerch sustainability pages after the product pages (quote-sus.js): the products that have a score
+    const susItems = window.MSQSUS ? MSQSUS.items(products.map(p => ({ name: p.name, img: p.img, storeHref: p.storeHref, fit: p.fit, bg: p.panelBg, blend: p.blend })), !!EXAMPLES[EXK]) : [];
+    const susSplit = window.MSQSUS ? MSQSUS.split(susItems.length) : [];
+    const susPages = susSplit.map((k, i) => ({ i, page: 2 + products.length + i, anchor: 'page-' + (2 + products.length + i), label: String(2 + products.length + i).padStart(2, '0') + ' Sustainability' }));
+    this._sus = { items: susItems, split: susSplit, sig: susItems.map(x => x.name + ':' + x.s.shown).join('|') };
     const lit = (() => { const all = J('ms-sales-lit', []) || [], byId = ids => ids.map(id => all.find(x => x.id === id)).filter(x => x && x.img); if (Array.isArray(sheet.lit)) return byId(sheet.lit); const pd = J('ms-sales-lit-default', null), g = (J('ms-sales-lit-groups', []) || []).find(x => x.id === pd); return pd === 'none' ? [] : g ? byId(g.pages) : all.filter(x => x.on !== false && x.img); })().map((x, i) => ({
       img: x.img, title: x.title || '', label: String(items.length + 2 + i).padStart(2, '0') + ' ' + (x.title || 'Sales literature')
     }));
@@ -322,7 +354,7 @@ class Component extends DCLogic {
         telHref: 'tel:' + String(dist.phone || '').replace(/[^0-9+]/g, ''), mailHref: 'mailto:' + (dist.contactEmail || ''), webHref: dist.website ? (/^https?:/.test(dist.website) ? dist.website : 'https://' + dist.website) : '#',
         companyNo: dist.companyNo || '—', vat: dist.vat || '—', logo, hasLogo: !!logo, noLogo: !logo, logoFilter: tone === 'black' ? 'brightness(0)' : 'none' },
       cust: { name: sheet.client || 'Customer', logo: custLogo, hasLogo: !!custLogo, noLogo: !custLogo },
-      q: { no: qno, project: sheet.title || '', projectHref: new URL('Merchsmith Project - Autumn Giveaways.html', location.href).href, valid, vat: vatOn, pageCount: 1 + products.length + lit.length,
+      q: { no: qno, project: sheet.title || '', projectHref: new URL('Merchsmith Project - Autumn Giveaways.html', location.href).href, valid, vat: vatOn, pageCount: 1 + products.length + susPages.length + lit.length,
         meta: [
           { k: 'Quote number', v: qno, sub: '' },
           { k: 'Date', v: fD(today), sub: '' },
@@ -334,7 +366,7 @@ class Component extends DCLogic {
       accred,
       summary: { rows: products.slice(0, products.length > 10 ? 9 : 10).map(p => ({ page: p.page, href: '#page-' + p.page, img: p.img, fit: p.fit, bg: p.panelBg, blend: p.blend, name: p.name, qty: int(p._cur.qty), total: gbp(p._ex) })),
         hasMore: products.length > 10, more: products.length > 10 ? '+ ' + (products.length - 9) + ' more products on pages ' + products[9].page + '–' + products[products.length - 1].page : '', moreHref: products.length > 10 ? '#page-' + products[9].page : '', moreTotal: products.length > 10 ? gbp(products.slice(9).reduce((a, p) => a + p._ex, 0)) : '', ex: gbp(exT), vat: gbp(exT * 0.2), inc: gbp(exT * 1.2) },
-      products, lit
+      products, susPages, lit
     };
     m.q.meta.forEach(x => { x.noSubHref = !x.subHref; });
     if (logo && this._trimSrc === logo && this._trimmed) m.dist.logo = this._trimmed;
@@ -365,9 +397,11 @@ class Component extends DCLogic {
   renderVals() {
     const m = this.state.m || {};
     const EXK = (location.search.match(/[?&]ex=(\w+)/) || [])[1] || '';
+    // Dec 2026: switch between the standard quote and the version showing discounts, keeping the example chosen
+    const verOpts = [['Merchsmith Quote.dc.html', 'Standard', true], ['Merchsmith Quote (Discounts).dc.html', 'With discounts', false]].map(([f, l, on]) => ({ label: l, href: encodeURI(f) + (EXAMPLES[EXK] ? '?ex=' + EXK : ''), bg: on ? '#fff' : 'transparent', fg: on ? '#2c2d3a' : '#fff' }));
     const exOpts = [['', 'Live project'], ['few', 'Few products'], ['many', 'Many products'], ['long', 'Long details']].map(([k, l]) => ({ label: l, href: location.pathname + (k ? '?ex=' + k : ''), bg: (EXAMPLES[EXK] ? EXK : '') === k ? '#fff' : 'transparent', fg: (EXAMPLES[EXK] ? EXK : '') === k ? '#2c2d3a' : '#fff' }));
     return Object.assign({}, m, {
-      exOpts,
+      exOpts, verOpts,
       zoom: this.state.zoom,
       print: () => { if (this._fname) document.title = this._fname; window.print(); },
       back: () => { if (history.length > 1) history.back(); else window.close(); }

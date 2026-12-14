@@ -561,7 +561,7 @@
   // colour for stock photos: Product Builder choice once made, otherwise the project default
   function designColour(p,d){ const ch=d.branding.chosen||{}; const names=(d.colours||[]).map(c=>c.name);
     if(ch._colourSet&&names.includes(ch.productColour)) return {name:ch.productColour,src:'Product Builder'};
-    let pref=[]; try{ pref=(window.MSBrief&&MSBrief.defaultsFor().productColours)||[]; }catch(e){}
+    let pref=[]; try{ const X=window.MSBRIEFX, e=X&&X.eff(X.pid(),p.name); pref=(e&&e.productColours&&e.productColours.v)||(window.MSBrief&&MSBrief.defaultsFor().productColours)||[]; }catch(e){}
     const base=n=>(window.MSCOLOUR&&MSCOLOUR.base)?MSCOLOUR.base(n):n;
     for(const want of pref){ const hit=names.find(n=>n.toLowerCase()===String(want).toLowerCase())||names.find(n=>base(n)===want); if(hit) return {name:hit,src:'project defaults'}; }
     return {name:ch.productColour||names[0]||'',src:ch._colourSet?'Product Builder':'first'}; }
@@ -571,6 +571,91 @@
     2:['Branding: Position, Method, Colours','<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9 9h6v6H9z"/>'],3:['Artwork','<path d="M18.4 2.6a2 2 0 0 1 2.9 2.9L12 14.8 9.2 12z"/><path d="M9.2 12c-2 0-3.7 1.6-3.7 3.6 0 1.6-1.1 2.9-2.5 3.4 1 1 2.5 1.6 4 1.6 3 0 5-2.2 5-4.8z"/>'], 4:['Other','<circle cx="12" cy="12" r="9"/><path d="M8 12h8"/>'],6:['Sample','<path d="M12 3 20 7.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5 12 12l8-4.5M12 12v9"/>'],5:['Unbranded','<circle cx="12" cy="12" r="9"/><path d="m5.7 5.7 12.6 12.6"/>']};
   const _bbRaw=brandingBuilderHTML;
   brandingBuilderHTML=function(p,d){ return _bbRaw(p,d).replace(/<span class="bb-n">(\d+)<\/span>([^<]*)/g,(m,n,t)=>{ const x=BB_STEPS[n]; return x?`<span class="bb-ic" aria-hidden="true"><svg viewBox="0 0 24 24">${x[1]}</svg></span><span class="bb-ttl">${(t||'').trim()||x[0]}</span><span class="bb-stepno">Step ${n}</span>`:m; }); };
+
+  /* ---------- the project brief → this product (Dec 2026) ----------
+     What was chosen in Create Project / View brief fills the product's branding wherever the product has no
+     choice of its own yet: product colours, positions (matched from the brief's wording), branding colours
+     (spot / mono), a full-colour method, and the logos and artwork on each position. Quantity and delivery date
+     are filled on the project page. A value the brief filled is remembered (_brief…) so a later change to the
+     brief can update it, while anything changed on the product itself is left alone. */
+  const BLC=s=>String(s||'').trim().toLowerCase();
+  const PLACE='PMS 11-0601 TCX';
+  const colKey=c=>c==null?'':(typeof c==='string'?c:(c.label||c.name||'')+'|'+(c.hex||''));
+  const sameCols=(a,b)=>JSON.stringify((a||[]).map(colKey))===JSON.stringify((b||[]).map(colKey));
+  function briefEff(p){ try{ const X=window.MSBRIEFX; return X?X.eff(X.pid(),p.name):null; }catch(e){ return null; } }
+  function applyBrief(p){ const e=briefEff(p); if(!e) return null; const d=data(p); if(!d||!d.branding) return e; normChosen(d);
+    const ch=d.branding.chosen=d.branding.chosen||{}; const P=d.branding.positions||[];
+    // product colours (the Product Builder's colour step), while the product has no colour choice of its own
+    if(e.productColours&&!ch._colourSet){ const names=(d.colours||[]).map(c=>c.name), base=n=>(window.MSCOLOUR&&MSCOLOUR.base)?MSCOLOUR.base(n):n;
+      const hit=[]; e.productColours.v.forEach(w=>{ const h=names.find(n=>BLC(n)===BLC(w))||names.find(n=>BLC(base(n))===BLC(w)); if(h&&hit.indexOf(h)<0) hit.push(h); });
+      if(hit.length){ ch.productColours=hit; ch.productColour=hit[0]; ch._briefColours=hit.slice(); } }
+    if(e.brandMode&&e.brandMode.v==='none'){ return e; }
+    if(ch.unbranded) return e;
+    // positions: the brief's wording ("Front; back where space allows") matched to this product's positions
+    if(e.positions&&(ch._seedPos||sameCols((ch.positions||[]).map(x=>x.code),ch._briefPos))){ const t=BLC(e.positions.v);
+      const hit=P.filter(x=>{ const n=BLC(x.name); return n&&(t.includes(n)||n.split(/[^a-z]+/).some(w=>w.length>3&&t.includes(w))); });
+      if(hit.length){ const m=(ch.positions&&ch.positions[0]&&ch.positions[0].method)||ch.method||(d.branding.rec)||(d.branding.methods||[])[0]||'none';
+        ch.positions=hit.map(x=>(ch.positions||[]).find(y=>y.code===x.code)||{code:x.code,method:m,numColours:1}); ch._briefPos=hit.map(x=>x.code); ch._seedPos=false; } }
+    // branding colours (spot / mono) and a full-colour method for “full colour”
+    (ch.positions||[]).forEach(pos=>{ const m=METHODS[pos.method]||METHODS.none, k=methodKind(m);
+      if(e.brandMode&&e.brandMode.v==='full'){ if(pos._briefMethod===undefined&&k!=='full'){ const f=(d.branding.methods||[]).find(x=>methodKind(METHODS[x]||{})==='full'); if(f&&(!pos._userMethod)){ pos._briefMethod=pos.method; pos.method=f; } } return; }
+      if(!e.brandColours) return;
+      const empty=!pos.colours||!pos.colours.length||pos.colours.every(c=>c&&typeof c==='object'&&c.label===PLACE)||(pos._briefCols&&sameCols(pos.colours,pos._briefCols));
+      if(!empty) return;
+      const want=e.brandColours.v.map(c=>({mode:'pantone',label:c.pantone||c.name,hex:c.hex,name:c.name}));
+      const n=k==='spot'?Math.max(1,Math.min(want.length,m.maxColours||want.length)):(k==='none'?0:1);
+      pos.numColours=Math.max(1,n); pos.colours=want.slice(0,n); pos._briefCols=pos.colours.map(c=>Object.assign({},c)); });
+    // logos and artwork from the brief on every chosen position that has no artwork yet
+    const ids=[].concat(e.logos?e.logos.v:[],e.artwork?e.artwork.v:[]);
+    if(ids.length){ const A=brandAssets(), all=A.logos.concat(A.artwork); const picks=ids.map(id=>all.find(a=>a.id===id)).filter(Boolean);
+      if(picks.length&&(ch.positions||[]).length&&!p.design) seedDesign(p);
+      if(picks.length) (ch.positions||[]).forEach(pos=>{ const pp=proofPos(p,pos.code); if(pp.artwork.length||pp._briefArt) return;
+        pp.artwork=picks.map(a=>a.src||assetTile(a)); pp._briefArt=1; pp.artLast={by:'Project brief',at:pmStamp(),from:'Project brief',name:picks.map(a=>a.name).join(', ')}; }); }
+    return e; }
+  // Branding tab: what the brief asked for, where it came from, and whether this product uses it
+  const PCHEX={black:'#1a1a1e',white:'#f4f4f0',grey:'#8a8a93',navy:'#2a3550',blue:'#2f5ca8',teal:'#2f8f8a',green:'#3a9d6b',red:'#c0392b',orange:'#e08a2b',yellow:'#e7c14b',pink:'#e2a9ac',purple:'#7a5aa6',brown:'#7a5a44',natural:'#d8c8a8'};
+  function pcHex(n){ try{ const C=window.MSCOLOUR; if(C&&C.hex){ const h=C.hex(C.mapOr?C.mapOr(n):n); if(h) return h; } }catch(e){} return PCHEX[BLC(n)]||'#cccccc'; }
+  function briefPanelHTML(p,d){ const e=briefEff(p); if(!e) return ''; const E=x=>String(x==null?'':x).replace(/&/g,'&amp;').replace(/</g,'&lt;');
+    const ch=d.branding.chosen||{}, src=o=>o?`<span class="pbr-src ${o.src}">${o.src==='item'?'This item':'Project'}</span>`:'';
+    const sw=(hex,name,sub)=>`<span class="pbr-chip"><i style="background:${E(hex)}"></i>${E(name)}${sub?` <small>${E(sub)}</small>`:''}</span>`;
+    const use=(ok,txt)=>`<span class="pbr-use ${ok?'ok':'own'}">${ok?'✓ Used':'Product’s own: '+E(txt)}</span>`;
+    const rows=[];
+    const fD=iso=>{ const x=new Date(iso+'T00:00'); return isNaN(x)?iso:x.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',year:'numeric'}); };
+    if(e.qty) rows.push(['Quantity',`${(+e.qty.v).toLocaleString('en-GB')} units`,e.qty,(+p.qty||0)===+e.qty.v?use(true):use(false,(+p.qty||0).toLocaleString('en-GB'))]);
+    if(e.delivery){ const v=e.delivery.v, lbl=v.mode==='asap'||!v.iso?'As soon as possible':fD(v.iso)+(v.mode==='nofail'?' · critical date':' · approximate');
+      const same=v.mode==='asap'||!v.iso?p.delivery==='asap':p.deliveryISO===v.iso; rows.push(['Delivery',E(lbl),e.delivery,same?use(true):use(false,p.delivery==='asap'?'ASAP':(p.delivery||'—'))]); }
+    if(e.country) rows.push(['Ships to',E(e.country.v),e.country,'']);
+    if(e.productColours){ const own=ch._colourSet&&!e.productColours.v.some(w=>(ch.productColours||[ch.productColour]).some(n=>BLC(n)===BLC(w)));
+      rows.push(['Product colour',e.productColours.v.map(n=>sw(pcHex(n),n)).join(''),e.productColours,own?use(false,(ch.productColours||[ch.productColour]).join(', ')):use(true)]); }
+    if(e.brandMode){ const lab={spot:'Spot colours',full:'Full colour',mono:'Mono (one colour)',none:'Unbranded'}[e.brandMode.v]||e.brandMode.v;
+      // swatches: the brief's colours, or (when the brief names none) the colours set on this product's positions
+      const tile=(hex,name,sub)=>`<span class="pbr-sw"><i style="background:${E(hex||'#ccc')}"></i><span><b>${E(name)}</b>${sub?`<small>${E(sub)}</small>`:''}</span></span>`;
+      const own=[]; (ch.positions||[]).forEach(pos=>(pos.colours||[]).forEach(c=>{ if(!c) return; const o=typeof c==='string'?{name:c,hex:pcHex(c)}:{name:c.name||c.label||'',hex:c.hex,sub:c.name&&c.label&&c.label!==c.name?c.label:''}; if(o.name&&!own.some(x=>x.name===o.name&&x.hex===o.hex)) own.push(o); }));
+      const cols=e.brandColours&&e.brandMode.v!=='full'?e.brandColours.v.map(c=>tile(c.hex,c.name,c.pantone)).join(''):'';
+      const used=(ch.positions||[]).some(pos=>pos._briefCols&&sameCols(pos.colours,pos._briefCols))||(e.brandMode.v==='full'&&(ch.positions||[]).some(pos=>methodKind(METHODS[pos.method]||{})==='full'));
+      const ownSw=!used&&own.length?`<span class="pbr-own"><span>Product’s own</span>${own.map(o=>`<i title="${E(o.name)}" style="background:${E(o.hex||'#ccc')}"></i>`).join('')}</span>`:'';
+      rows.push(['Branding colours',`<span class="pbr-mode">${E(lab)}</span>${cols?`<span class="pbr-sws">${cols}</span>`:(e.brandMode.v==='spot'?'<span class="pbr-none">No colours chosen in the brief</span>':'')}${!cols&&own.length&&e.brandMode.v!=='none'?`<span class="pbr-sws">${own.map(o=>tile(o.hex,o.name,o.sub)).join('')}</span>`:''}`,e.brandMode,e.brandMode.v==='none'?'':(used?use(true):(cols?ownSw||use(false,'set on each position'):(own.length?'<span class="pbr-use own">Set on this product’s positions</span>':'')))]); }
+    if(e.positions){ const names=(ch.positions||[]).map(pos=>((d.branding.positions||[]).find(x=>x.code===pos.code)||{}).name||pos.code);
+      rows.push(['Positions',E(e.positions.v),e.positions,ch._briefPos&&sameCols((ch.positions||[]).map(x=>x.code),ch._briefPos)?`<span class="pbr-use ok">✓ ${E(names.join(', '))}</span>`:(names.length?`<span class="pbr-use own">On this product: ${E(names.join(', '))}</span>`:'')]); }
+    const ids=[].concat(e.logos?e.logos.v:[],e.artwork?e.artwork.v:[]);
+    if(ids.length){ const A=brandAssets(), all=A.logos.concat(A.artwork); const picks=ids.map(id=>all.find(a=>a.id===id)||{id,name:id});
+      const used=(ch.positions||[]).some(pos=>{ const pp=(((p.design||{}).proof||{}).byPos||{})[pos.code]; return pp&&pp._briefArt; });
+      const thumbs=picks.map(a=>`<span class="pbr-th" title="${E(a.name)}"><img src="${E(a.src||assetTile(a))}" alt="${E(a.name)}"><em>${E(a.name)}</em></span>`).join('');
+      rows.push(['Logos & artwork',`<span class="pbr-ths">${thumbs}</span>`,e.logos||e.artwork,used?use(true):'<span class="pbr-use own">Product has its own artwork</span>']); }
+    if(e.sample){ const s=e.sample.v; rows.push(['Sample',s.required===false?'Not needed':(s.type==='branded'?'Branded sample':'Unbranded sample'),e.sample,'']); }
+    if(e.unit) rows.push(['Target price',`£${(+e.unit.v).toFixed(2)} per unit`,e.unit,'']);
+    if(e.notes) rows.push(['Item notes',E(e.notes.v),e.notes,'']);
+    if(e.brandNotes) rows.push(['Branding notes',E(e.brandNotes.v),e.brandNotes,'']);
+    if(!rows.length) return '';
+    const it=e.item;
+    let open=true; try{ open=localStorage.getItem('ms-pbr-open')!=='0'; }catch(x){}
+    return `<details class="pbr"${open?' open':''}><summary><span class="pbr-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/></svg></span><b>From the project brief</b><span class="pbr-chev" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></span></summary>
+      <div class="pbr-grid">${rows.map(r=>`<div class="pbr-row"><span class="pbr-k">${r[0]}</span><span class="pbr-v">${r[1]}</span><span class="pbr-s">${src(r[2])}${r[3]||''}</span></div>`).join('')}</div>
+      <p class="pbr-foot">Change these in <b>View brief</b> on the project page.</p></details>`; }
+  // open / closed is remembered (every product, every project)
+  document.addEventListener('toggle',e=>{ const d=e.target; if(d&&d.classList&&d.classList.contains('pbr')){ try{ localStorage.setItem('ms-pbr-open',d.open?'1':'0'); }catch(x){} } },true);
+  const _bbBrief=brandingBuilderHTML;
+  brandingBuilderHTML=function(p,d){ try{ applyBrief(p); }catch(e){} return briefPanelHTML(p,d)+_bbBrief(p,d); };
   function stockImages(p){ const a=(p.images||[]).filter(u=>/^(https?:|data:image\/|assets\/)/.test(u)); const own=p.imgUrl||(p.img?'assets/products/'+p.img+'.png':''); return [...new Set((own?[own]:[]).concat(a))].slice(0,8); }
   function stockImagesHTML(p,imgs){ if(!imgs.length) return '<div class="dsv-full"><p class="pm-viscap">No stock images from the supplier for this product.</p></div>';
     return `<div class="dsv-full pm-simg" data-simg>
@@ -634,9 +719,12 @@
     if(unbr){
       hero = stockHero(p,d,'Supplied unbranded, so there’s no visual or proof. Untick “unbranded” in the Product Builder to restore them.');
     } else if(vReady){
-      hero = `<div class="pm-vis-stage has-visual${window.__pmSafe?' show-safe':''}" id="pmVisStage" data-slug="${__slug}" data-img="${p.img}">
+      hero = `<div class="pm-vis-stage has-visual${window.__pmSafe&&role!=='cust'?' show-safe':''}" id="pmVisStage" data-slug="${__slug}" data-img="${p.img}">
+        <div class="pm-vis-tools">
+        ${role==='cust'?'':`<button type="button" class="pm-vis-magnify pm-vis-safebtn${window.__pmSafe?' on':''}" id="pmVisSafe" title="Show the centre square used in the project list, gallery and A3 quote" aria-pressed="${!!window.__pmSafe}"><span class="pm-safeic"></span><span>Safe area</span></button>`}
         <button class="pm-vis-magnify" id="pmVisMag" title="Magnify"><svg class="icn"><use href="#ic-magnify"/></svg><span>Magnify</span></button>
-        <button type="button" class="pm-vis-magnify pm-vis-safebtn${window.__pmSafe?' on':''}" id="pmVisSafe" title="Show the centre square used in the project list, gallery and A3 quote" aria-pressed="${!!window.__pmSafe}"><span class="pm-safeic"></span><span>Safe area</span></button>
+        <button type="button" class="pm-vis-magnify pm-vis-fsbtn" id="pmVisFs" title="Full screen" aria-label="Full screen"><svg class="pv-ex" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><svg class="pv-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+        </div>
         <div class="pm-safe" aria-hidden="true"><span>Centre square · shown in the list, gallery and A3 quote</span></div>
         <button class="pm-vis-nav prev" data-dir="-1" aria-label="Previous visual"><svg class="icn"><use href="#ic-arrow-l"/></svg></button>
         <div class="pm-vis-frame" id="pmVisFrame"></div>
@@ -2044,6 +2132,18 @@
         vframe.addEventListener('mousemove',e=>{ if(!on){return;} const img=vframe.querySelector('img'); if(!img||!img.naturalWidth){ lens.style.display='none'; return; } const rect=img.getBoundingClientRect(); const x=e.clientX-rect.left,y=e.clientY-rect.top; if(x<0||y<0||x>rect.width||y>rect.height){ lens.style.display='none'; return; } const sc=Math.min(rect.width/img.naturalWidth,rect.height/img.naturalHeight); const dw=img.naturalWidth*sc,dh=img.naturalHeight*sc; const ix=x-(rect.width-dw)/2,iy=y-(rect.height-dh)/2; if(ix<0||iy<0||ix>dw||iy>dh){ lens.style.display='none'; return; } const Z=2.4,L=200; lens.style.display='block'; lens.style.position='fixed'; lens.style.zIndex='2000'; lens.style.width=lens.style.height=L+'px'; lens.style.left=(e.clientX-L/2)+'px'; lens.style.top=(e.clientY-L/2)+'px'; lens.style.backgroundImage='url("'+(img.currentSrc||img.src)+'")'; lens.style.backgroundSize=(dw*Z)+'px '+(dh*Z)+'px'; lens.style.backgroundPosition='-'+(ix*Z-L/2)+'px -'+(iy*Z-L/2)+'px'; });
         vframe.addEventListener('mouseleave',()=>{ lens.style.display='none'; });
       }
+      // full screen (Dec 2026): lifts the whole visual panel (title, branding, tools, visual) out to <body> over a grey backdrop, like the proof
+      { const fsb=document.getElementById('pmVisFs'), wrap=stage.closest('.dsv-stagewrap');
+        if(fsb&&wrap){ let ph=null, host=null; const esc=e=>{ if(e.key==='Escape'){ e.stopImmediatePropagation(); e.preventDefault(); shut(); } };
+          const shut=()=>{ if(!host) return; const b=document.getElementById('pvScrim'); if(b) b.remove(); if(ph){ ph.replaceWith(wrap); ph=null; } host.remove(); host=null; wrap.classList.remove('pm-vfs');
+            document.removeEventListener('keydown',esc,true); fsb.title='Full screen'; fsb.setAttribute('aria-label','Full screen'); };
+          fsb.onclick=e=>{ if(e) e.stopPropagation(); if(host) return shut();
+            ph=document.createElement('div'); ph.style.height=wrap.offsetHeight+'px'; wrap.replaceWith(ph);
+            const b=document.createElement('div'); b.id='pvScrim'; b.className='pf-scrim'; b.onclick=shut; document.body.appendChild(b);
+            host=document.createElement('div'); host.className='pm-vfs-host dsv-split dsv-one'; host.innerHTML='<div class="dsv-col dsv-full"></div>'; host.firstChild.appendChild(wrap); document.body.appendChild(host);
+            wrap.classList.add('pm-vfs'); fsb.title='Close full screen'; fsb.setAttribute('aria-label','Close full screen'); document.addEventListener('keydown',esc,true); };
+          wrap.__pvShut=shut;
+          const pm=document.getElementById('pmodal'); if(pm&&!pm.__pvWatch){ pm.__pvWatch=1; new MutationObserver(()=>{ if(!pm.classList.contains('open')){ const w=document.querySelector('.dsv-stagewrap.pm-vfs'); if(w&&w.__pvShut) w.__pvShut(); } }).observe(pm,{attributes:true,attributeFilter:['class']}); } } }
       // inline visual approval (customer)
       const dRev=document.getElementById('dsvRev'), dAppr=document.getElementById('dsvAppr'), dSub=document.getElementById('dsvSubmit'), dWrap=document.getElementById('dsvRespWrap');
       const commitV=(msg)=>{ const rolled=rollDesign(p); if(ctx.setStatus) ctx.setStatus(p,0,rolled,msg); if(ctx.refresh) ctx.refresh('design'); if(ctx.persist) ctx.persist(); };
@@ -2072,7 +2172,7 @@
     'Eco Wheat-Straw Charging Cable':['assets/products/eco-visual-1.png','assets/products/eco-visual-2.png','assets/products/eco-visual-3.png']
   };
   function visualImgs(p){ if(p.design&&p.design.visual&&Array.isArray(p.design.visual.images)) return p.design.visual.images.length?p.design.visual.images:null; return VISUAL_IMAGES[p.name] || ['assets/products/'+p.img+'.png']; }
-  // the uploaded visual for the project list, gallery and A3 quote (Dec 2026): the centre square of the 2:1 visual,
+  // the uploaded visual for the project list, gallery and A3 quote (Dec 2026): the centre square of the 7:3 visual,
   // or for the quote the optional portrait quote image first. null = no visual yet, so use the stock product photo.
   function visualFor(p,mode){ try{ const v=(p.design&&p.design.visual)||{};
       const unbr=p.actions&&p.actions[0]&&p.actions[0].st==='unbranded'; if(unbr) return null;
@@ -2175,12 +2275,12 @@
         <div class="bb-artacts"><button type="button" class="pm-cta-sec sm bb-bapick" data-pos="${pos.code}" data-posname="${meta.name}"><svg class="icn"><use href="#ic-brush"/></svg>Choose from Brand Assets</button><button type="button" class="pm-cta-sec sm bb-ppadd" data-pos="${pos.code}" data-kind="artwork"><span>+</span>Upload</button></div>
         <p class="bb-artlast">${L?`Last added by <b>${L.by}</b> · ${L.at} · ${L.from}${L.name?' · '+String(L.name).replace(/</g,'&lt;'):''}`:'No artwork added yet.'}</p>${posImgs(pos.code,'vis','Visual images',pp.vis,pp.visLast)}${posImgs(pos.code,'visuals','Proof visuals',pp.visuals,pp.pvLast||null)}<div class="bb-posimgs bb-possize"><div class="bb-fld"><label>Branding size (actual)${reqTag(miss.includes('size'))}</label></div><div class="bb-sizerow"><input type="number" class="bb-ppw" data-pos="${pos.code}" value="${pp.size&&pp.size.w!=null?pp.size.w:''}" min="0" placeholder="W" aria-label="Width"><span class="bb-x">×</span><input type="number" class="bb-pph" data-pos="${pos.code}" value="${pp.size&&pp.size.h!=null?pp.size.h:''}" min="0" placeholder="H" aria-label="Height"><span class="bb-mm">mm</span></div></div></div>`; };
     // visual images and proof visuals now sit under each position's artwork (Dec 2026)
-    const VIS_W=2400, VIS_H=1200; // the Visual tab's stage is 2:1 and the image fills it edge to edge
+    const VIS_W=2800, VIS_H=1200; // the Visual tab's stage is 7:3 (same depth as the Proof stage) and the image fills it edge to edge
     const PV_W=2630, PV_H=2170; // the whole proof image area on the A3 proof: 223 × 183 mm at 300 dpi, filled edge to edge
-    const SZ={vis:[VIS_W,VIS_H,'2:1 landscape','fill the whole visual area','Other sizes are cropped to fit.','cropped'],visuals:[PV_W,PV_H,'about 6:5 landscape','fill the whole proof image area on the A3 proof','Other sizes are cropped to fit.','cropped']};
+    const SZ={vis:[VIS_W,VIS_H,'7:3 landscape','fill the whole visual area','Other sizes are cropped to fit.','cropped'],visuals:[PV_W,PV_H,'about 6:5 landscape','fill the whole proof image area on the A3 proof','Other sizes are cropped to fit.','cropped']};
     const posImgs=(code,kind,label,arr,last)=>`<div class="bb-posimgs"><div class="bb-fld"><label>${label}${reqTag((G.byPos[code]||[]).includes(kind))}</label></div><div class="bb-imgs${kind==='vis'&&arr.length>1?' bb-sortable':''}">${arr.map((src,i)=>`<div class="bb-thumb"${kind==='vis'&&arr.length>1?` draggable="true" data-visdrag="${code}" data-i="${i}" title="Drag to reorder"`:''}><img src="${src}" alt="${label} ${i+1}" draggable="false">${kind==='vis'&&arr.length>1?`<span class="bb-thnum">${i+1}</span>`:''}<button type="button" class="bb-ppdel" data-pos="${code}" data-kind="${kind}" data-i="${i}" title="Remove">×</button></div>`).join('')}</div><div class="bb-artacts"><button type="button" class="pm-cta-sec sm bb-ppadd" data-pos="${code}" data-kind="${kind}"><span>+</span>Upload</button></div>${last?`<p class="bb-artlast">Last added by <b>${last.by}</b> · ${last.at}${last.name?' · '+String(last.name).replace(/</g,'&lt;'):''}${last.w?` · ${last.w} × ${last.h} px`:''}</p>${(z=>last.w&&z&&(last.w<z[0]*0.66||Math.abs(last.w/last.h-z[0]/z[1])>0.1)?`<p class="bb-viswarn">This image is ${last.w} × ${last.h} px, so it won’t fill the ${kind==='vis'?'visual':'proof image'} area cleanly${Math.abs(last.w/last.h-z[0]/z[1])>0.1?' and will be '+z[5]:''}. ${z[0].toLocaleString('en-GB')} × ${z[1].toLocaleString('en-GB')} px is recommended.</p>`:'')(SZ[kind])}`:''}${kind==='vis'?`<div class="bb-tiprow"><button type="button" class="bb-tipchip${window.__pmTipsOpen?' on':''}" data-tips aria-expanded="${!!window.__pmTipsOpen}"><svg class="icn"><use href="#ic-bulb"/></svg>Tips</button><button type="button" class="bb-tipchip" data-vbglink title="Change the visual background colour for this project in the project brief"><i class="bb-tipsw" style="background:${defaultVisualBg()}"></i>Background colour</button></div><div class="bb-tipsbody"${window.__pmTipsOpen?'':' hidden'}>
         <p class="bb-vishint">Upload at <b>${SZ[kind][0].toLocaleString('en-GB')} × ${SZ[kind][1].toLocaleString('en-GB')} px</b> (${SZ[kind][2]}) to ${SZ[kind][3]}. ${SZ[kind][4]} Keep each file under <b>1 MB</b>.</p>
-        <p class="bb-vishint">Keep the product and branding inside the <b>centre 1,200 × 1,200 px square</b> (the middle half of the width). The project list, gallery and A3 quote show a square or portrait crop of this visual, so anything outside that square may be cut off. Use the left and right edges for background only. Turn on <b>Safe area</b> on the Visual tab to check.</p>
+        <p class="bb-vishint">Keep the product and branding inside the <b>centre 1,200 × 1,200 px square</b> (800 px in from each side). The project list, gallery and A3 quote show a square or portrait crop of this visual, so anything outside that square may be cut off. Use the left and right edges for background only. Turn on <b>Safe area</b> on the Visual tab to check.</p>
         <p class="bb-vishint"><b>Transparent PNGs</b> work best: the visual background colour shows through behind the product on the Visual tab, in the project and on the A3 quote, and the transparency is kept in the PDF. Set the colour in Settings › Branding › Visual background colour, or for this project with <b>Background colour</b>.</p>
         <p class="bb-vishint"><b>Drag the thumbnails</b> to change the order. The first visual is the one shown first on the Visual tab and used in the project list, gallery and A3 quote.</p></div>`:(SZ[kind]?`<p class="bb-vishint">Upload at <b>${SZ[kind][0].toLocaleString('en-GB')} × ${SZ[kind][1].toLocaleString('en-GB')} px</b> (${SZ[kind][2]}) to ${SZ[kind][3]}. ${SZ[kind][4]}</p>`:'')}${kind==='vis'&&window.__pmVisErr&&window.__pmVisErr[code]?`<p class="bb-viswarn">${window.__pmVisErr[code]}</p>`:''}</div>`;
     // the product's visual images are now kept per position: move any existing set onto the first chosen position once, then the carousel shows every chosen position's visuals in order
@@ -2638,12 +2738,12 @@
   function restorePriceState(p,o){ const d=data(p); if(!d||!d.price||!o) return; PRICE_PERSIST_KEYS.forEach(k=>{ if(o[k]!==undefined) d.price[k]=o[k]; }); }
 
   // quote (D01): sell price + delivery at any quantity, and the product's price-break quantities
-  function quoteAt(p,q){ const d=data(p); if(!d) return null; const v=priceView(d,q); return { qty:v.qty, unit:v.unit, delivery:v.delivery, discPct:v.discPct }; }
+  function quoteAt(p,q){ const d=data(p); if(!d) return null; const v=priceView(d,q); const r=v.discPct?resolveDiscount(d):null; return { qty:v.qty, unit:v.unit, preUnit:v.preUnit, delivery:v.delivery, discPct:v.discPct, discLevel:r?r.level:null }; }
   function breaksOf(p){ const d=data(p); return d?custStops(d).map(b=>b.q):[]; }
   function qtyWindow(p){ const d=data(p); return d?qWin(d):null; }
   // the Visual tab's Branding summary, for use outside the pop-out (project Gallery cards); '' when there's no data yet
   const brandSummary=(p,role)=>{ const d=data(p); return d&&d.branding?brandSummaryHTML(p,d,role):''; };
-  window.MSModal = { def, body, wire, brandSummary, visualFor, openProof, openStage, rollDesign, seedDesign, designVerb, data:p=>data(p), priceSummary, quoteAt, breaksOf, qtyWindow, customPos, restoreCustomPos, priceState, restorePriceState, resolveDiscount, discountsConfig, saveDiscountsConfig, METHODS, hex };
+  window.MSModal = { applyBrief, briefPanelHTML, def, body, wire, brandSummary, visualFor, openProof, openStage, rollDesign, seedDesign, designVerb, data:p=>data(p), priceSummary, quoteAt, breaksOf, qtyWindow, customPos, restoreCustomPos, priceState, restorePriceState, resolveDiscount, discountsConfig, saveDiscountsConfig, METHODS, hex };
 
   document.addEventListener('click',e=>{ const b=e.target.closest('[data-ptab]'); if(!b) return; const k=b.dataset.ptab; if(b.dataset.ctab) window.__pmCTab=k; else window.__pmPTab=k; const w=b.closest('.pm-distprice'); if(!w) return;
     w.querySelectorAll('[data-ptab]').forEach(x=>{ const on=x===b; x.classList.toggle('on',on); x.setAttribute('aria-selected',on); });

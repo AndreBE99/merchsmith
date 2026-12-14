@@ -57,7 +57,10 @@ Anything left out is listed below.
 - `Merchsmith Orders.html`
 - `Merchsmith Org and User Model.html`
 - `Merchsmith Organisations.html`
+- `Merchsmith Own Suppliers Developer Guide.dc.html`
 - `Merchsmith PDF Documents.dc.html`
+- `Merchsmith Page Editor Developer Guide.dc.html`
+- `Merchsmith Page Editor Proposal.html`
 - `Merchsmith Page.html`
 - `Merchsmith Pay.html`
 - `Merchsmith Platform Brief.html`
@@ -74,6 +77,9 @@ Anything left out is listed below.
 - `Merchsmith Projects.html`
 - `Merchsmith Proof Preview.html`
 - `Merchsmith Purchase Order Preview.html`
+- `Merchsmith Quote (Discounts).dc.html`
+- `Merchsmith Quote Discount Options.html`
+- `Merchsmith Quote Sustainability Options.html`
 - `Merchsmith Quote.dc.html`
 - `Merchsmith Recommended Standard.html`
 - `Merchsmith Remittance Advice Preview.html`
@@ -125,6 +131,7 @@ Anything left out is listed below.
 - `admin-supplier.js`
 - `admin-users.js`
 - `ai-prefs.js`
+- `ai-thumb.js`
 - `assets/accred-01.png`
 - `assets/accred-02.png`
 - `assets/accred-03.png`
@@ -201,6 +208,7 @@ Anything left out is listed below.
 - `brand-assets.css`
 - `brand-assets.js`
 - `branding-methods.js`
+- `brief-resolve.js`
 - `bulk-mail.js`
 - `calendar.js`
 - `calls-int.js`
@@ -296,6 +304,10 @@ Anything left out is listed below.
 - `org-profile.js`
 - `org-stats.js`
 - `org-table.js`
+- `page-blocks.css`
+- `page-blocks.js`
+- `page-editor.css`
+- `page-editor.js`
 - `pattern.js`
 - `payments.js`
 - `people.js`
@@ -320,6 +332,7 @@ Anything left out is listed below.
 - `projects-page.js`
 - `promo-codes.js`
 - `proof-doc.js`
+- `quote-sus.js`
 - `range-req.js`
 - `receive-payment.js`
 - `sales-lit.js`
@@ -1267,6 +1280,9 @@ Anything left out is listed below.
 - `uploads/screenshots/statusref-delivery.png`
 - `uploads/screenshots/statusref-flow.png`
 - `uploads/stockfeed_9dcba4da_ea55_2788_c114_085cd8f5a4cb_v3.json`
+- `vendor/pdfjs/LICENSE.txt`
+- `vendor/pdfjs/pdf.min.js`
+- `vendor/pdfjs/pdf.worker.min.js`
 - `via-us.js`
 - `welcome-back.js`
 - `work-calendar.js`

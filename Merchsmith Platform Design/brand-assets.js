@@ -280,6 +280,15 @@
 
   // add via upload (auto metadata)
   function addUpload(cat,f){
+    // Illustrator (.ai) and PDF files: browsers can't show them, so make a thumbnail from the PDF inside, else the embedded preview, else an "AI" tile (Dec 2026)
+    const ext0='.'+(f.name.split('.').pop()||'').toLowerCase();
+    if((ext0==='.ai'||ext0==='.pdf')&&window.MSAITHUMB){ const id='u-'+Date.now();
+      const it={id,name:f.name.replace(/\.[^.]+$/,''),fmts:[ext0],size:fmtBytes(f.size),status:'draft'}; if(cat==='artwork') it.product='—';
+      const arr=items(cat); arr.unshift(it); setItems(cat,arr); renderGrid(); toast('Uploaded · making a preview…');
+      MSAITHUMB.fromFile(f,{max:520}).then(t=>{ const L=items(cat), x=L.find(y=>y.id===id); if(!x) return;
+        if(t){ x.src=t.src; if(t.mm) x.dims=t.mm.w+' × '+t.mm.h+' mm'; else if(t.w) x.dims=t.w+' × '+t.h+' px'; x.preview=t.how; }
+        setItems(cat,L); renderGrid(); toast(t?(t.how==='pdf'?'Preview made from the file':'Preview from the file’s built-in thumbnail'):'No preview in this file · shown as '+ext0.replace('.','').toUpperCase()); });
+      return; }
     const rd=new FileReader();
     rd.onload=()=>{
       const img=new Image();

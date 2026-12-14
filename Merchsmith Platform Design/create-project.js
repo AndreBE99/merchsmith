@@ -305,12 +305,9 @@
       defaults:{ delivery:{iso:$('#fDate').value,mode:S.mode}, country:S.country,
         productColours:[...S.pcol], brandMode:S.bmode, brandColours:[...S.bcol], customColours:[],
         positions:$('#fPos').value.trim(), brandNotes:(($('#fBNotes')||{}).value||'').trim(), logos:[...S.logos],
-        sample:{required:S.sampReq,type:S.sampType}, sustainabilityMin:6, expectedQty:+$('#fQty').value||1000 },
-      items:S.items.map(it=>{ const o={id:it.id,type:it.type,cat:it.cat,qty:+it.qty||0,unit:+it.unit||0}; if(it.over&&Object.keys(it.over).length)o.over=it.over; if(it.notes)o.notes=it.notes; if(it.artwork&&it.artwork.length)o.artwork=it.artwork; return o; })
+        sample:{required:S.sampReq,type:S.sampType,_set:true}, sustainabilityMin:6, expectedQty:+$('#fQty').value||1000 },
+      items:S.items.map(it=>{ const o={id:it.id,type:it.type,cat:it.cat,qty:+it.qty||0,unit:+it.unit||0}; if(it.prod) o.prod=it.prod; if(it.over&&Object.keys(it.over).length)o.over=it.over; if(it.notes)o.notes=it.notes; if(it.artwork&&it.artwork.length)o.artwork=it.artwork; return o; })
     };
-    let all={}; try{ all=JSON.parse(localStorage.getItem('ms-project-brief')||'{}'); }catch(e){}
-    all[PROJECT]=data;
-    try{ localStorage.setItem('ms-project-brief', JSON.stringify(all)); localStorage.setItem('ms-project-title', name); }catch(e){}
     clearDraft();
     // the finished setup becomes a real project, as a DRAFT (proj-state.js): products are ideas, only samples
     // can be ordered, and nobody is notified until it is shared (customer) or made live (account manager)
@@ -323,6 +320,11 @@
       const pr=pid&&DPROJ.all().find(x=>x.id===pid), its=S.items.filter(it=>it.type).map(it=>({n:it.type,st:'idea',qty:+it.qty||0,val:Math.round((+it.qty||0)*(+it.unit||0))}));
       if(pr&&!pr.items.length&&its.length&&DPROJ.setItems) DPROJ.setItems(pid,its);
       if(pid&&window.MSPSTATE) MSPSTATE.created(pid,side,who); } }catch(e){}
+    // the brief is saved under the new project's own id (brief-resolve.js / project-brief.js read it from there),
+    // so its products inherit quantity, delivery, colours, branding and artwork; 'autumn' when no project was made
+    let all={}; try{ all=JSON.parse(localStorage.getItem('ms-project-brief')||'{}'); }catch(e){}
+    data.name=name; all[pid||PROJECT]=data; window.__cpPid=pid||PROJECT;
+    try{ localStorage.setItem('ms-project-brief', JSON.stringify(all)); localStorage.setItem('ms-project-title', name); }catch(e){}
     return pid;
   }
 
@@ -383,7 +385,7 @@
     $('#fName').addEventListener('input',hint);
     $('#btnNext').onclick=next;
     $('#btnBack').onclick=back;
-    $('#ctaFind').onclick=()=>{ persist(); const first=S.items[0]; if(first){ const dep=CAT_DEPT[first.cat]||'lifestyle'; try{ localStorage.setItem('ms-brief-pending', JSON.stringify({project:PROJECT,itemId:first.id})); }catch(e){} window.location.href='Merchsmith Store.html#dept='+dep; } else { window.location.href='Merchsmith Store.html'; } };
+    $('#ctaFind').onclick=()=>{ persist(); const first=S.items[0]; if(first){ const dep=CAT_DEPT[first.cat]||'lifestyle'; try{ localStorage.setItem('ms-brief-pending', JSON.stringify({project:window.__cpPid||PROJECT,itemId:first.id})); }catch(e){} window.location.href='Merchsmith Store.html#dept='+dep; } else { window.location.href='Merchsmith Store.html'; } };
     $('#ctaOpen').onclick=()=>{ const pid=persist(); window.location.href='Merchsmith Project - Autumn Giveaways.html'+(pid?'#pid='+encodeURIComponent(pid):''); };
     window.addEventListener('beforeunload',()=>{ if(launched)return; try{ localStorage.setItem(DRAFT_KEY, JSON.stringify(serialize())); }catch(e){} });
     document.addEventListener('keydown',e=>{ if(e.key==='Enter' && e.target.tagName!=='TEXTAREA' && e.target.tagName!=='INPUT' && step<STEPS.length-1 && !$('#btnNext').disabled){ e.preventDefault(); next(); } });

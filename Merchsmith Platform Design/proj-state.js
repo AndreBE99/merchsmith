@@ -110,6 +110,23 @@ window.MSPSTATE=window.MSPSTATE||(function(){
   .ptwrap .psx-chip{margin-left:0;align-self:flex-start;}   /* under the title, lined up with its left edge */
   .psx-bar{display:flex;align-items:center;gap:16px;flex-wrap:wrap;background:#fffaeb;border:1.5px solid #f3d27a;border-radius:16px;padding:14px 18px;margin:14px 0 4px;}
   .psx-bar.live{background:var(--tint-green,#e3f3ea);border-color:#b9e0c9;}
+  /* compact draft bar in the title toolbar, left of Activity (Dec 2026) */
+  .titletools #psxBar{display:contents;}
+  html.pm-isopen .titletools #psxBar .psx-cbar{display:none!important;}   /* the product window has its own header */
+  .titletools{flex-wrap:wrap;justify-content:flex-end;}
+  .psx-cbar{position:relative;display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 5px 0 12px;background:#fffaeb;border:1.5px solid #f3d27a;border-radius:12px;white-space:nowrap;}
+  .psx-cbar.live{background:var(--tint-green,#e3f3ea);border-color:#b9e0c9;}
+  .psx-ctag{display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:800;color:#8a5a00;}
+  .psx-cbar.live .psx-ctag{color:#14664a;}
+  .psx-ctag i{width:8px;height:8px;border-radius:50%;background:#e0a100;}
+  .psx-cbar.live .psx-ctag i{background:#2f9e64;}
+  .psx-info{width:20px;height:20px;border-radius:50%;border:1.5px solid #e0b860;background:#fff;color:#8a5a00;font:800 11px/1 Georgia,serif;font-style:italic;cursor:pointer;display:grid;place-items:center;padding:0;}
+  .psx-cbar.live .psx-info{border-color:#9fd1b4;color:#14664a;}
+  .psx-cbar .psx-btn{padding:7px 12px;font-size:12.5px;border-radius:9px;}
+  .psx-cbar .psx-x{font-size:16px;padding:2px 6px;}
+  .psx-pop{position:absolute;top:calc(100% + 8px);right:0;z-index:40;width:340px;white-space:normal;background:#fff;border:1px solid var(--line-soft,#e3e4ee);border-radius:12px;box-shadow:0 14px 36px rgba(20,22,45,.16);padding:12px 14px;font-size:13px;line-height:1.5;color:var(--ink-2,#4a4d63);}
+  .psx-pop b{display:block;color:var(--ink,#1e2033);font-size:13.5px;margin-bottom:3px;}
+  .psx-pop[hidden]{display:none;}
   .psx-tx{flex:1;min-width:240px;display:flex;flex-direction:column;gap:3px;}
   .psx-tx b{font-size:14.5px;color:var(--ink,#1e2033);}
   .psx-tx span{font-size:13px;color:var(--ink-2,#4a4d63);line-height:1.5;}
@@ -183,12 +200,23 @@ window.MSPSTATE=window.MSPSTATE||(function(){
     return `<div class="psx-bar"><div class="psx-tx"><b>Draft project${from?' shared by '+esc(from.by||r.owner||'the customer')+' on '+new Date(from.at).toLocaleDateString('en-GB',{day:'numeric',month:'short'}):''}</b><span>You can work on every area now. The customer can only add ideas and order samples until you make it live; everyone on the project is told then. No notifications are sent while it’s a draft.</span></div>
       <div class="psx-who">${avs(ppl)}</div><div class="psx-acts"><button class="psx-btn" data-psx-share>Add collaborators</button><button class="psx-btn go" data-psx-live>Make live</button></div></div>`; }
 
+  // the same bar, compact, for the project title toolbar: status + (i) for the explanation + the actions
+  function compactHTML(p,side){ const full=barHTML(p,side); if(!full) return ''; const d=document.createElement('div'); d.innerHTML=full; const bar=d.firstElementChild;
+    const live=bar.classList.contains('live'), b=bar.querySelector('.psx-tx b'), sp=bar.querySelector('.psx-tx span');
+    const head=live?'Live':'Draft', tip=(b?b.textContent:'')+'. '+(sp?sp.textContent:'');
+    const acts=[...bar.querySelectorAll('.psx-acts .psx-btn')].map(x=>{ if(x.hasAttribute('data-psx-share')&&side==='cust') x.textContent='Share draft'; return x.outerHTML; }).join('');
+    const x=bar.querySelector('[data-psx-x]');
+    return `<div class="psx-cbar${live?' live':''}"><span class="psx-ctag"><i></i>${head}</span><button type="button" class="psx-info" data-psx-info aria-label="About this ${live?'project':'draft'}" title="${esc(tip)}">i</button>${acts}${x?x.outerHTML:''}
+      <div class="psx-pop" hidden role="note"><b>${b?b.innerHTML:''}</b>${sp?sp.innerHTML:''}</div></div>`; }
   function mountProject(o){ style(); const p=proj(o.pid||'autumn'); if(!p||!p.id) return; const side=o.side==='cust'?'cust':'dist';
     const draw=()=>{ document.documentElement.classList.toggle('ms-draft',side==='cust'&&isDraft(p));   // the lock is the customer's only
       const tw=document.querySelector('.ptwrap'); if(tw){ const old=tw.querySelector('.psx-chip'); if(old) old.remove(); if(isDraft(p)) tw.insertAdjacentHTML('beforeend',chip(p)); }
       if(o.embed) return;
-      let host=document.getElementById('psxBar'); if(!host){ host=document.createElement('div'); host.id='psxBar'; const mb=document.getElementById('metabar'); if(mb) mb.after(host); else (document.querySelector('main')||document.body).prepend(host); }
-      host.innerHTML=barHTML(p,side);
+      const tt=document.querySelector('.titlerow .titletools');
+      let host=document.getElementById('psxBar'); if(!host){ host=document.createElement('div'); host.id='psxBar'; if(tt) tt.prepend(host); else { const mb=document.getElementById('metabar'); if(mb) mb.after(host); else (document.querySelector('main')||document.body).prepend(host); } }
+      host.innerHTML=tt?compactHTML(p,side):barHTML(p,side);
+      const ib=host.querySelector('[data-psx-info]'), pop=host.querySelector('.psx-pop');
+      if(ib&&pop){ ib.removeAttribute('title'); ib.onclick=e=>{ e.stopPropagation(); pop.hidden=!pop.hidden; }; document.addEventListener('click',e=>{ if(!host.contains(e.target)) pop.hidden=true; }); }
       const s=host.querySelector('[data-psx-share]'); if(s) s.onclick=()=>pick(p,side,draw);
       const l=host.querySelector('[data-psx-live]'); if(l) l.onclick=()=>confirmLive(p,draw);
       const x=host.querySelector('[data-psx-x]'); if(x) x.onclick=()=>{ try{ sessionStorage.removeItem('psx-live-'+p.id); }catch(e){} draw(); }; };

@@ -12,7 +12,8 @@
    ========================================================================= */
 (function(){
   const KEY='ms-project-brief';
-  const PROJECT='autumn';
+  // the brief belongs to the project on this page (#pid= / ?pid=); the worked example is 'autumn'
+  const PROJECT=(function(){ try{ const m=(location.search+'&'+location.hash).match(/[?#&]pid=([^&]+)/); return m?decodeURIComponent(m[1]):'autumn'; }catch(e){ return 'autumn'; } })();
 
   // ---- option catalogues (shared shapes with the rest of the platform) ----
   const COUNTRIES=['United Kingdom','Ireland (ROI)','France'];
@@ -80,8 +81,11 @@
   // ---- persistence ----
   let DATA=null;
   const openItems=new Set();   // which requested-item customise panels are expanded (survives re-render)
-  function load(){ if(DATA) return DATA; let saved={}; try{ saved=JSON.parse(localStorage.getItem(KEY)||'{}'); }catch(e){} DATA = (saved&&saved[PROJECT]) ? deepMerge(seed(), saved[PROJECT]) : seed(); return DATA; }
-  function save(){ let all={}; try{ all=JSON.parse(localStorage.getItem(KEY)||'{}'); }catch(e){} all[PROJECT]=DATA; try{ localStorage.setItem(KEY, JSON.stringify(all)); }catch(e){} }
+  // a project other than the worked example starts from an empty brief, not the Autumn Giveaways one
+  function blank(){ return {campaign:{description:'',merchUse:'',budget:0,attachments:[]},
+    defaults:{delivery:{iso:'',mode:'approx'},country:0,productColours:[],brandMode:'spot',brandColours:[],customColours:[],positions:'',logos:[],sample:{required:true,type:'unbranded'},sustainabilityMin:6,expectedQty:0},items:[]}; }
+  function load(){ if(DATA) return DATA; let saved={}; try{ saved=JSON.parse(localStorage.getItem(KEY)||'{}'); }catch(e){} const base=PROJECT==='autumn'?seed():blank(); DATA = (saved&&saved[PROJECT]) ? deepMerge(base, saved[PROJECT]) : base; return DATA; }
+  function save(){ let all={}; try{ all=JSON.parse(localStorage.getItem(KEY)||'{}'); }catch(e){} all[PROJECT]=DATA; try{ localStorage.setItem(KEY, JSON.stringify(all)); }catch(e){} try{ clearTimeout(save._t); save._t=setTimeout(()=>window.dispatchEvent(new CustomEvent('ms-brief-changed',{detail:{project:PROJECT}})),250); }catch(e){} }
   function deepMerge(base, ov){ if(Array.isArray(ov)) return ov.slice(); if(ov&&typeof ov==='object'){ const o=Object.assign({},base); for(const k in ov){ o[k]=deepMerge(base?base[k]:undefined, ov[k]); } return o; } return ov===undefined?base:ov; }
 
   // ---- helpers ----
@@ -213,7 +217,7 @@
         ${tile('Product colours <span class="pb-tlnote">preferred body colours</span>', swMulti(PRODUCT_COLOURS, d.productColours, 'pcol'), {full:true})}
         ${tile('Branding colours', brandColoursControl(d), {full:true, link:{href:'Merchsmith Brand Assets.html#cat=colours', label:'Colours'}})}
                 ${tile('Logotypes', logoPicker(d.logos), {full:true, link:{href:'Merchsmith Brand Assets.html#cat=logos', label:'Logo Types'}})}
-        ${d.brandNotes?tile('Branding notes', `<p class="pb-bnotes">${esc(d.brandNotes)}</p>`, {full:true}):''}
+        ${tile('Branding notes', `<textarea class="pb-itnotes pb-bnotesin" data-edit="defaults.brandNotes" rows="3" placeholder="Anything the decorator should know — placement, sizing, finishes, what to avoid…">${esc(d.brandNotes||'')}</textarea>`, {full:true})}
       </div>
       ${isCust?'':`<div class="pb-distonly"><div class="pb-distonly-hd"><b>Distributor only</b><span>Not shown to the customer</span></div><div class="pb-grid">
         ${tile('Sample', sampleTile)}

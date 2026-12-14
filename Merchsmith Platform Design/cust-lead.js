@@ -4,8 +4,9 @@
    1) Distributor adds the company as a LEAD (Add customer → Save as lead) and fills in what they know.
    2) Share project & invite (customer panel in Organisations): who manages the account, which project,
       a personal message. Blocked until the distributor's Terms & conditions are ready (wording, required points and confirmation: Settings › Pages › Terms & conditions; Nov 2026: the separate Customer terms tab was removed).
-   3) Light sign-up (Merchsmith Customer Sign Up.html): name, job title, password, "Will you manage this
-      account?" (or nominate someone), and agree to the distributor's terms on behalf of the company.
+   3) Light sign-up (Merchsmith Customer Sign Up.html), Dec 2026: the invitation email asks "Will you manage this account?"
+      with two buttons (single-use sign-in links, 7 days). The link confirms their email, so the page has no email or
+      password: name and job title (prefilled), the manage choice (or nominate someone), and the terms on behalf of the company.
       Then straight to the shared project.
    4) Check your details (Merchsmith Check Details.html): company, brand, delivery, invoices, team —
       each pre-filled by the distributor with Looks right / Edit; team members can be added here.
@@ -14,7 +15,7 @@
    Stores: 'ms-cust-lead' {custId: record} · 'ms-dist-terms' {text (copy of the page wording),version,clauses (required-point ticks),confirmedAt,...}; wording in 'ms-site-pages'.terms
            'ms-lead-current' (prototype: the lead org the customer view is signed in to)
    window.MSLEAD: get · set · create · stage · ready · checks · terms · termsReady · saveTerms · REQ · CLAUSE
-                  drawerHTML(c) · wire(root) · invite(c,onDone) · cellHTML(id)
+                  drawerHTML(c) · wire(root) · invite(c,onDone) · cellHTML(id) · emailHTML(c,{u,from,msg,project,sentAt,live})
                   signupPage(el) · detailsPage(el) · banner()
    ============================================================ */
 window.MSLEAD=window.MSLEAD||(function(){
@@ -213,7 +214,7 @@ window.MSLEAD=window.MSLEAD||(function(){
   .ld-ban>div{flex:1;min-width:220px;} .ld-ban b{font-family:var(--serif);font-weight:500;font-size:20px;display:block;} .ld-ban span{font-size:13px;color:var(--text-soft);}
   .ld-bar{height:6px;border-radius:6px;background:var(--paper-2);overflow:hidden;margin-top:8px;max-width:360px;} .ld-bar i{display:block;height:100%;background:var(--periwinkle-deep);border-radius:6px;}
   `;
-  function style(){ if(document.getElementById('ld-css')) return; const s=document.createElement('style'); s.id='ld-css'; s.textContent=css; (document.head||document.documentElement).appendChild(s); }
+  function style(){ if(document.getElementById('ld-css')) return; const s=document.createElement('style'); s.id='ld-css'; s.textContent=css+emailCSS; (document.head||document.documentElement).appendChild(s); }
   function toast(m){ const t=document.createElement('div'); t.className='ld-toast'; t.textContent=m; document.body.appendChild(t); setTimeout(()=>t.remove(),2800); }
   function modal(title,sub,body,foot){ style(); const w=document.createElement('div'); w.className='ld-scrim';
     w.innerHTML=`<div class="ld-modal" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="ld-mh"><h3>${esc(title)}${sub?`<small>${esc(sub)}</small>`:''}</h3><button class="ld-x" data-ldx aria-label="Close">×</button></div><div class="ld-mb">${body}</div>${foot?`<div class="ld-mf">${foot}</div>`:''}</div>`;
@@ -260,8 +261,8 @@ window.MSLEAD=window.MSLEAD||(function(){
     const FROM=[byN(r.from),byN(opts.from),am,byN(me())].filter(Boolean).filter((u,i,a)=>a.findIndex(x=>x.n===u.n)===i);
     const why=u=>[u.n===opts.from?'owns this lead':'',u.n===am.n?'account manager':'',u.n===me()?'you':''].filter(Boolean).join(', ');
     let from=FROM[0]||am, custom=!!r.msg;
-    const msgDef=(u,p)=>`Hi ${first(u.n)||'there'},\n\nThanks for getting in touch. I’ve put together some ideas for ${p} so you can see what we’d suggest. Have a look, leave comments on anything you like, and we can take it from there.\n\n${first(from.n)}`;
-    const M=modal('Share project & invite · Quick sign-up','They create a login, agree your terms and go straight to the project.',`
+    const msgDef=(u,p)=>fillT(cinv().body,tvars(c,u,from,p));
+    const M=modal('Share project & invite · Quick sign-up','They choose who manages the account, agree your terms and go straight to the project. No password needed.',`
       <div class="ld-jt"><b>Quick sign-up invitation</b><span>${esc(c.name)} confirms its company details, brand, delivery and invoices later, before its first order. Want them to set everything up first? <a href="#" data-ldfull>Send a full onboarding invitation instead</a></span></div>
       <div data-ldchk></div>
       ${ready?'':(()=>{ const iss=termsIssues(), cur=window.MSSITE&&MSSITE.page('terms'), unsaved=!terms().text.trim(),
@@ -274,7 +275,8 @@ window.MSLEAD=window.MSLEAD||(function(){
       <div class="ld-f"><span>Project to share</span><div class="ld-seg" role="group" aria-label="Project to share">${[['existing','An existing project'],['new','A new project']].map(([k,t])=>`<button type="button" data-ldpm="${k}" class="${pmode===k?'on':''}" aria-pressed="${pmode===k}">${t}</button>`).join('')}</div><div data-ldpb></div></div>
       <label class="ld-f"><span>Your message</span><textarea data-ldmsg rows="7">${esc(r.msg||msgDef(pick,proj))}</textarea></label>
       <label class="ld-f"><span>Send from</span><select data-ldfrom>${FROM.map(u=>`<option value="${esc(u.n)}"${u.n===from.n?' selected':''}>${esc(u.n)}${why(u)?' · '+esc(why(u)):''}</option>`).join('')}</select><small${am.n===from.n?' hidden':''}>${esc(am.n)} stays their account manager.</small></label>
-      <div class="ld-note">The email comes from <b data-ldfromn>${esc(from.n)}</b> at ${esc(DIST())}, with a button to sign up. ${ready?'They’ll be asked to agree to your Terms & conditions (version '+t.version+') as part of signing up.':''}</div>`,
+      <div class="ld-iep"><span>What they’ll get</span><div data-ldprev></div></div>
+      <div class="ld-note">The email comes from <b data-ldfromn>${esc(from.n)}</b> at ${esc(DIST())}. Each button signs them in (no password), works once and expires after ${EXP_DAYS} days. ${ready?'On the next page they check their details and agree to your Terms & conditions (version '+t.version+').':''}</div>`,
       `<span class="ld-sp">${ready?'':'Paused until your terms are set up'}</span><button class="ld-btn ghost" data-ldx2>Cancel</button><button class="ld-btn" data-ldsend${ready?'':' disabled'}>${r.invitedAt?'Send again':'Send invitation'}</button>`);
     M.q('[data-ldx2]').onclick=M.close;
     let newTyped=newName;
@@ -285,8 +287,9 @@ window.MSLEAD=window.MSLEAD||(function(){
       const i0=M.q('[data-ldproj]'); if(i0) i0.oninput=()=>{ newTyped=i0.value; re(); }; const s0=M.q('[data-ldpsel]'); if(s0) s0.onchange=re; };
     M.qa('[data-ldpm]').forEach(b=>b.onclick=()=>{ pmode=b.dataset.ldpm; pdraw(); re(); });
     // the message follows the person, project and sender until you edit it yourself
-    const re=()=>{ if(custom) return; const u=L.find(x=>x.email===M.q('[data-ldwho]').value)||{}; M.q('[data-ldmsg]').value=msgDef(u,projVal()); };
-    M.q('[data-ldmsg]').oninput=()=>{ custom=true; };
+    const prev=()=>{ const b=M.q('[data-ldprev]'); if(!b) return; const u=L.find(x=>x.email===M.q('[data-ldwho]').value)||{}; b.innerHTML=emailHTML(c,{u,from,msg:M.q('[data-ldmsg]').value,project:projVal()}); };
+    const re=()=>{ if(!custom){ const u=L.find(x=>x.email===M.q('[data-ldwho]').value)||{}; M.q('[data-ldmsg]').value=msgDef(u,projVal()); } prev(); };
+    M.q('[data-ldmsg]').oninput=()=>{ custom=true; prev(); };
     // safety checks: is this company already one of yours, and is this person already one of your customers' users? (only this distributor's environment: the same email can have a separate login at another distributor)
     let dupOk=false; const chk=()=>{ const box=M.q('[data-ldchk]'); if(!box||!window.MSCUSTADD||!MSCUSTADD.check) return true; const u=L.find(x=>x.email===M.q('[data-ldwho]').value)||{};
       const R0=MSCUSTADD.check({name:c.name,domain:c.website||c.domain,companyNo:c.companyNo,selfId:c.id,emails:u.email?[u.email]:[]}), ex=R0.orgs.filter(m=>m.level==='exact'), bl=R0.people.filter(p=>p.level==='block'||p.level==='exact');
@@ -294,7 +297,7 @@ window.MSLEAD=window.MSLEAD||(function(){
         +(bl.length?`<div class="ld-dup s"><b>${esc(u.email)}</b><span>${esc(bl[0].text)}.</span></div>`:R0.people.length?`<div class="ld-dup"><span>${esc(R0.people[0].text)}</span></div>`:'');
       const d=box.querySelector('[data-lddupok]'); if(d) d.onchange=()=>{ dupOk=d.checked; chk(); };
       const ok=!(ex.length&&!dupOk)&&!bl.length; const sb=M.q('[data-ldsend]'); if(sb&&ready&&!(pmode==='existing'&&!PL.length)) sb.disabled=!ok; return ok; };
-    M.q('[data-ldwho]').onchange=()=>{ re(); chk(); }; pdraw(); chk();
+    M.q('[data-ldwho]').onchange=()=>{ re(); chk(); }; pdraw(); chk(); prev();
     const fl=M.q('[data-ldfull]'); if(fl) fl.onclick=e=>{ e.preventDefault(); M.close(); if(window.MSCUSTADD&&MSCUSTADD.open) MSCUSTADD.open(c.id,{join:'full'}); };
     M.q('[data-ldfrom]').onchange=()=>{ from=FROM.find(u=>u.n===M.q('[data-ldfrom]').value)||from; M.q('[data-ldfromn]').textContent=from.n; const sm=M.q('[data-ldfrom]').parentNode.querySelector('small'); if(sm) sm.hidden=from.n===am.n; re(); };
     M.q('[data-ldsend]').onclick=()=>{ if(!termsReady()||!projVal()||!chk()) return; const u=L.find(x=>x.email===M.q('[data-ldwho]').value); if(!u) return;
@@ -320,46 +323,97 @@ window.MSLEAD=window.MSLEAD||(function(){
         ${(t.log||[]).length?`<p class="ldt-ver">Versions: ${t.log.slice(0,8).map(x=>'v'+esc(x.v)+' '+esc(fd(x.at))+(x.by?' ('+esc(x.by)+')':'')).join(' · ')}</p>`:''}</div></div>`; }
   function readEditorReq(root){ const cl={}; root.querySelectorAll('[data-ldreq]').forEach(c=>cl[c.dataset.ldreq]=c.checked); return cl; }
 
+  /* ---------- the invitation email (Dec 2026): the email asks "Will you manage the account?" with two buttons.
+     Each button is a private sign-in link: single use, expires 7 days after sending, and proves they own the email address,
+     so the sign-up page needs no email or password. Opening the link never signs them up by itself (company mail scanners
+     open links automatically): they still press the button on the page. live=true → real links (sign-up page), else inert (preview). */
+  const EXP_DAYS=7;
+  // wording from Settings › Emails › Customer invitation (project shared) (emails.js 'cinvite'): Merchsmith default ← platform override ← distributor's own
+  const CINV={subject:'{{sender.first}} has shared {{project.name}} with you',body:'Hi {{recipient.first}},\n\nThanks for getting in touch. I’ve put together some ideas for {{project.name}} so you can see what we’d suggest. Have a look, leave comments on anything you like, and we can take it from there.\n\n{{sender.first}}',ask:'Will you manage {{recipient.org}}’s account with {{sender.org}}?',cta:'Yes, that’s me',cta2:'Someone else should'};
+  function cinv(){ const T=(J('ms-email-v1',{})||{}).tpl||{}, x=Object.assign({},CINV); [(T.merchsmith||{}).cinvite,(T.mojo||{}).cinvite].forEach(o=>{ if(o) Object.keys(CINV).forEach(k=>{ if(o[k]) x[k]=o[k]; }); }); return x; }
+  const fillT=(str,v)=>String(str||'').replace(/\{\{\s*([\w.]+)\s*\}\}/g,(m,k)=>v[k]!=null?v[k]:m);
+  const tvars=(c,u,from,project)=>({'recipient.first':first(u&&u.n)||'there','recipient.name':(u&&u.n)||'','recipient.org':c?c.name:'','sender.first':first(from&&from.n),'sender.name':(from&&from.n)||'','sender.org':DIST(),'project.name':project||'your project'});
+  function emailHTML(c,o){ o=o||{}; const u=o.u||{}, from=o.from||{}, live=!!o.live, C=(c.brand&&c.brand.colours)||{}, sent=o.sentAt?new Date(o.sentAt):new Date(), exp=new Date(+sent+EXP_DAYS*864e5);
+    const ini=n=>String(n||'?').split(/\s+/).map(w=>w[0]).slice(0,2).join('');
+    const T=cinv(), V=tvars(c,u,from,o.project);
+    const href=mg=>`Merchsmith Customer Sign Up.html#org=${encodeURIComponent(c.id)}&via=email&mg=${mg}`;
+    const btn=(mg,t,cls)=>live?`<a class="ie-b ${cls}" href="${href(mg)}" data-iemg="${mg}">${t}</a>`:`<span class="ie-b ${cls}">${t}</span>`;
+    return `<div class="ie">
+      <div class="ie-hd"><div class="ie-row"><span>From</span><b>${esc(from.n||'')} · ${esc(DIST())}</b></div><div class="ie-row"><span>To</span><b>${esc(u.n||'')}${u.email?' &lt;'+esc(u.email)+'&gt;':''}</b></div><div class="ie-row"><span>Subject</span><b>${esc(fillT(T.subject,V))}</b></div></div>
+      <div class="ie-body">
+        <div class="ie-brand"><span class="ie-dist">${esc(DIST())}</span>${c.brand&&(c.brand.logoFull||c.brand.logoSq)?`<span class="ie-x">×</span><img src="${esc(c.brand.logoFull||c.brand.logoSq)}" alt="${esc(c.name)}">`:''}</div>
+        <p class="ie-msg">${esc(o.msg||'').replace(/\n/g,'<br>')}</p>
+        <div class="ie-proj" style="--c1:${esc(C.primary||'var(--periwinkle-deep)')}"><small>Your project</small><b>${esc(o.project||'Your project')}</b><span>Product ideas picked for ${esc(c.name)}. Have a look, comment on anything you like.</span></div>
+        <div class="ie-ask"><b>${esc(fillT(T.ask,V))}</b><span>Either way, you’ll go straight to the project.</span>
+          <div class="ie-btns">${btn('me',esc(T.cta),'pri')}${btn('other',esc(T.cta2),'sec')}</div></div>
+        <div class="ie-am"><span class="ie-av">${esc(ini(from.n))}</span><div><b>${esc(from.n||'')}</b><small>${esc(from.title||'Account Manager')} · ${esc(DIST())}</small></div></div>
+      </div></div>`; }
+  const emailCSS=`.ie{border:1px solid var(--line-soft,#e4e7ec);border-radius:16px;overflow:hidden;background:#fff;font-size:14px;}
+    .ie-hd{background:var(--paper,#f6f5f1);padding:10px 16px;display:flex;flex-direction:column;gap:3px;border-bottom:1px solid var(--line-soft,#e4e7ec);}
+    .ie-row{display:grid;grid-template-columns:64px 1fr;gap:8px;font-size:12.5px;} .ie-row span{color:var(--muted);} .ie-row b{font-weight:700;color:var(--ink);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+    .ie-body{padding:22px 24px;display:flex;flex-direction:column;gap:16px;max-width:560px;margin:0 auto;}
+    .ie-brand{display:flex;align-items:center;gap:10px;font-family:var(--serif);font-size:20px;} .ie-dist{color:var(--periwinkle-deep);} .ie-x{color:var(--muted);font-size:15px;} .ie-brand img{height:26px;width:auto;display:block;}
+    .ie-msg{margin:0;line-height:1.6;color:var(--ink-2,#3d3d45);}
+    .ie-proj{border:1px solid var(--line-soft,#e4e7ec);border-top:5px solid var(--c1);border-radius:12px;padding:14px 16px;display:flex;flex-direction:column;gap:3px;}
+    .ie-proj small{font-size:10.5px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);} .ie-proj b{font-family:var(--serif);font-weight:500;font-size:20px;} .ie-proj span{font-size:13px;color:var(--text-soft);}
+    .ie-ask{background:var(--paper,#f6f5f1);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:4px;text-align:center;} .ie-ask b{font-size:15px;} .ie-ask>span{font-size:12.5px;color:var(--muted);}
+    .ie-btns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:10px;}
+    .ie-b{display:inline-block;text-decoration:none;font-weight:800;font-size:14px;border-radius:10px;padding:11px 18px;} .ie-b.pri{background:var(--periwinkle-deep);color:#fff;} .ie-b.sec{background:#fff;color:var(--periwinkle-deep);border:1.5px solid var(--periwinkle-deep);}
+    a.ie-b:hover{filter:brightness(1.08);}
+    .ie-am{display:flex;align-items:center;gap:10px;} .ie-av{width:36px;height:36px;border-radius:50%;background:var(--periwinkle);color:#fff;display:grid;place-items:center;font-weight:800;font-size:12.5px;} .ie-am b{display:block;font-size:13.5px;} .ie-am small{font-size:12px;color:var(--muted);}
+    .ie-foot{margin:0;font-size:11.5px;line-height:1.55;color:var(--muted);border-top:1px solid var(--line-soft,#e4e7ec);padding-top:12px;}
+    .ld-iep{display:flex;flex-direction:column;gap:6px;} .ld-iep>span{font-size:12.5px;font-weight:800;} .ld-iep .ie{transform-origin:top left;}`;
+
   /* ---------- customer: light sign-up ---------- */
   const orgFromHash=()=>{ const m=location.hash.match(/[#&]org=([^&]+)/); return m?decodeURIComponent(m[1]):''; };
   function pickLead(){ const h=orgFromHash(); if(h&&get(h)) return h; const cur=localStorage.getItem(CUR); if(cur&&get(cur)) return cur;
     const L=Object.entries(db()).filter(([id])=>cust(id)).sort((a,b)=>new Date(b[1].invitedAt||0)-new Date(a[1].invitedAt||0)); return L.length?L[0][0]:''; }
-  function signupPage(el){ style(); seedDemo(); const id=pickLead(), c=cust(id), r=get(id);
+  // Dec 2026: two steps. 1) the invitation email (no #via=email): what they receive, with the two buttons.
+  // 2) the button's link (#via=email&mg=me|other): signed in, email confirmed, so no email or password fields; they check
+  //    their name and job title, confirm who manages the account and agree the terms, then press Continue (never on page load).
+  let suHash=false;
+  function signupPage(el){ style(); seedDemo(); if(!suHash){ suHash=true; window.addEventListener('hashchange',()=>{ signupPage(el); window.scrollTo(0,0); }); }
+    const id=pickLead(), c=cust(id), r=get(id);
     if(!c||!r){ el.innerHTML='<div class="su-card"><h1>This invitation isn’t valid</h1><p class="su-lede">Ask whoever invited you to send a new one.</p></div>'; return; }
     const adm=r.admin||{}, u=people(c).find(x=>x.email===adm.email)||mainOf(c)||{}, am=amOf(c), t=terms(), ok=termsReady();
-    if(r.signup&&termsCurrent(id)){ el.innerHTML=`<div class="su-card"><h1>You’ve already signed up</h1><p class="su-lede">Welcome back, ${esc(first(r.signup.n))}.</p><a class="su-btn" href="${PROJ_PAGE}" data-sugo>Open ${esc(r.project||'your project')}</a></div>`; el.querySelector('[data-sugo]').onclick=()=>enter(id); return; }
+    const H=new URLSearchParams(location.hash.slice(1)), via=H.get('via')==='email', mg0=H.get('mg')==='other'?'other':'me';
+    const TEAM=(D().mojoTeams||[]).flatMap(x=>x.users||[]), from=TEAM.find(x=>x.n===r.from)||(r.from&&r.from!==am.n?{n:r.from}:am);
+    if(r.signup&&termsCurrent(id)){ el.innerHTML=`<div class="su-card"><h1>You’ve already signed up</h1><p class="su-lede">Welcome back, ${esc(first(r.signup.n))}. This link has been used, so next time sign in with Microsoft or Google, or with a code we email you.</p><a class="su-btn" href="${PROJ_PAGE}" data-sugo>Open ${esc(r.project||'your project')}</a></div>`; el.querySelector('[data-sugo]').onclick=()=>enter(id); return; }
+    const sent=r.invitedAt?new Date(r.invitedAt):new Date(), expired=Date.now()>+sent+EXP_DAYS*864e5;
+    if(!via){ el.innerHTML=`<p class="su-proto">Prototype: the invitation email ${esc(u.n||'they')} receive${u.n?'s':''}. Press a button to follow the link.</p>${emailHTML(c,{u,from,msg:r.msg||('Hi '+first(u.n)+', I’ve put together some ideas for you.'),project:r.project,sentAt:r.invitedAt,live:true})}`; return; }
+    if(expired){ el.innerHTML=`<div class="su-card"><h1>This link has expired</h1><p class="su-lede">Sign-in links work for ${EXP_DAYS} days. We can email a new one to ${esc(u.email||'you')}.</p><button class="su-btn" data-sunew>Email me a new link</button></div>`;
+      el.querySelector('[data-sunew]').onclick=()=>{ set(id,{invitedAt:new Date().toISOString()}); log(id,(u.n||'They')+' asked for a new sign-up link.'); location.hash='org='+encodeURIComponent(id); }; return; }
     const C=(c.brand&&c.brand.colours)||{};
     el.innerHTML=`<div class="su-top"><span class="su-dist">${esc(DIST())}</span><span class="su-x">×</span><span class="su-cust">${c.brand&&(c.brand.logoFull||c.brand.logoSq)?`<img src="${esc(c.brand.logoFull||c.brand.logoSq)}" alt="${esc(c.name)}">`:esc(c.name)}</span></div>
       <div class="su-grid">
         <section class="su-side">
-          <div class="su-am"><span class="su-av">${esc((am.n||'?').split(/\s+/).map(w=>w[0]).slice(0,2).join(''))}</span><div><b>${esc(am.n)}</b><small>${esc(am.title||'Account Manager')} · ${esc(DIST())}</small></div></div>
+          <div class="su-am"><span class="su-av">${esc((from.n||'?').split(/\s+/).map(w=>w[0]).slice(0,2).join(''))}</span><div><b>${esc(from.n)}</b><small>${esc(from.title||'Account Manager')} · ${esc(DIST())}</small></div></div>
           <p class="su-msg">${esc(r.msg||('Hi '+first(u.n)+', I’ve put together some ideas for you.')).replace(/\n/g,'<br>')}</p>
-          <div class="su-proj" style="--c1:${esc(C.primary||'var(--periwinkle-deep)')}"><small>Your project</small><b>${esc(r.project||'Your project')}</b><span>Product ideas picked for ${esc(c.name)}. Open it straight after you sign up.</span></div>
+          <div class="su-proj" style="--c1:${esc(C.primary||'var(--periwinkle-deep)')}"><small>Your project</small><b>${esc(r.project||'Your project')}</b><span>Product ideas picked for ${esc(c.name)}. Open it straight after this step.</span></div>
         </section>
         <section class="su-card">
-          <h1>See your project</h1><p class="su-lede">Create your login for ${esc(c.name)}. It takes a minute.</p>
+          <h1>Nearly there</h1>
+          <div class="su-in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>Signed in as <b>${esc(u.email||'')}</b><small>Email confirmed by your link. No password needed.</small></span></div>
+          <p class="su-lede" style="margin:0">Check your details and agree to the terms for ${esc(c.name)}.</p>
           <div class="ld-g2"><label class="ld-f"><span>First name</span><input data-sufn value="${esc(u.firstName||first(u.n))}" autocomplete="given-name"></label><label class="ld-f"><span>Last name</span><input data-suln value="${esc(u.lastName||String(u.n||'').split(/\s+/).slice(1).join(' '))}" autocomplete="family-name"></label></div>
           <label class="ld-f"><span>Job title</span><input data-suti value="${esc(u.title&&u.title!=='Admin'?u.title:'')}" autocomplete="organization-title"></label>
-          <label class="ld-f"><span>Email</span><input value="${esc(u.email||'')}" readonly></label>
-          <div class="ld-g2"><label class="ld-f"><span>Password</span><input type="password" data-sup1 autocomplete="new-password"><small>At least 8 characters.</small></label><label class="ld-f"><span>Confirm password</span><input type="password" data-sup2 autocomplete="new-password"></label></div>
           <fieldset class="su-q"><legend>Will you manage the ${esc(DIST())} account for ${esc(c.name)}?</legend>
-            <label><input type="radio" name="sumg" value="me" checked> <span>Yes, that’s me<small>You’ll be the Admin: you can add your team and change your company’s details.</small></span></label>
-            <label><input type="radio" name="sumg" value="other"> <span>Someone else should<small>We’ll invite them as an Admin. You stay an Admin too, so the account always has someone who can manage it. They can change your role once they’ve joined.</small></span></label>
-            <div class="ld-g2" data-sunom hidden><label class="ld-f"><span>Their name</span><input data-sunn></label><label class="ld-f"><span>Their work email</span><input data-sune type="email" placeholder="name@${esc(c.domain||'company.com')}"></label></div>
+            <label><input type="radio" name="sumg" value="me"${mg0==='me'?' checked':''}> <span>Yes, that’s me<small>You’ll be the Admin: you can add your team and change your company’s details.</small></span></label>
+            <label><input type="radio" name="sumg" value="other"${mg0==='other'?' checked':''}> <span>Someone else should<small>We’ll invite them as an Admin. You stay an Admin too, so the account always has someone who can manage it. They can change your role once they’ve joined.</small></span></label>
+            <div class="ld-g2" data-sunom${mg0==='other'?'':' hidden'}><label class="ld-f"><span>Their name</span><input data-sunn></label><label class="ld-f"><span>Their work email</span><input data-sune type="email" placeholder="name@${esc(c.domain||'company.com')}"></label></div>
           </fieldset>
           ${ok?`<label class="su-terms"><input type="checkbox" data-suterms><span>I agree to ${esc(DIST())}’s <a href="#" data-suread>Terms & conditions</a> on behalf of ${esc(c.name)}, and I’m authorised to do so.</span></label>`
             :`<div class="ld-warn">${esc(DIST())} hasn’t published its terms yet, so sign-up isn’t open. (Prototype: add them in Settings › Pages › Terms &amp; conditions.)</div>`}
           <p class="su-err" data-suerr></p>
-          <button class="su-btn" data-sugo${ok?'':' disabled'}>Sign up and see your project</button>
-          <p class="su-small">${esc(DIST())} uses Merchsmith to run its ordering platform. Your details are handled under ${esc(DIST())}’s privacy notice.</p>
+          <button class="su-btn" data-sugo${ok?'':' disabled'}>Continue to your project</button>
+          <p class="su-small">Next time, sign in with Microsoft or Google, or with a one-time code we email you. You can set a password in your profile if you’d rather. ${esc(DIST())} uses Merchsmith to run its ordering platform; your details are handled under ${esc(DIST())}’s privacy notice.</p>
         </section>
       </div>`;
     const q=s=>el.querySelector(s);
     el.querySelectorAll('input[name="sumg"]').forEach(x=>x.onchange=()=>{ q('[data-sunom]').hidden=el.querySelector('input[name="sumg"]:checked').value!=='other'; });
     const rd=q('[data-suread]'); if(rd) rd.onclick=e=>{ e.preventDefault(); showTerms(); };
-    q('[data-sugo]').onclick=()=>{ const err=q('[data-suerr]'), fn=q('[data-sufn]').value.trim(), ln=q('[data-suln]').value.trim(), ti=q('[data-suti]').value.trim(), p1=q('[data-sup1]').value, p2=q('[data-sup2]').value, mg=el.querySelector('input[name="sumg"]:checked').value;
+    q('[data-sugo]').onclick=()=>{ const err=q('[data-suerr]'), fn=q('[data-sufn]').value.trim(), ln=q('[data-suln]').value.trim(), ti=q('[data-suti]').value.trim(), mg=el.querySelector('input[name="sumg"]:checked').value;
       if(!fn||!ln) return err.textContent='Please add your first and last name.'; if(!ti) return err.textContent='Please add your job title.';
-      if(p1.length<8) return err.textContent='Your password needs at least 8 characters.'; if(p1!==p2) return err.textContent='The two passwords don’t match.';
       let nom=null; if(mg==='other'){ const nn=q('[data-sunn]').value.trim(), ne=q('[data-sune]').value.trim(); if(!nn||!EMAIL.test(ne)) return err.textContent='Add the name and work email of the person who should manage the account.';
         if(ne.toLowerCase()===String(u.email||'').toLowerCase()) return err.textContent='That’s your own email. Choose “Yes, that’s me” instead.'; nom={n:nn,email:ne}; }
       if(!q('[data-suterms]')||!q('[data-suterms]').checked) return err.textContent='Please agree to the Terms & conditions to continue.';
@@ -368,8 +422,8 @@ window.MSLEAD=window.MSLEAD||(function(){
       if(nom){ u.main=false; /* the person signing up stays Admin; the nominee joins as a second Admin and main contact */ const t0=(c.teams||[])[0]||(c.teams=[{name:'Team',users:[]}])[0]; const s=nom.n.split(/\s+/);
         t0.users.push({n:nom.n,firstName:s[0],lastName:s.slice(1).join(' '),pref:'',email:nom.email,role:'Admin',title:'',tel:'',last:'Invited',status:'invited',main:true}); }
       c.status='onboarding'; saveCust(c);
-      set(id,{signup:{at:now,n,title:ti,email:u.email},manage:nom?'other':'me',nominee:nom,terms:{version:t.version,at:now,n,email:u.email,company:c.name,authorised:true}});
-      log(id,n+' signed up and agreed to the Terms & conditions (version '+t.version+') on behalf of '+c.name+'.'+(nom?' Asked for '+nom.n+' to manage the account.':''));
+      set(id,{signup:{at:now,n,title:ti,email:u.email,via:'email-link',emailVerified:true},manage:nom?'other':'me',nominee:nom,terms:{version:t.version,at:now,n,email:u.email,company:c.name,authorised:true}});
+      log(id,n+' signed up from the invitation link (email confirmed) and agreed to the Terms & conditions (version '+t.version+') on behalf of '+c.name+'.'+(nom?' Asked for '+nom.n+' to manage the account.':''));
       try{ if(window.MSNOTIF) MSNOTIF.push('distributor',{ev:'cust_new',title:n+' from '+c.name+' signed up',body:'Agreed to your terms and opened '+(r.project||'their project')+'.'+(nom?' They’ve asked for '+nom.n+' to manage the account.':''),href:'Merchsmith Organisations.html'}); }catch(e){}
       enter(id); try{ localStorage.setItem('ms-cust-user',n); }catch(e){} location.href=PROJ_PAGE; }; }
   function enter(id){ try{ localStorage.setItem(CUR,id); localStorage.setItem('ms-cust-current',id); localStorage.setItem('ms-cust-onboard-latest',id); if(window.MSID) MSID.set('customer'); }catch(e){} }
@@ -468,5 +522,5 @@ window.MSLEAD=window.MSLEAD||(function(){
   wrapGate(); if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',()=>{ wrapGate(); banner(); }); else setTimeout(()=>{ wrapGate(); banner(); },0);
   try{ seedDemo(); }catch(e){}
 
-  return {get,set,create,stage,stageLabel,ready,checks,CHECKS,STAGES,terms,termsReady,termsTodo,termsIssues,termsPH,saveTerms,saveReq,confirmTerms,pageEditorBlock,readEditorReq,applyReq,reqPresent,REQ_TEXT,CLAUSE_H,CLAUSE_BODY,SAMPLE_CLAUSES,PAGES_LINK,REQ,CLAUSE,drawerHTML,wire,invite,cellHTML,signupPage,detailsPage,banner,showTerms};
+  return {get,set,create,stage,stageLabel,ready,checks,CHECKS,STAGES,terms,termsReady,termsTodo,termsIssues,termsPH,saveTerms,saveReq,confirmTerms,pageEditorBlock,readEditorReq,applyReq,reqPresent,REQ_TEXT,CLAUSE_H,CLAUSE_BODY,SAMPLE_CLAUSES,PAGES_LINK,REQ,CLAUSE,drawerHTML,wire,invite,cellHTML,signupPage,emailHTML,detailsPage,banner,showTerms};
 })();

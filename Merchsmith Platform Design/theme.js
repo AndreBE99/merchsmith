@@ -1,3 +1,16 @@
+/* One-off prototype reset (11 Dec 2026): clears every customer quick sign-up so those email addresses can sign up again from the start.
+   Runs once per browser (flag 'ms-reset-signups'). Same as org-onboard.js resetLead() for every lead, plus their confirmed details
+   (checks) and the onboarding progress made from the sign-up ('ms-onboard-v2' orgs[id] / users[id|…]). PROTOTYPE-ONLY: do not build. */
+(function(){ const F='ms-reset-signups', V='2026-12-11'; try{ if(localStorage.getItem(F)===V) return;
+  const J=(k,d)=>{ try{ return JSON.parse(localStorage.getItem(k)||'')||d; }catch(e){ return d; } }, P=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
+  const L=J('ms-cust-lead',{}), N=J('ms-cust-new',{items:[]}), O=J('ms-onboard-v2',{orgs:{},users:{}}); O.orgs=O.orgs||{}; O.users=O.users||{};
+  Object.keys(L).forEach(id=>{ const r=L[id]; if(!r||!(r.signup||r.terms||r.manage||r.nominee)) return; const nom=r.nominee;
+    ['signup','manage','nominee','terms','checks'].forEach(k=>delete r[k]);
+    const c=(N.items||[]).find(x=>x.id===id); if(c){ c.status=r.invitedAt?'invited':'lead';
+      (c.teams||[]).forEach(t=>{ t.users=(t.users||[]).filter(x=>!(nom&&String(x.email).toLowerCase()===String(nom.email).toLowerCase()&&x.status==='invited'));
+        t.users.forEach(x=>{ if(x.status==='active'&&(x.main||/admin/i.test(x.role||''))&&x.last==='Just now'){ x.status=r.invitedAt?'invited':'draft'; x.last=r.invitedAt?'Invited':'Not invited'; x.main=true; } }); }); }
+    delete O.orgs[id]; Object.keys(O.users).forEach(k=>{ if(k.indexOf(id+'|')===0) delete O.users[k]; }); });
+  P('ms-cust-lead',L); P('ms-cust-new',N); P('ms-onboard-v2',O); localStorage.setItem(F,V); }catch(e){} })();
 /* Polished look, platform-wide (was the "Polish trial"): ui-polish.css is scoped to html.ui-polish */
 (function(){ const d=document, h=d.documentElement; h.classList.add('ui-polish');
   if(!d.querySelector('link[href*="ui-polish.css"]')){ const l=d.createElement('link'); l.rel='stylesheet'; l.href='ui-polish.css?v=51'; (d.head||h).appendChild(l); }

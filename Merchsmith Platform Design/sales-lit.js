@@ -15,8 +15,9 @@
    Groups (searchable, paged table, then a group editor with an ordered page list and a paged page picker),
    Customer overrides (searchable, paged table filtered by group, bulk change / reset, add by type-ahead).
 
+   'ms-quote-sus'          {on,at,by}                       Evermerch sustainability pages in quotes (quote-sus.js); on unless turned off.
    API: list() · active() · settings(el) · groups() · groupPages(id) · platformDefault() · setPlatformDefault(gid)
-        orgDefault(cid) · setOrgDefault(cid,gid) · effective(cid) · resolve(sel) · pickForQuote(cid,cb)
+        orgDefault(cid) · setOrgDefault(cid,gid) · effective(cid) · resolve(sel) · pickForQuote(cid,cb) · susOn() · setSusOn(v)
    ============================================================ */
 window.MSSALESLIT=(function(){
   const KEY='ms-sales-lit', GK='ms-sales-lit-groups', OK='ms-sales-lit-org', DK='ms-sales-lit-default';
@@ -76,7 +77,14 @@ window.MSSALESLIT=(function(){
   /* platform default bar */
   .sl-pd{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px 18px;align-items:center;padding:16px 18px;border-radius:16px;background:var(--tint-peri,#eef0fa)}
   .sl-pd b{display:block;font-size:15px;color:var(--ink,#23232a)} .sl-pd p{margin:3px 0 0;font-size:13px;color:var(--ink-2,#55555f);line-height:1.5}
-  .sl-pd .sl-sel{font-size:14px;font-weight:700;min-width:240px;padding:9px 12px}
+  .sl-sus{margin-top:12px;background:#eef3f6}
+.sl-sw{display:inline-flex;align-items:center;gap:10px;cursor:pointer;font-size:13px;font-weight:700;color:var(--ink-2,#55555f)}
+.sl-sw input{position:absolute;opacity:0;pointer-events:none}
+.sl-sw span{width:40px;height:22px;border-radius:999px;background:#c9ccd6;position:relative;transition:background .2s}
+.sl-sw span::after{content:'';position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.2);transition:transform .2s}
+.sl-sw input:checked+span{background:var(--periwinkle-deep,#5860a6)} .sl-sw input:checked+span::after{transform:translateX(18px)}
+.sl-sw input:focus-visible+span{outline:2px solid var(--periwinkle-deep,#5860a6);outline-offset:2px} .sl-sw em{font-style:normal;min-width:22px}
+.sl-pd .sl-sel{font-size:14px;font-weight:700;min-width:240px;padding:9px 12px}
   .sl-strip{grid-column:1/-1;display:flex;gap:6px;align-items:center;overflow:hidden}
   .sl-mt{position:relative;flex:none;width:72px;aspect-ratio:420/297;border-radius:5px;overflow:hidden;border:1px solid var(--line-soft,#e4e7ec);background:var(--paper-2,#f4f3ee)} .sl-mt img{width:100%;height:100%;object-fit:cover;display:block}
   .sl-mt i{position:absolute;left:3px;top:3px;min-width:16px;height:16px;border-radius:8px;background:var(--periwinkle-deep,#5860a6);color:#fff;font-style:normal;font-size:10px;font-weight:800;display:grid;place-items:center;padding:0 3px}
@@ -149,6 +157,9 @@ window.MSSALESLIT=(function(){
   const groupSelect=(cur,attrs,opts)=>{ opts=opts||{}; const G=groups().slice().sort((a,b)=>a.name.localeCompare(b.name));
     return `<select class="sl-sel" ${attrs}>${opts.placeholder?`<option value="">${esc(opts.placeholder)}</option>`:''}${opts.withDefault?`<option value="default"${cur==='default'?' selected':''}>Platform default (${esc(gName(platformDefault()))})</option>`:''}${G.map(g=>`<option value="${esc(g.id)}"${cur===g.id?' selected':''}>${esc(g.name)} (${g.pages.length})</option>`).join('')}<option value="none"${cur==='none'?' selected':''}>No extra pages</option></select>`; };
 
+  /* ---------- Evermerch sustainability pages in quotes (Dec 2026): 'ms-quote-sus' {on} · on unless turned off; read by quote-sus.js ---------- */
+  const susOn=()=>J('ms-quote-sus',{on:true}).on!==false;
+  const setSusOn=v=>P('ms-quote-sus',{on:!!v,at:now(),by:who()});
   /* ---------- settings ---------- */
   const S={view:'pages', pq:'', pf:'all', ps:'new', pp:0, psel:new Set(), gq:'', gp:0, gopen:null, aq:'', ap:0, cq:'', cf:'', cp:0, csel:new Set()};
   const PER_P=24, PER_G=20, PER_C=25, PER_A=18;
@@ -160,11 +171,14 @@ window.MSSALESLIT=(function(){
         <div class="sl-pd"><div><b>Platform default</b><p>Used for quotes for all your customers on your platform and store, unless a customer has its own group${nOv?` (${nOv.toLocaleString('en-GB')} customer${nOv===1?' does':'s do'})`:''}.</p></div>
           ${groupSelect(pd,'data-pdef')}
           <div class="sl-strip">${pd==='none'?'<span class="sl-meta">Quotes end after the product pages.</span>':pdPages.length?strip(pdPages,10):'<span class="sl-meta">This group has no pages yet.</span>'}</div></div>
+        <div class="sl-pd sl-sus"><div><b>Evermerch sustainability pages</b><p>Adds “How sustainable is this merch?” after the product pages: the Evermerch score of each product, the average for the quote and highlights. Only products with an Evermerch score are listed. Applies to every quote, standard and with discounts.</p></div>
+          <label class="sl-sw"><input type="checkbox" data-qsus${susOn()?' checked':''}><span></span><em>${susOn()?'On':'Off'}</em></label></div>
         <div class="sl-tabs" role="tablist">${[['pages','Pages',L.length],['groups','Groups',G.length],['cust','Customer overrides',nOv]].map(([k,l,n])=>`<button class="sl-tab${S.view===k?' on':''}" data-view="${k}" role="tab">${l}<small>${n.toLocaleString('en-GB')}</small></button>`).join('')}</div>
         <div data-body></div></div>`;
       const body=el.querySelector('[data-body]');
       if(S.view==='pages') pagesView(body,L,G); else if(S.view==='groups') (S.gopen&&G.some(g=>g.id===S.gopen)?groupEditor(body,L,G):groupsView(body,L,G,M)); else custView(body,G,M);
       el.querySelector('[data-pdef]').onchange=e=>{ setPlatformDefault(e.target.value); draw(); };
+      el.querySelector('[data-qsus]').onchange=e=>{ setSusOn(e.target.checked); draw(); };
       el.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{ S.view=b.dataset.view; if(S.view!=='groups') S.gopen=null; draw(); });
     };
     const redraw=()=>{ const y=window.scrollY; draw(); window.scrollTo(0,y); };
@@ -359,5 +373,5 @@ window.MSSALESLIT=(function(){
     const close=()=>{ w.remove(); document.removeEventListener('keydown',k); }, k=e=>{ if(e.key==='Escape') close(); };
     document.addEventListener('keydown',k); w.addEventListener('mousedown',e=>{ if(e.target===w) close(); }); draw(); document.body.appendChild(w); }
 
-  return {list,active,settings,groups,groupPages,platformDefault,setPlatformDefault,orgDefault,setOrgDefault,effective,resolve,pickForQuote};
+  return {susOn,setSusOn,list,active,settings,groups,groupPages,platformDefault,setPlatformDefault,orgDefault,setOrgDefault,effective,resolve,pickForQuote};
 })();

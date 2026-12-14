@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
-<head><script src="./_runtime/open-from-disk.js" data-key="c5cf13aa-ac0c-4e41-8fd9-44b0ad348470"></script>
+<head><script src="./_runtime/open-from-disk.js" data-key="53648db9-c4cb-4f2d-8bfd-42338bb5672e"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Merchsmith — Project · Autumn Giveaways</title>
@@ -10,7 +10,7 @@
 <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Fredoka:wght@500;600&family=Mulish:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="tokens.css">
 <link rel="stylesheet" href="components.css">
-<link rel="stylesheet" href="product-modal.css?v=156">
+<link rel="stylesheet" href="product-modal.css?v=165">
 <link rel="stylesheet" href="project-brief.css?v=11">
 <script>/* Layout sync (Sep 2026 clean-up). Small "keep X lined up with Y" fixes register here instead of each watching the whole page.
    They run together, once per frame at most, only after real events: load, resize, a click, the product pop-out opening/closing,
@@ -24,7 +24,7 @@ window.__msLayout=window.__msLayout||(function(){ const fns=[]; let q=0, busy=fa
   return {add(f){ fns.push(f); run(); }, run}; })();
 /* kept for older code paths: a debounced, self-quietening watcher */
 window.__msObserve=window.__msObserve||(fn=>{ let t=0; const o=new MutationObserver(()=>{ if(t) return; t=setTimeout(()=>{ t=0; try{ fn(); }catch(e){} o.takeRecords(); },120); }); return o; });</script>
-<script src="theme.js?v=16"></script>
+<script src="theme.js?v=18"></script>
 <script>if(new URLSearchParams(location.search).get('embed')==='1')document.documentElement.classList.add('embed');</script>
 <style>
 html.embed .header,html.embed .crumbband,html.embed .foot,html.embed .tdiv,html.embed .titlerow,html.embed .metabar,
@@ -1545,6 +1545,7 @@ html.ovmodal main>*:not(#pmodal):not(script):not(style){visibility:hidden;}
           <button class="it-row"><svg class="icn"><use href="#ic-archive"/></svg>Archive project</button>
           <button class="it-row"><svg class="icn"><use href="#ic-copy"/></svg>Duplicate project</button>
           <button class="it-row" id="ttDownload"><svg class="icn"><use href="#ic-download"/></svg>Download quote</button>
+          <button class="it-row" id="ttDownloadDisc"><svg class="icn"><use href="#ic-download"/></svg>Download quote showing discounts</button>
           <button class="it-row" id="ttSendQuote" hidden><svg class="icn"><use href="#ic-send"/></svg>Send quote</button>
         </div>
       </span>
@@ -1662,18 +1663,19 @@ html.ovmodal main>*:not(#pmodal):not(script):not(style){visibility:hidden;}
 <script src="sus-data.js?v=3"></script>
 <script src="sus-score.js?v=21"></script>
 <script src="dist-projects-data.js?v=7"></script>
-<script src="proj-state.js?v=3"></script>
+<script src="proj-state.js?v=5"></script>
 <script src="project-ref.js?v=1"></script>
 <script>addEventListener('DOMContentLoaded',()=>{ const el=document.getElementById('projRef'); if(el&&window.MSPREF){ const pid=new URLSearchParams(location.search).get('pid')||'autumn'; el.textContent=MSPREF.of(pid); } });</script>
 <script src="doc-name.js?v=1"></script><script src="two-supplier.js?v=18"></script>
 <script src="product-warnings.js?v=4"></script>
-<script src="sample-policy.js?v=1"></script>
+<script src="sample-policy.js?v=2"></script>
 <script src="dist-prices.js?v=3"></script>
 <script src="branding-methods.js?v=2"></script>
 <script src="price-table.js?v=3"></script>
 <script src="decorator-prices.js?v=6"></script>
 <script src="decor-pair.js?v=3"></script>
-<script src="product-modal.js?v=212"></script>
+<script src="brief-resolve.js?v=2"></script>
+<script src="product-modal.js?v=220"></script>
 <script src="store-listing.js?v=1"></script>
 <script src="order-data.js?v=12"></script>
 <script src="po-lines.js?v=1"></script>
@@ -1939,7 +1941,7 @@ if(EMBED_PID && EMBED_PID!=='autumn' && typeof DPROJ!=='undefined'){(function(){
     if(!window.MSModal||!MSModal.def||MSModal.data({name})) return;
     const k=KIND[kind]||KIND.lifestyle; const r=x=>Math.max(0.05,Math.round(x*100)/100);
     MSModal.def(name,{ colours:k.colours, sizes:k.sizes, stockSource:(h%3===0)?'manual':'api', seed:(h%97)+1, dims:k.dims,
-      branding:{ methods:k.methods, rec:k.rec, positions:k.pos, chosen:{ method:k.rec, positions:[{code:k.pos[0].code,colours:['White']}] } },
+      branding:{ methods:k.methods, rec:k.rec, positions:k.pos, chosen:{ method:k.rec, _seedPos:true, positions:[{code:k.pos[0].code}] } },
       price:{ breaks:[{q:0,unit:r(unit*1.4)},{q:100,unit:r(unit*1.2)},{q:250,unit:r(unit*1.05)},{q:500,unit:r(unit)},{q:1000,unit:r(unit*0.9)},{q:2500,unit:r(unit*0.82)}], itemCost:r(unit*0.62), delivery:20.00, discountPct:0, additional:[] } });
   }
   const fD=x=>window.MSLead?MSLead.fmtDate(x):x.toLocaleDateString('en-GB');
@@ -1965,7 +1967,8 @@ if(EMBED_PID && EMBED_PID!=='autumn' && typeof DPROJ!=='undefined'){(function(){
         if(dv===2){ p.sup='sent'; p.confirmData={supplierDeliveryDisplay:fD(dMinus(d,3)),supplierDeliveryISO:iso(dMinus(d,3)),contactNames:['Lena Fischer'],courier:'',notes:'Please confirm you can hit this date.'}; }
         if(dv===3){ p.sup='confirmed'; p.confirmData={supplierDeliveryDisplay:fD(dMinus(d,3)),contactNames:['Lena Fischer'],courier:'',notes:'Confirmed run.',orderRequiredISO:iso(dMinus(d,14))+'T12:00',orderRequiredDisplay:fD(dMinus(d,14))+', 12:00',proofISO:iso(dMinus(d,16))+'T12:00',proofDisplay:fD(dMinus(d,16))+', 12:00'}; }
       }
-    } else { p.delivery='asap'; }
+    } else { p.delivery='asap'; p._seedDel=true; }
+    p._seedQty=true;
     // reference rule: 'Ready to Order' only when ALL approved AND the delivery date is confirmed —
     // a critical (no-fail) date still awaiting the supplier keeps the product In Progress
     if(p.status.type==='order' && p.nofail && p.sup!=='confirmed') p.status={type:'clock',label:'In Progress'};
@@ -2129,7 +2132,29 @@ function clearAnchor(p){ p.anchor=null; p.orderPlanISO=null; p.orderPlanTime=nul
 function triggerMissed(p){ p.deadlineMissed=true; p.sup='none'; p.orderISO=null; p.orderDisplay=null; if(p.confirmData){ p.confirmData.orderRequiredISO=''; p.confirmData.orderRequiredDisplay=''; p.confirmData.proofISO=''; p.confirmData.proofDisplay=''; } p.status={type:'clock',label:'In Progress'}; }
 function deliveryReady(p){ if(p.deadlineMissed) return false; if(p.delivery==='asap'||!p.delivery) return true; if(!needsConf(p)) return true; return p.sup==='confirmed'; }
 function normalizeDelivery(){ products.forEach(p=>{ if(!p.delivery || p.delivery==='asap' || !p.deliveryISO) return; if(manualOB(p)&&window.MSLead){ p.orderISO=manualOB(p); p.orderDisplay=MSLead.fmtDate(new Date(p.orderISO)); return; } if(isRush(p)){ if(p.sup==='confirmed'&&p.confirmData&&p.confirmData.orderRequiredISO){ p.orderISO=p.confirmData.orderRequiredISO; p.orderDisplay=p.confirmData.orderRequiredDisplay; } else { p.orderISO=null; p.orderDisplay=null; } return; } /* Express: agreed deadline, or 24 hours from choosing (obTs) */ if(p.anchor==='order'){ applyOrderAnchor(p); return; } if(p.sup==='confirmed'&&p.confirmData&&p.confirmData.orderRequiredISO){ p.orderISO=p.confirmData.orderRequiredISO; p.orderDisplay=p.confirmData.orderRequiredDisplay; return; } /* not express: an agreed deadline if there is one, otherwise from the lead time */ if(window.MSLead){ if(p.deadlineMissed) return; const od=leadBack(p,parseDelivery(p)).order; p.orderISO=MSLead.isoDate(od)+'T17:00'; p.orderDisplay=MSLead.fmtDate(od); } }); }
-(function(){ try{ const saved=JSON.parse(localStorage.getItem(STATE_KEY)||'{}'); products.forEach(p=>{ const v=saved[p.name]; if(!v)return; if(v.sts) p.actions.forEach((a,i)=>{ if(v.sts[i]){ a.st=v.sts[i]; syncActionSub(p,i,['design','price','sample','stock'][i]); } }); if(v.status) p.status=v.status; if(v.qty>0){ p.qty=v.qty; p._mqty=v.qty; if(v.each>0) p.each=v.each; } ['design','delivery','deliveryISO','nofail','sup','confirmData','orderISO','orderDisplay','stockReq','stockConf','stockReservedUntilISO','stockReservedUntilDisplay','deadlineMissed','supManual','flag','anchor','critSetAt','dateSetAt','twoConf','orderPlanISO','orderPlanTime','custAskISO','custAsk','custNotified','supConfManual','lastOrder','orderHistory','reorderAt'].forEach(k=>{ if(k in v) p[k]=v[k]; }); if(v.price && window.MSModal && MSModal.restorePriceState) MSModal.restorePriceState(p, v.price); if(v.cpos&&window.MSModal&&MSModal.restoreCustomPos){ try{ MSModal.restoreCustomPos(p,v.cpos); }catch(e){} } if(v.pb&&window.MSModal){ try{ const dd=MSModal.data(p); if(dd&&dd.branding) dd.branding.chosen=Object.assign(dd.branding.chosen||{},v.pb); }catch(e){} }   /* Product Builder colour choice (stock follows it) */ if(p.design && window.MSModal && MSModal.rollDesign){ p.actions[0].st=MSModal.rollDesign(p); } }); }catch(e){} })();
+(function(){ try{ const saved=JSON.parse(localStorage.getItem(STATE_KEY)||'{}'); products.forEach(p=>{ const v=saved[p.name]; if(!v)return; p._restored=true; if(v.briefSnap) p.briefSnap=v.briefSnap; if(v.sts) p.actions.forEach((a,i)=>{ if(v.sts[i]){ a.st=v.sts[i]; syncActionSub(p,i,['design','price','sample','stock'][i]); } }); if(v.status) p.status=v.status; if(v.qty>0){ p.qty=v.qty; p._mqty=v.qty; if(v.each>0) p.each=v.each; } ['design','delivery','deliveryISO','nofail','sup','confirmData','orderISO','orderDisplay','stockReq','stockConf','stockReservedUntilISO','stockReservedUntilDisplay','deadlineMissed','supManual','flag','anchor','critSetAt','dateSetAt','twoConf','orderPlanISO','orderPlanTime','custAskISO','custAsk','custNotified','supConfManual','lastOrder','orderHistory','reorderAt'].forEach(k=>{ if(k in v) p[k]=v[k]; }); if(v.price && window.MSModal && MSModal.restorePriceState) MSModal.restorePriceState(p, v.price); if(v.cpos&&window.MSModal&&MSModal.restoreCustomPos){ try{ MSModal.restoreCustomPos(p,v.cpos); }catch(e){} } if(v.pb&&window.MSModal){ try{ const dd=MSModal.data(p); if(dd&&dd.branding) dd.branding.chosen=Object.assign(dd.branding.chosen||{},v.pb); }catch(e){} }   /* Product Builder colour choice (stock follows it) */ if(p.design && window.MSModal && MSModal.rollDesign){ p.actions[0].st=MSModal.rollDesign(p); } }); }catch(e){} })();
+// the project brief → products (Dec 2026, brief-resolve.js): quantity, delivery date and branding come from the brief
+// (the requested item's own settings first, then the project defaults) wherever the product has nothing of its own.
+// briefSnap remembers what the brief filled, so a later brief change updates it unless the product was changed by hand.
+window.MSBriefApply=function(){ const X=window.MSBRIEFX; if(!X) return []; const pid=EMBED_PID||'autumn'; if(!X.brief(pid)) return []; let changed=false; const hit=[];
+  const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+  const fmt=x=>window.MSLead&&MSLead.fmtDate?MSLead.fmtDate(x):x.toLocaleDateString('en-GB');
+  products.forEach(p=>{ const e=X.eff(pid,p.name); if(!e) return; const snap=p.briefSnap=p.briefSnap||{}; const before=JSON.stringify([p.qty,p.deliveryISO,p.delivery,p.nofail]);
+    // quantity
+    if(e.qty){ const want=+e.qty.v, cur=+p.qty||0; if(!cur||(p._seedQty&&!p._restored)||(snap.qty!=null&&cur===snap.qty)){ if(cur!==want){ p.qty=want; changed=true; } snap.qty=want; } }
+    // delivery date (critical / approximate / ASAP)
+    if(e.delivery){ const v=e.delivery.v, want=(v.mode==='asap'||!v.iso)?{iso:'',asap:true,nofail:false}:{iso:v.iso,asap:false,nofail:v.mode==='nofail'};
+      const cur={iso:p.deliveryISO||'',asap:p.delivery==='asap'&&!p.deliveryISO,nofail:!!p.nofail};
+      const free=(!p.deliveryISO&&!p.delivery)||(p._seedDel&&!p._restored)||(snap.delivery&&same(cur,snap.delivery));
+      if(free&&!['ordered','delivered','archived'].includes(p.status&&p.status.type)){ if(!same(cur,want)){ if(want.asap){ p.delivery='asap'; delete p.deliveryISO; } else { p.deliveryISO=want.iso; p.delivery=fmt(new Date(want.iso+'T00:00')); } p.nofail=want.nofail; p.dateSetAt=new Date().toISOString(); changed=true; } snap.delivery=want; } }
+    // branding (product colours, positions, branding colours, artwork) in the product window's data
+    try{ if(window.MSModal&&MSModal.applyBrief) MSModal.applyBrief(p); }catch(err){}
+    if(before!==JSON.stringify([p.qty,p.deliveryISO,p.delivery,p.nofail])) hit.push(p);
+  });
+  if(hit.length) setTimeout(()=>window.persist&&persist(),0); return hit; };
+// (run once the page's own date set-up below has finished)
+// a change saved in View brief flows on to the products that still follow it
+window.addEventListener('ms-brief-changed',()=>{ const ch=MSBriefApply(); ch.forEach(p=>{ try{ if(typeof updateUnderlyingRow==='function') updateUnderlyingRow(p); }catch(e){} }); });
 // a line ordered through checkout (order-data.js writes ms-proj-ordered) becomes Ordered here and offers Re-order
 (function(){ if(EMBED) return; let PO={}; try{ PO=JSON.parse(localStorage.getItem('ms-proj-ordered')||'{}'); }catch(e){}
   products.forEach(p=>{ const o=PO[p.name]; if(!o||!o.at) return; if(p.lastOrder&&p.lastOrder.at>=o.at) return; if(p.reorderAt&&p.reorderAt>o.at) return;
@@ -2158,6 +2183,7 @@ normalizeDelivery();
   });
   try{ localStorage.setItem(MK,iso0); }catch(e){} if(window.persist) setTimeout(()=>persist(),0); else setTimeout(()=>window.persist&&persist(),0);
 })();
+MSBriefApply();   // the project brief → products (see above)
 (function(){ products.forEach(p=>{ const a=p.actions[3]; if(a && a.st==='instock' && p.stockReservedUntilISO && new Date(p.stockReservedUntilISO) < NOW){ a.st='withacm'; p.stockReservedUntilISO=null; p.stockReservedUntilDisplay=null; } }); })();
 products.forEach(p=>{ if(window.MSModal && MSModal.seedDesign) MSModal.seedDesign(p); });
 /* Sample status from the orders table: the product's latest sample order (ms-orders + ms-order-ops) gives Ordered → Dispatched;
@@ -2189,7 +2215,7 @@ function deadlineScan(){ const changed=[];
     if(custPassed(p)){ const c=custDeadlineTs(p); if(p.custNotified!==c){ p.custNotified=c; changed.push([p,'cust']); } } });
   return changed; }
 window.__dlInitial=deadlineScan(); // told to the distributor once the page has drawn
-window.persist=function(){ try{ const o={}; products.forEach(p=>{ o[p.name]={qty:p.qty,each:p.each,sts:p.actions.map(a=>a.st),design:p.design,status:p.status,delivery:p.delivery,deliveryISO:p.deliveryISO,nofail:p.nofail,sup:p.sup,confirmData:p.confirmData,orderISO:p.orderISO,orderDisplay:p.orderDisplay,stockReq:p.stockReq,stockConf:p.stockConf||null,cpos:(()=>{ try{ return MSModal.customPos?MSModal.customPos(p):null; }catch(e){ return null; } })(),pb:(()=>{ try{ const c=MSModal.data(p).branding.chosen||{}; return c._colourSet?{productColours:c.productColours,productColour:c.productColour,variant:c.variant,_colourSet:true}:null; }catch(e){ return null; } })(),stockReservedUntilISO:p.stockReservedUntilISO,stockReservedUntilDisplay:p.stockReservedUntilDisplay,deadlineMissed:p.deadlineMissed,supManual:p.supManual,flag:p.flag,anchor:p.anchor,critSetAt:p.critSetAt,dateSetAt:p.dateSetAt,twoConf:p.twoConf,orderPlanISO:p.orderPlanISO,orderPlanTime:p.orderPlanTime,custNotified:p.custNotified,custAskISO:p.custAskISO,custAsk:p.custAsk,supConfManual:p.supConfManual,lastOrder:p.lastOrder,orderHistory:p.orderHistory,reorderAt:p.reorderAt,price:(window.MSModal&&MSModal.priceState)?MSModal.priceState(p):undefined}; }); localStorage.setItem(STATE_KEY, JSON.stringify(o)); }catch(e){} };
+window.persist=function(){ try{ const o={}; products.forEach(p=>{ o[p.name]={briefSnap:p.briefSnap||undefined,qty:p.qty,each:p.each,sts:p.actions.map(a=>a.st),design:p.design,status:p.status,delivery:p.delivery,deliveryISO:p.deliveryISO,nofail:p.nofail,sup:p.sup,confirmData:p.confirmData,orderISO:p.orderISO,orderDisplay:p.orderDisplay,stockReq:p.stockReq,stockConf:p.stockConf||null,cpos:(()=>{ try{ return MSModal.customPos?MSModal.customPos(p):null; }catch(e){ return null; } })(),pb:(()=>{ try{ const c=MSModal.data(p).branding.chosen||{}; return c._colourSet?{productColours:c.productColours,productColour:c.productColour,variant:c.variant,_colourSet:true}:null; }catch(e){ return null; } })(),stockReservedUntilISO:p.stockReservedUntilISO,stockReservedUntilDisplay:p.stockReservedUntilDisplay,deadlineMissed:p.deadlineMissed,supManual:p.supManual,flag:p.flag,anchor:p.anchor,critSetAt:p.critSetAt,dateSetAt:p.dateSetAt,twoConf:p.twoConf,orderPlanISO:p.orderPlanISO,orderPlanTime:p.orderPlanTime,custNotified:p.custNotified,custAskISO:p.custAskISO,custAsk:p.custAsk,supConfManual:p.supConfManual,lastOrder:p.lastOrder,orderHistory:p.orderHistory,reorderAt:p.reorderAt,price:(window.MSModal&&MSModal.priceState)?MSModal.priceState(p):undefined}; }); localStorage.setItem(STATE_KEY, JSON.stringify(o)); }catch(e){} };
 
 function flagCellHTML(p){
   return `<div class="statactions"><span class="it flagbtn ${p.flag?'flag-on':''}" title="${p.flag?'Urgent — click to clear':'Mark as urgent'}"><svg class="icn"><use href="#ic-flag"/></svg></span></div>`;
@@ -3355,6 +3381,11 @@ document.querySelectorAll('#rows .alabel').forEach(lbl=>{
   if(dl) dl.addEventListener('click', ()=>{ window.__sheetMode='summary'; const auto=window.__dlAuto;
     if(window.MSSALESLIT&&MSSALESLIT.pickForQuote) MSSALESLIT.pickForQuote('citrix', r=>{ window.__quoteLit=r; window.__dlAuto=auto; buildProjectSheet(); });
     else buildProjectSheet(); });
+  // second version of the quote PDF: the price table shows the price before discount, the discount and the saving (Merchsmith Quote (Discounts).dc.html)
+  const dld=document.getElementById('ttDownloadDisc');
+  if(dld) dld.addEventListener('click', ()=>{ const auto=window.__dlAuto; const go=()=>{ window.__sheetMode='discount'; buildProjectSheet(); };
+    if(window.MSSALESLIT&&MSSALESLIT.pickForQuote) MSSALESLIT.pickForQuote('citrix', r=>{ window.__quoteLit=r; window.__dlAuto=auto; go(); });
+    else go(); });
   // Send quote (distributor): the full email panel with the quote PDF attached. The wording and the link follow where the customer is:
   // not signed up yet → the invitation (accept, then straight to the project) · signed up but not finished → finish setting up · onboarded → view the project
   const sq=document.getElementById('ttSendQuote');
@@ -3410,7 +3441,7 @@ function quoteFields(p, sp){
   let breaks=[];
   try{ if(window.MSModal&&MSModal.breaksOf&&MSModal.quoteAt){
     // project qty first, then the next breaks up; a break that holds the same unit price as its neighbour adds nothing, so skip it
-    const all=MSModal.breaksOf(p).filter(b=>b>0&&b!==q), at=x=>{ const r=MSModal.quoteAt(p,x); return r?{qty:x,unit:r.unit,delivery:r.delivery,current:x===q}:null; }, u=b=>b.unit.toFixed(2);
+    const all=MSModal.breaksOf(p).filter(b=>b>0&&b!==q), at=x=>{ const r=MSModal.quoteAt(p,x); return r?{qty:x,unit:r.unit,delivery:r.delivery,current:x===q,preUnit:r.preUnit,discPct:r.discPct||0,discLevel:r.discLevel||null}:null; }, u=b=>b.unit.toFixed(2);
     const up=[at(q)].filter(Boolean); all.filter(b=>b>q).forEach(x=>{ if(up.length>=4) return; const b=at(x); if(b&&u(b)!==u(up[up.length-1])) up.push(b); });
     const down=[]; all.filter(b=>b<q).reverse().forEach(x=>{ if(up.length+down.length>=4) return; const b=at(x), nb=down[0]||up[0]; if(b&&u(b)!==u(nb)) down.unshift(b); });
     breaks=down.concat(up); } }catch(e){}
@@ -3477,7 +3508,7 @@ function buildProjectSheet(){
   const data={ title, client:'Citrix', distributor:'Mojo Promotions', owner:'Jess Doyle', created:'22 Aug 2025', deliverBy, validUntil, items };
   if(window.__quoteLit){ data.lit=window.__quoteLit.pages.map(x=>x.id); data.litName=window.__quoteLit.name; window.__quoteLit=null; }
   try{ localStorage.setItem('ms-project-sheet', JSON.stringify(data)); }catch(e){}
-  const file = (window.__sheetMode==='detailed') ? 'Merchsmith Project Sheet (Detailed).html' : 'Merchsmith Quote.dc.html';
+  const file = (window.__sheetMode==='detailed') ? 'Merchsmith Project Sheet (Detailed).html' : (window.__sheetMode==='discount') ? 'Merchsmith Quote (Discounts).dc.html' : 'Merchsmith Quote.dc.html';
   const url=file+(window.__dlAuto?'#print=1':''); window.__dlAuto=0;
   const w=window.open(url,'_blank');
   if(!w){ location.href=url; }
@@ -4065,27 +4096,34 @@ window.__currentModalProduct = () => (typeof pmIndex!=='undefined' ? ordered[pmI
 </script>
 <script src="logos.js"></script>
 <script src="identity.js?v=3"></script>
-<script src="emails.js?v=14"></script>
+<script src="emails.js?v=17"></script>
 <script src="sidebar.js?v=44"></script>
-<script src="chrome.js?v=9"></script>
+<script src="chrome.js?v=10"></script>
 <script src="avatars.js"></script>
 <script src="comments.js"></script>
-<script src="project-brief.js?v=8"></script>
+<script src="project-brief.js?v=10"></script>
 <script src="ghost-access.js?v=1"></script>
 <script src="activity.js?v=2"></script>
-<script src="cust-lead.js?v=21"></script>
+<script src="cust-lead.js?v=25"></script>
 <script src="saved-replies.js?v=1"></script>
 <script src="erasure.js?v=1"></script>
-<script src="leads.js?v=42"></script>
+<script src="welcome-back.js?v=3"></script>
+<script src="leads.js?v=43"></script>
 <script src="org-data.js?v=13"></script>
 <script src="cust-brand.js?v=1"></script>
-<script src="sales-lit.js?v=4"></script>
+<script src="sales-lit.js?v=5"></script>
 <script>/* the customer's own brand (Organisations › Brand, read through cust-brand.js): their logo by the name in the
    breadcrumb */
 (function(){ if(!window.MSCBRAND) return; const pid=EMBED_PID||'autumn', P=window.DPROJ&&(DPROJ.raw||DPROJ.all)().find(x=>x.id===pid), cn=P?P.customer:'Citrix';
   const b=MSCBRAND.of(cn), e=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
   const co=document.querySelector('.crumb-org'); if(co){ co.innerHTML=MSCBRAND.mark(cn,20)+'<span>'+e(cn)+'</span>'; co.style.cssText='display:inline-flex;align-items:center;gap:7px'; }
-  /* (27 Nov) no customer tag under the title: the breadcrumb already shows the customer */ })();</script>
+  /* the customer's company chip under the project title (back 11 Dec): their logo and name, edged in their primary colour */
+  const tw=document.querySelector('.ptwrap'); if(tw&&cn&&!tw.querySelector('.pt-cust')){ const ref=document.getElementById('projRef');
+    const h=`<a class="pt-cust" href="Merchsmith Organisations.html#tab=customers" title="${e(cn)}" style="--cb:${e((b.colours&&b.colours.primary)||'var(--line-soft,#e4e7ec)')}">${MSCBRAND.mark(cn,16)}<span>${e(cn)}</span></a>`;
+    if(ref) ref.insertAdjacentHTML('afterend',h); else tw.insertAdjacentHTML('beforeend',h); } })();</script>
+<style>.pt-cust{display:inline-flex;align-items:center;gap:7px;font-size:12.5px;font-weight:700;color:var(--ink,#23231f);text-decoration:none;background:#fff;border:1.5px solid var(--cb);border-radius:999px;padding:3px 11px 3px 4px;line-height:1.2;}
+.pt-cust .cb-mark{border-radius:50%!important;} .pt-cust:hover{box-shadow:0 2px 8px rgba(20,22,45,.1);color:var(--ink,#23231f);}
+html.pm-scrolled .pt-cust{display:none;}</style>
 <script>/* Draft → Live (proj-state.js): status chip, the draft bar (Share your draft / Add collaborators / Make live), locked areas */
 (function(){ if(!window.MSPSTATE) return; MSPSTATE.mountProject({pid:EMBED_PID||'autumn',side:ROLE==='cust'?'cust':'dist',embed:EMBED}); 
   window.addEventListener('hashchange',()=>{ const n=decodeURIComponent((location.hash.match(/[#&]pid=([^&]+)/)||[])[1]||''); if(n&&n!==EMBED_PID) location.reload(); }); })();</script>

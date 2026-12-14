@@ -316,8 +316,18 @@ window.MSORGD=window.MSORGD||(function(){
     const lnk=a=>`<a href="${esc(a.h||'#')}">${esc(a.t)}</a>`;
     const isAdmin=(window.MSID&&MSID.current()==='admin');
 
-    const cols=(c.cols||[]).map(col=>{
-      const ls=(col.links||[]).filter(on); if(!ls.length&&!col.h) return '';
+    // store content pages (Distributor Settings › Pages): unpublished pages drop out; the distributor's own pages join their chosen column
+    const PM=(function(){ try{ return JSON.parse(localStorage.getItem('ms-page-meta')||'{}')||{}; }catch(e){ return {}; } })();
+    const CUS=(function(){ try{ return JSON.parse(localStorage.getItem('ms-site-custom')||'[]')||[]; }catch(e){ return []; } })();
+    const slugOf=h=>{ const m=/Page\.html[?#](?:[^#]*&)?p=([^&#]+)/.exec(h||''); return m?decodeURIComponent(m[1]):''; };
+    const live=a=>{ const sl=slugOf(a.h); return !sl||!PM[sl]||PM[sl].status!=='draft'; };
+    const ord=sl=>PM[sl]&&PM[sl].order!=null?PM[sl].order:999;
+    const colsCfg=JSON.parse(JSON.stringify(c.cols||[]));
+    if(window.MS_SCOPE!=='platform') CUS.filter(p=>PM[p.slug]&&PM[p.slug].status==='published'&&PM[p.slug].footer).sort((a,b)=>ord(a.slug)-ord(b.slug)).forEach(p=>{
+      const want=PM[p.slug].footer; let col=colsCfg.find(x=>x.h===want); if(!col){ col={h:want,links:[]}; colsCfg.push(col); }
+      if(!col.links.some(l=>slugOf(l.h)===p.slug)) col.links.push({t:p.title,h:PG+encodeURIComponent(p.slug),on:true}); });
+    const cols=colsCfg.map(col=>{
+      const ls=(col.links||[]).filter(on).filter(live); if(!ls.length&&!col.h) return '';
       return `<div class="msf-col"><h4>${esc(col.h)}</h4>${ls.map(lnk).join('')}</div>`;
     }).join('');
 
