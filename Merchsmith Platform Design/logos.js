@@ -8,6 +8,10 @@
   // ---- DISTRIBUTOR ----
   L.mojo = (h)=>wm(h, `<circle cx="13" cy="20" r="9" fill="#7B85C5"/><circle cx="27" cy="20" r="9" fill="#E8893A"/><circle cx="20" cy="20" r="9" fill="#2F8F5B" fill-opacity=".92"/>`, 'mojo', '#23231f', 44);
 
+  // square mark for Mojo Promotions (avatar-sized places: supplier Orders, Distributors) · Dec 2026
+  L['Mojo Promotions'] = (h)=>mark(h,'#fff', `<circle cx="13" cy="20" r="9" fill="#7B85C5"/><circle cx="27" cy="20" r="9" fill="#E8893A"/><circle cx="20" cy="20" r="9" fill="#2F8F5B" fill-opacity=".92"/>`, 'Mojo Promotions');
+  L['Northgate Merch'] = (h)=>mark(h,'#24344f', `<path d="M11 27V13l9 8 9-8v14" stroke="#9fd3c7" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`, 'Northgate Merch');
+
   // ---- CUSTOMERS ----
   L['Citrix'] = (h)=>mark(h,'#1f6f5c', `<path d="M6 24c4 0 4-5 8-5s4 5 8 5 4-5 8-5" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round"/><path d="M20 6l3 5h-6z" fill="#fff"/>`, 'Citrix');
   L['Northwind Ltd'] = (h)=>mark(h,'#2a3550', `<path d="M10 26V12l10 9V10" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="25" cy="12" r="2.4" fill="#7fd4d1"/>`, 'Northwind');
@@ -52,6 +56,11 @@
   window.MSLOGOS = {
     svg(name, h){ h=h||28; const fn=L[name]; return fn?fn(h):mark(h,'#8a8a93',`<text x="20" y="26" text-anchor="middle" font-size="16" fill="#fff" font-family="sans-serif" font-weight="700">${(name||'?')[0]}</text>`, name); },
     has(name){ return !!L[name]; },
-    names(){ return Object.keys(L); }
+    names(){ return Object.keys(L); },
+    // a square company mark for lists and tables: the brand mark when we have one, else coloured initials (Dec 2026)
+    mark(name, h){ h=h||24; name=String(name||''); const key=L[name]?name:(name==='Mojo'?'Mojo Promotions':null);
+      if(key) return `<span class="ms-orgmk" style="width:${h}px;height:${h}px;flex:none;display:inline-block;border-radius:${Math.round(h*.22)}px;overflow:hidden;box-shadow:0 0 0 1px rgba(16,24,40,.08)">${L[key](h)}</span>`;
+      const hue=[...name].reduce((a,c)=>(a*31+c.charCodeAt(0))>>>0,7)%360, ini=name.split(/\s+/).filter(Boolean).slice(0,2).map(w=>w[0]).join('').toUpperCase()||'?';
+      return `<span class="ms-orgmk ini" style="width:${h}px;height:${h}px;flex:none;display:inline-grid;place-items:center;border-radius:${Math.round(h*.22)}px;background:hsl(${hue} 42% 42%);color:#fff;font:800 ${Math.round(h*.38)}px/1 Mulish,sans-serif;letter-spacing:.02em">${ini}</span>`; }
   };
 })();

@@ -246,5 +246,5 @@ window.MSDDASH=window.MSDDASH||(function(){
   .dd-m li button{font:inherit;border:1.5px solid var(--line-soft);background:#fff;border-radius:8px;width:30px;height:28px;cursor:pointer;margin-left:4px;} .dd-m li button:disabled{opacity:.35;cursor:default;}
   .dd-ma{display:flex;gap:8px;align-items:center;margin-top:14px;} .dd-ma span{flex:1;} .dd-ma button{font:inherit;font-size:13px;font-weight:800;border:1.5px solid var(--line-soft);background:#fff;border-radius:10px;padding:8px 13px;cursor:pointer;} .dd-ma [data-ddreset]{border:0;padding-left:0;color:var(--periwinkle-deep);} .dd-ma .go{background:var(--periwinkle-deep);color:#fff;border-color:transparent;}`; document.head.appendChild(s); }
 
-  return {SECTIONS,ROLE_LAYOUT,ROLES,normRole,personRoles,team,layoutFor,html,wire};
+  return {SECTIONS,ROLE_LAYOUT,ROLES,normRole,personRoles,team,layoutFor,html,wire,style};   // style: shared with the supplier dashboard (sup-dash.js)
 })();

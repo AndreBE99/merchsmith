@@ -45,8 +45,9 @@ Collect, from the message or the conversation:
 5. Where the client sees the app (deployed dev URL) vs local, and how to log in as each role locally (ghost mode,
    dev profiles). Needed for the validation column.
 
-If a previous plan file for the same doc exists (e.g. `UPDATES-FIXES-TODO.md`, `*-PLAN.md`), read it: carry over
-decisions already taken and do not re-plan finished work unless the client re-opened it.
+**Previous plans — always end with exactly one plan.** Find every earlier plan file in the workspace root
+(`*-PLAN.md`, `UPDATES-FIXES-TODO.md`, any plan this skill wrote before, for this doc or an earlier round) and read
+each one fully. Build a carry-over list from them (see "Step 4b") before planning the new round.
 
 ## Step 1 — Read the whole doc, including screenshots
 
@@ -151,10 +152,27 @@ explaining where to find it.
 - Mark tasks that need the user before execution: migrations, new schema columns, new API keys/accounts, saving
   settings on a live tenant, anything touching production.
 
-## Step 5 — Write the plan file
+## Step 4b — Compact what is left from previous plans
 
-Write **one Markdown file** in the root of the workspace (e.g. `<DOC-SLUG>-PLAN.md`; reuse/update the existing file for
-the same doc). Structure:
+From every earlier plan, keep **everything that is not 100% resolved**; drop only what is verifiably finished.
+- Keep: `[ ]` pending, `[~]` partial (only the remaining part), `[?]` to verify, `[D]` decisions without an answer,
+  open questions, "needs the user" items (migrations, deploys, settings, keys), "verify on deployed env" steps not yet
+  ticked, reply texts not yet pasted in the doc, notes/comments marked pending, and the "Fuera de alcance" list.
+- Drop: `[x]` items whose verification is written down. A `[x]` with no verification note, or one the client re-opened
+  in the doc, is kept as `[?]`.
+- Merge: if a carried item matches a new doc item, fold it into that item (one task, thread kept, status = the more
+  open one). Otherwise place it in the matching phase of the new plan, marked `(arrastre: <old plan file> <old id>)`,
+  with its evidence, files, acceptance and reply draft carried over compactly (no history of finished sub-steps).
+- Decisions already taken in old plans are carried as facts (in the header or the task), not re-asked.
+- When unsure whether something was finished, keep it as `[?]` with what to check — never discard it silently.
+
+## Step 5 — Write the plan file (the only one)
+
+Write **one Markdown file** in the root of the workspace (e.g. `<DOC-SLUG>-PLAN.md`). It contains the new round
+plus every carry-over item from Step 4b. Then **delete the previous plan files** (`rm`, they are in git history if
+tracked), after checking that each old open item appears in the new plan (list old IDs → new IDs in a "Arrastre"
+section). If the new file name equals an old one, overwrite it. After this step exactly one plan file must exist.
+This deletion of old plan files is the only file removal the skill does. Structure:
 
 ```markdown
 # <Doc title> — plan por fases (<round/date>)
@@ -179,6 +197,8 @@ Inventario: N puntos (NEW a · REOPENED b · CLAIMED-DONE c · PARTIAL d · DECI
   - Validación: <env, role, record, what to look at>
   - Respuesta para el doc: ✅ <one line>
 
+## Arrastre de planes anteriores
+- <old file> <old id> → <new id> (o "fusionado en X" / "descartado: verificado [x] el <fecha>")
 ## Orden recomendado
 ## Fuera de alcance (para más adelante)
 ```
@@ -187,7 +207,7 @@ Use the user's language for the plan body; keep quotes from the doc verbatim.
 
 ## Step 6 — Report
 
-Send a short message: where the plan file is, item counts by status, the Phase 0 questions (they are what the user
+Send a short message: where the plan file is, which old plan files were deleted and how many open items were carried over, item counts by status, the Phase 0 questions (they are what the user
 needs to act on first), anything you could not verify and why (no access, missing login, unreadable screenshot), and
 the recommended first task. Offer to start executing **one task at a time** — but do not start without the user's go.
 
@@ -227,7 +247,7 @@ them like this, every time:
 
 ## Rules
 
-- Read-only: no edits to source, no migrations, no DB writes, no settings saved, no commits/deploys. Temporary scripts
+- Read-only: apart from writing the plan and deleting the superseded plan files, no edits to source, no migrations, no DB writes, no settings saved, no commits/deploys. Temporary scripts
   for read-only queries go in the scratchpad and are deleted after use; never print secrets.
 - Never mark something done because the code "should" work — say what was verified and how.
 - Do not plan reference/design changes the doc does not request.

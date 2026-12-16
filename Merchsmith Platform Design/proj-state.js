@@ -75,7 +75,7 @@ window.MSPSTATE=window.MSPSTATE||(function(){
   /* ---------- notifications ---------- */
   function notify(role,n){ const go=()=>{ try{ MSNOTIF.push(role,Object.assign({group:'proj:'+(n.pid||'')},n)); }catch(e){} };
     if(window.MSNOTIF) return go();
-    let s=document.querySelector('script[data-psx-notif]'); if(!s){ s=document.createElement('script'); s.src='notifications.js?v=16'; s.setAttribute('data-psx-notif',''); document.body.appendChild(s); }
+    let s=document.querySelector('script[data-psx-notif]'); if(!s){ s=document.createElement('script'); s.src='notifications.js?v=17'; s.setAttribute('data-psx-notif',''); document.body.appendChild(s); }
     s.addEventListener('load',go); }
   const url=id=>'Merchsmith Project - Autumn Giveaways.html'+(id&&id!=='autumn'?'#pid='+encodeURIComponent(id):'');
   const roleOf=org=>org==='mojo'?'distributor':'customer';

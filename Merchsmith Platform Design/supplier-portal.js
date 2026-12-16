@@ -2,7 +2,7 @@
    supplier-portal.js — the supplier's own area inside the app
    shell. Sections are hash-driven so the left rail can deep-link:
      #tab=products  (default) · #tab=approvals · #tab=history
-     #tab=billing   → Finance
+     (#tab=billing redirects to Finance › Invoices: placement billing is Platform Admin only)
    Reads the shared catalogue (window.MSCAT) and writes approvals
    back through it, so platform admin sees the same record.
    The products table deliberately mirrors the admin product
@@ -30,17 +30,25 @@
   const mine=()=>MSCAT.all().filter(p=>p.supplier===SUP);
   const myLog=()=>MSCAT.curLog().filter(e=>e.supplier===SUP);
 
-  const KEY='ms-sup-mandate';
-  const mandate=()=>{ try{ return JSON.parse(localStorage.getItem(KEY)||'null'); }catch(e){ return null; } };
-  const saveMandate=m=>{ try{ localStorage.setItem(KEY,JSON.stringify(m)); }catch(e){} };
 
   /* ---------- hash routing (the rail deep-links into these) ---------- */
-  const TITLES={products:'Your products',approvals:'Placement approvals',history:'Placement history',billing:'Placement billing',profile:'Organisation profile'};
+  const TITLES={enquiries:'Enquiries',replies:'Saved replies',team:'Your team',feed:'Product feed',performance:'Performance',closures:'Closures & holidays',reservations:'Stock reservations',distributors:'Distributors',account:'Account',contacts:'Order contacts',bank:'Bank details',invoices:'Invoices',payments:'Payments',statements:'Statements',orders:'Purchase orders',products:'Your products',approvals:'Placement approvals',history:'Placement history',profile:'Organisation profile'};
   function route(){
     const h=location.hash.replace(/^#/,''), q={};
     h.split('&').forEach(kv=>{ const [k,v]=kv.split('='); if(k) q[k]=decodeURIComponent(v||''); });
-    return {tab:TITLES[q.tab]?q.tab:'products', f:q.f||''};
+    return {tab:TITLES[q.tab]?q.tab:'products', s:q.s||'', pid:q.pid||'', f:q.f||'', po:q.po||'', from:q.from||'', ref:q.ref||'', item:q.item||''};
   }
+  // section headings (Dec 2026): each rail section that has several areas shows its name as the page title and its areas as tabs,
+  // in the same groups, order and names as the left menu (sidebar.js), like Distributor Settings and Finance. Saved replies sits in
+  // Enquiries and in Settings › Operations; '&s=set' keeps it under Settings when opened from there.
+  const SECTS=[
+    {k:'enq',t:'Enquiries',groups:[['',[['enquiries','Enquiries'],['reservations','Stock reservations'],['replies','Saved replies']]]]},
+    {k:'prod',t:'Products',groups:[['',[['products','Your products'],['approvals','Approvals'],['history','Placement history'],['feed','Product feed']]]]},
+    {k:'fin',t:'Finance',groups:[['',[['invoices','Invoices'],['payments','Payments'],['statements','Statements']]]]},
+    {k:'set',t:'Settings',groups:[['Organisation',[['profile','Organisation profile'],['team','Your team'],['account','Account'],['bank','Bank details']]],['Operations',[['contacts','Order contacts'],['closures','Closures & holidays'],['replies','Saved replies']]]]}];
+  const sectOf=(tab,s)=>tab==='replies'?SECTS.find(x=>x.k===(s==='set'?'set':'enq')):SECTS.find(x=>x.groups.some(g=>g[1].some(a=>a[0]===tab)));
+  const sectTabs=(S,tab)=>`<nav class="settabs${S.groups.length>1?' settings-grouped':''}" aria-label="${S.t}">${S.groups.map(([g,L])=>{ const a=L.map(([k,l])=>`<a class="settab${k===tab?' active':''}" href="#tab=${k}${S.k==='set'&&k==='replies'?'&s=set':''}"${k===tab?' aria-current="page"':''}>${l}</a>`).join('');
+    return g?`<div class="setgroup"><span class="setgrp">${g}</span><div class="setgroup-tabs">${a}</div></div>`:a; }).join('')}</nav>`;
   let filt='';
 
   const badge=p=>{
@@ -55,8 +63,11 @@
     ? `<span class="${cls}"><img src="${esc(p.image)}" alt="" loading="lazy" decoding="async" onerror="this.parentNode.textContent='${esc(p.name.slice(0,1))}'"></span>`
     : `<span class="${cls}">${esc(p.name.slice(0,1))}</span>`;
 
-  const NOTICE=`<div class="notice"><svg><use href="#s-warn"/></svg>
-    <p><b>Placement is free — nothing is being charged.</b> Recommended and Featured placement costs you nothing during MVP. The fees shown throughout are a <b>Phase 2</b> model, displayed so you can see exactly how billing will work when it is switched on. You will be told well before any first collection.</p></div>`;
+  const NOTICE='';
+
+  // the notice shows until the supplier closes it, except on Placement billing where it always shows (supplier audit S7)
+  // placement charges are for Merchsmith Platform Admin only (Dec 2026): suppliers never see fees, billing or the notice about them
+  const NOTE=()=>'';
 
   /* ---------- products ---------- */
   let q='';
@@ -65,14 +76,14 @@
     const live=all.filter(p=>p.curation&&p.curation.approval==='approved');
     const feat=live.filter(p=>p.curation.tier==='featured');
     const pend=all.filter(p=>p.curation&&p.curation.approval==='pending');
-    const monthly=live.reduce((s,p)=>s+MSCAT.feeFor(p),0);
     const F={'':()=>true,
       rec:p=>p.curation&&p.curation.approval==='approved'&&p.curation.tier!=='featured',
       feat:p=>p.curation&&p.curation.approval==='approved'&&p.curation.tier==='featured',
       pend:p=>p.curation&&p.curation.approval==='pending',
       out:p=>!p.curated};
     let rows=all.filter(F[filt]||F['']);
-    if(q){ const s=q.toLowerCase(); rows=rows.filter(p=>p.name.toLowerCase().includes(s)||String(p.code||'').toLowerCase().includes(s)); }
+    const CODE=p=>window.MSSUPPROD?MSSUPPROD.codeOf(p):(p.code||'');
+    if(q){ const s=q.toLowerCase(); rows=rows.filter(p=>p.name.toLowerCase().includes(s)||String(CODE(p)).toLowerCase().includes(s)); }
     // Raw catalogue order buries everything a supplier cares about: on a 2,647-product
     // feed the placed and imaged records can all sit past index 2000, so a hard slice
     // shows 300 unplaced, image-less rows. Rank before slicing — Featured, then
@@ -85,31 +96,29 @@
     const shown=rows.slice(0,300);
     const CH=[['','All',all.length],['rec','Recommended',live.length-feat.length],['feat','Featured',feat.length],
       ['pend','Awaiting you',pend.length],['out','Not in range',all.filter(p=>!p.curated).length]];
-    return `${NOTICE}
+    return `${NOTE()}
     <div class="statbar">
       <div class="sb"><b>${all.length.toLocaleString()}</b><span>Products ingested</span></div>
       <div class="sb"><b>${live.length.toLocaleString()}</b><span>In the range</span></div>
       <div class="sb"><b>${feat.length.toLocaleString()}</b><span>Featured</span></div>
-      <div class="sb"><b>${gbp0(monthly)}</b><span>Projected fee / mo · Phase 2</span></div>
+      <div class="sb"><b>${pend.length.toLocaleString()}</b><span>Awaiting you</span></div>
     </div>
     <div class="toolbar">
       <div class="search"><svg class="icn"><use href="#s-search"/></svg><input id="supQ" placeholder="Search your products by name or code…" value="${esc(q)}"></div>
       <div class="fbtns">${CH.map(([k,l,n])=>`<button class="fbtn ${filt===k?'on':''}" data-f="${k}">${l} · ${n.toLocaleString()}</button>`).join('')}</div>
     </div>
     <div class="prodtbl-wrap"><table class="prodtbl">
-      <thead><tr><th>Product</th><th>Code</th><th>Department</th><th>Placement</th><th class="num">Fee / mo</th><th>Live since</th><th class="num">Months billed</th></tr></thead>
+      <thead><tr><th>Product</th><th>Code</th><th>Department</th><th>Placement</th><th>Live since</th></tr></thead>
       <tbody>${shown.length?shown.map(p=>{
         const c=p.curation, livep=c&&c.approval==='approved';
-        return `<tr>
+        return `<tr data-pid="${esc(p.id)}" title="See ${esc(p.name)}’s details">
         <td><span class="orgcell">${thumb(p,'prodthumb')}<span><span class="pname">${esc(p.name)}</span><span class="pmeta">${esc(p.brand||p.supplier)}</span></span></span></td>
-        <td class="mono">${esc(p.code||'—')}</td>
+        <td class="mono">${esc(CODE(p)||'—')}</td>
         <td>${esc(p.dept||'—')}</td>
         <td>${badge(p)}</td>
-        <td class="num">${livep?`<b>${gbp0(MSCAT.feeFor(p))}</b>`:'—'}</td>
         <td>${livep?fmtD(c.addedAt):'—'}</td>
-        <td class="num">${livep?MSCAT.monthsBilled(p):'—'}</td>
       </tr>`; }).join('')
-      :`<tr><td colspan="7"><div class="empty">Nothing matches that filter.</div></td></tr>`}</tbody>
+      :`<tr><td colspan="5"><div class="empty">Nothing matches that filter.</div></td></tr>`}</tbody>
     </table></div>
     ${rows.length>300?`<p class="tblfoot">Showing the first 300 of ${rows.length.toLocaleString()}.</p>`:''}`;
   }
@@ -117,14 +126,13 @@
   /* ---------- approvals ---------- */
   function approvalsHTML(){
     const pend=mine().filter(p=>p.curation&&p.curation.approval==='pending');
-    const r=MSCAT.curRates();
-    if(!pend.length) return `${NOTICE}<div class="card" style="margin-top:18px"><h2>Nothing waiting on you</h2>
+    if(!pend.length) return `${NOTE()}<div class="card" style="margin-top:18px"><h2>Nothing waiting on you</h2>
       <div class="empty">No placements awaiting approval.</div></div>`;
-    return `${NOTICE}<div class="card" style="margin-top:18px">
+    return `${NOTE()}<div class="card" style="margin-top:18px">
       <h2>${pend.length} placement${pend.length===1?'':'s'} awaiting your approval</h2>
-      <p class="ch">Each of these has passed assessment. Accepting adds it to the Recommended range every distributor trades from. <b>Placement is free during MVP</b> — the fee shown is the Phase 2 rate, given for transparency; nothing is charged today. When billing is switched on it runs in whole months, and withdrawing a product costs one further whole month. Declining changes nothing else in your account.</p>
+      <p class="ch">Each of these has passed assessment. Accepting adds it to the Recommended range every distributor trades from. You can withdraw a product at any time.</p>
       <div class="appr">${pend.map(p=>{
-        const t=p.curation.tier, fee=t==='featured'?r.featured:r.standard;
+        const t=p.curation.tier;
         return `<div class="apprrow">
           ${thumb(p,'apprthumb')}
           <div class="apprmain">
@@ -132,10 +140,6 @@
             <span class="meta">${esc(p.code||'')}${p.code?' · ':''}${esc(p.dept||'')} · proposed ${fmtD(p.curation.requestedAt)}</span>
             <div class="apprterms">
               <span class="pill ${t==='featured'?'feat':''}">${t==='featured'?'Featured placement':'Recommended placement'}</span>
-              <span class="pill fee">${gbp0(fee)} / month <em style="font-style:normal;opacity:.75">from Phase 2</em></span>
-              <span class="pill">Free during MVP</span>
-              <span class="pill">Whole months only</span>
-              <span class="pill">Withdrawal costs one further month</span>
             </div>
           </div>
           <div class="apprbtns">
@@ -155,84 +159,73 @@
       <h2>Placement history</h2>
       ${log.length?`<div class="tl">${log.map(e=>{
         const a=ACT[e.act]||['',e.act]; const tierL=e.tier==='featured'?'Featured':'Recommended';
-        const bill=e.act==='removed'&&e.billedTo&&new Date(e.billedTo)>new Date();
         return `<div class="tlrow">
           <div class="tldate">${fmtD(e.at)}</div>
           <div class="tlmark ${a[0]}"><i></i></div>
-          <div class="tltx"><b>${esc(e.name)}</b> ${a[1]} the ${tierL} range${bill?`<span class="tlmin">Final whole month billed to ${fmtS(e.billedTo)}</span>`:''}</div>
+          <div class="tltx"><b>${esc(e.name)}</b> ${a[1]} the ${tierL} range</div>
         </div>`; }).join('')}</div>`
       :`<div class="empty">No placement changes recorded yet.</div>`}
     </div>`;
   }
 
-  /* ---------- billing (Finance) ---------- */
-  function billingHTML(){
-    const live=mine().filter(p=>p.curation&&p.curation.approval==='approved');
-    const feat=live.filter(p=>p.curation.tier==='featured');
-    const r=MSCAT.curRates();
-    const stdTot=live.filter(p=>p.curation.tier!=='featured').reduce((s,p)=>s+MSCAT.feeFor(p),0);
-    const featTot=feat.reduce((s,p)=>s+MSCAT.feeFor(p),0);
-    const closing=myLog().filter(e=>e.act==='removed'&&e.billedTo&&new Date(e.billedTo)>new Date());
-    const closeTot=closing.reduce((s,e)=>s+(+r[e.tier]||0),0);
-    const m=mandate();
-    const next=(()=>{ const d=new Date(); d.setMonth(d.getMonth()+1,1); return d; })();
-    return `${NOTICE}
-    <div class="bill" style="margin-top:18px">
-      <div class="card">
-        <h2>Monthly invoice</h2>
-        <p class="ch"><b>Nothing is being charged today.</b> This is the invoice you would receive once Phase 2 billing is switched on. It is <b>charged in whole months</b>: a part month is billed in full, and withdrawing a product costs one further whole month.</p>
-        <div class="kv">
-          <span class="k">Recommended placements</span><span class="v">${live.length-feat.length} product${live.length-feat.length===1?'':'s'} · ${gbp0(stdTot)}</span>
-          <span class="k">Featured placements</span><span class="v">${feat.length} product${feat.length===1?'':'s'} · ${gbp0(featTot)}</span>
-          ${closing.length?`<span class="k">Withdrawn · final whole month</span><span class="v">${closing.length} · ${gbp0(closeTot)}</span>`:''}
-        </div>
-        <div class="invtot"><span class="lbl">Projected · not charged</span><b>${gbp0(stdTot+featTot+closeTot)}</b></div>
-        <p class="ch" style="margin:14px 0 0">If billing were live, the next collection would be <b>${next.toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'})}</b>.</p>
-      </div>
-      <div class="card">
-        <h2>Direct Debit mandate</h2>
-        <div class="mandate ${m?'set':''}">
-          <div class="mrow">
-            <span class="st"><svg class="icn"><use href="#${m?'s-check':'s-card'}"/></svg></span>
-            <div><b>${m?'Mandate active':'No mandate set up'}</b>
-            <span>${m?`${esc(m.bank)} ending ${esc(m.last4)} · set up ${fmtD(m.at)}`:'Required before the first collection'}</span></div>
-          </div>
-          ${m?`<div class="kv">
-              <span class="k">Account name</span><span class="v">${esc(m.name)}</span>
-              <span class="k">Reference</span><span class="v">${esc(m.ref)}</span>
-              <span class="k">Collection day</span><span class="v">1st of the month</span>
-            </div>
-            <div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap">
-              <button class="btn2 gh" id="mdChange">Replace mandate</button>
-              <button class="btn2 gh" id="mdCancel">Cancel mandate</button>
-            </div>`
-          :`<button class="btn2 go" id="mdSet" style="width:100%;margin-top:4px">Set up Direct Debit with Stripe</button>`}
-          <span class="stripe"><svg class="icn" style="width:14px;height:14px"><use href="#s-lock"/></svg>Handled by Stripe · Merchsmith never sees your bank details</span>
-        </div>
-      </div>
-    </div>`;
-  }
+  /* Placement billing (Phase 2 model, Direct Debit mandate) was removed from the supplier side in Dec 2026: it is for Merchsmith Platform Admin only. */
 
   /* ---------- render ---------- */
+  // Enquiries (Dec 2026, supplier audit S1): stock checks, delivery dates and quote requests from distributors (sup-work.js, MSSUPENQ)
+  let enqF='open';
+  function enquiriesHTML(){ const E=window.MSSUPENQ; if(!E) return '<div class="card">Enquiries aren’t available on this page.</div>';
+    const DF=window.MSSUPDIST?MSSUPDIST.get():'', L=E.list({supplier:SUP}).filter(e=>!DF||(e.from||'Mojo Promotions')===DF), open=L.filter(e=>e.status==='open'), shown=enqF==='open'?open:L.filter(e=>e.status==='answered');
+    const TY={stock:['Stock check','b-rec'],delivery:['Delivery date','b-feat'],quote:['Quote request','b-pend']};
+    const due=e=>{ const d=new Date(e.due||e.at), late=e.status==='open'&&d<new Date(); return `<span style="color:${late?'#b42318':'var(--text-soft)'};font-weight:${late?800:600}">${late?'Overdue · ':''}${d.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})}${d.getHours()?' '+d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}):''}</span>`; };
+    return `<p class="psub" style="margin:-6px 0 16px">Distributors ask you to confirm stock, delivery dates and prices here. Your answer goes straight back to them.</p>
+      <div class="segs" style="display:flex;gap:6px;margin:0 0 14px;flex-wrap:wrap;align-items:center">${window.MSSUPDIST?MSSUPDIST.select(SUP,'sp-dsel'):''}${[['open','To answer',open.length],['answered','Answered',L.length-open.length]].map(([k,l,n])=>`<button class="pill${enqF===k?' on':''}" data-enqf="${k}" style="font:inherit;font-weight:700;font-size:13px;border-radius:999px;padding:7px 14px;cursor:pointer;border:1.5px solid ${enqF===k?'var(--ink)':'var(--line-soft)'};background:${enqF===k?'var(--ink)':'#fff'};color:${enqF===k?'#fff':'var(--ink)'}">${l} · ${n}</button>`).join('')}</div>
+      ${shown.length?`<div class="prodtbl-wrap" style="max-height:none"><table class="prodtbl" style="min-width:900px"><thead><tr><th>Enquiry</th><th>Product</th><th>Quantity</th><th>From</th><th>${enqF==='open'?'Answer by':'Your answer'}</th><th></th></tr></thead><tbody>
+        ${shown.map(e=>`<tr><td><span class="badge ${TY[e.type][1]}">${TY[e.type][0]}</span></td><td><b>${esc(e.product)}</b>${e.variant?`<div style="font-size:12px;color:var(--text-soft)">${esc(e.variant)}</div>`:''}${e.notes?`<div style="font-size:12px;color:var(--text-soft);max-width:340px">“${esc(e.notes)}”</div>`:''}</td>
+          <td>${e.qty?Number(e.qty).toLocaleString('en-GB'):'—'}${e.type==='delivery'&&e.needBy?`<div style="font-size:12px;color:var(--text-soft)">by ${new Date(e.needBy).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})}</div>`:''}</td>
+          <td><div style="display:flex;gap:9px;align-items:flex-start">${(window.MSLOGOS&&MSLOGOS.mark?MSLOGOS.mark(e.from,26):'')}<div>${esc(e.from)}<div style="font-size:12px;color:var(--text-soft)">${esc(e.by||'')}${e.project?' · '+esc(e.project):''}${e.to?'<br>Emailed to '+esc(e.to):''}</div></div></div></td>
+          <td>${e.status==='open'?due(e):`<b>${esc(E.replyText(e))}</b><div style="font-size:12px;color:var(--text-soft)">${esc(e.reply&&e.reply.by||'')} · ${new Date(e.reply&&e.reply.at||e.at).toLocaleDateString('en-GB',{day:'numeric',month:'short'})}</div>`}</td>
+          <td style="text-align:right">${e.status==='open'?`<button class="btn-p" data-enqr="${esc(e.id)}" style="font:inherit;font-weight:800;font-size:13px;border:0;border-radius:10px;padding:8px 14px;cursor:pointer;background:var(--periwinkle-deep);color:#fff">Reply</button>`:''}</td></tr>`).join('')}</tbody></table></div>`
+        :`<div class="card"><h3 style="margin:0 0 4px">${enqF==='open'?'Nothing to answer':'No answered enquiries yet'}</h3><p style="margin:0;color:var(--text-soft)">${enqF==='open'?'When a distributor asks you to check stock, confirm a delivery date or quote, it shows here.':'Enquiries you answer move here.'}</p></div>`}`; }
+  // old links from purchase-order emails (#tab=orders&po=…): open the order in Orders instead
+  function poRedirect(po){ try{ const O=JSON.parse(localStorage.getItem('ms-orders')||'[]'), X=JSON.parse(localStorage.getItem('ms-order-ops')||'{}');
+      for(const o of O){ const x=X[o.id]||{}; const n=String(po).replace(/^PO-/,'').split('-')[0];
+        if(String(o.ref||'').replace('MS-','')===n){ location.replace('Merchsmith Orders.html#order='+o.id); return true; } } }catch(e){}
+    location.replace('Merchsmith Orders.html'); return true; }
   function render(){
-    const {tab,f}=route();
+    const {tab,f,po,from,ref,item,pid,s:sq}=route();
+    if(tab==='orders'){ poRedirect(po); return; }
+    if(/[#&]tab=billing\b/.test(location.hash)){ location.replace('Merchsmith Supplier Portal.html#tab=invoices'); return; }   /* placement billing is Platform Admin only */
     if(f&&f!==filt) filt=f;
     const root=document.getElementById('supRoot'); if(!root) return;
+    const SECT=sectOf(tab,sq);
     const pend=mine().filter(p=>p.curation&&p.curation.approval==='pending').length;
     const SUBS={products:'Every product we have ingested from your feed, and where each one stands in the Recommended range.',
-      approvals:'Placements Merchsmith has proposed, with the tier, charge and terms attached to each.',
+      approvals:'Products Merchsmith has proposed for the Recommended range, waiting for you to accept.',
       history:'A dated record of every placement change affecting your products.',
-      billing:'What you would be charged each month once Phase 2 billing starts, and the Direct Debit mandate it would be collected against. Nothing is charged today.'};
+};
+    if(!document.getElementById('spDselCss')){ const c=document.createElement('style'); c.id='spDselCss'; c.textContent='.sp-dsel{font:inherit;font-weight:700;font-size:13px;border:1.5px solid var(--line-soft,#e6e4dc);border-radius:999px;padding:6px 12px;background:#fff;color:var(--ink);margin-right:4px;cursor:pointer}'; document.head.appendChild(c); }
     root.innerHTML=`<div class="phead"><div>
-        <h1 class="ptitle">${TITLES[tab]}</h1>
-        <p class="psub"><a href="Merchsmith Recommended Standard.html">How products are chosen →</a></p>
+        <h1 class="ptitle">${SECT?SECT.t:TITLES[tab]}</h1>
+
       </div></div>
-      ${tab==='profile'?'<div id="orgProfileMount"></div>':tab==='products'?productsHTML():tab==='approvals'?approvalsHTML():tab==='history'?historyHTML():billingHTML()}`;
-    if(tab==='profile'&&window.MSORG){ const el=document.getElementById('orgProfileMount'); el.innerHTML=MSORG.panelHTML('supplier')+(window.MSSPLIT?(()=>{ const sn=(MSORG.name&&MSORG.name('supplier'))||'Lumen Goods', R=MSSPLIT.rate(sn); return `<section class="sp-carr"><div><h3>Carriage &amp; delivery limits</h3><p>Used when a distributor splits one product across several addresses. First delivery £${(+R.first).toFixed(2)} · each extra £${(+R.extra).toFixed(2)} · minimum ${R.minPerDrop} per delivery · up to ${R.maxDrops} addresses.</p></div><button type="button" class="btn ghost" data-spcarr="${sn.replace(/"/g,'&quot;')}">Edit</button></section>`; })():'')+(window.MSTWO?(()=>{ const sn=(MSORG.name&&MSORG.name('supplier'))||'Lumen Goods', cf=MSTWO.decorCfg(sn), gi=MSTWO.goodsIn(sn); return `<section class="sp-carr"><div><h3>Decorating &amp; goods in</h3><p>${cf.accepts===false?'You don’t accept blank stock from other suppliers.':'You accept blank stock from other suppliers to decorate.'} Goods in: ${gi.slice(0,3).join(', ')} · overs ${cf.overs??3}% · decorating lead ${cf.brandLead??5} days.</p></div><button type="button" class="btn ghost" data-spdecor="${sn.replace(/"/g,'&quot;')}">Edit</button></section>`; })():'');
-      const db=el.querySelector('[data-spdecor]'); if(db) db.onclick=()=>MSTWO.decorEditor(db.dataset.spdecor,()=>render()); const cb=el.querySelector('[data-spcarr]'); if(cb) cb.onclick=()=>MSSPLIT.openEditor(cb.dataset.spcarr,{onSave:()=>render()}); MSORG.wire(el,'supplier'); }
+      ${SECT?sectTabs(SECT,tab):''}
+      ${tab==='team'?'<iframe class="teamframe" src="Merchsmith Team.html?embed=1" title="Your team"></iframe>':window.MSSUPENQUI&&MSSUPENQUI.TABS[tab]?MSSUPENQUI.html(tab,SUP):tab==='feed'&&window.MSSUPPROD?MSSUPPROD.feedHTML(SUP,mine()):window.MSSUPX&&MSSUPX.TABS[tab]?MSSUPX.html(tab,SUP):window.MSSUPACC&&MSSUPACC.TABS[tab]?MSSUPACC.html(tab,SUP):tab==='enquiries'?enquiriesHTML():tab==='profile'?'<div id="orgProfileMount"></div>':tab==='products'?(window.MSSUPCAT?MSSUPCAT.html(SUP,mine()):productsHTML()):tab==='approvals'?approvalsHTML():tab==='history'?historyHTML():''}`;
+    if(tab==='profile'&&window.MSORG){ const el=document.getElementById('orgProfileMount'); el.innerHTML=MSORG.panelHTML('supplier');   /* Carriage & delivery limits and Decorating & goods in removed from the supplier profile (Dec 2026 comments) */
+      MSORG.wire(el,'supplier'); }
     const ch=document.getElementById('crumbHere'); if(ch) ch.textContent=TITLES[tab];
     const cs=document.getElementById('crumbSup'); if(cs) cs.textContent=SUP;
     document.title='Merchsmith — '+TITLES[tab];
+    if(window.MSSUPACC&&MSSUPACC.TABS[tab]) MSSUPACC.wire(tab,root,SUP,render,toast);
+    if(window.MSSUPX&&MSSUPX.TABS[tab]) MSSUPX.wire(tab,root,SUP,render,toast);
+    if(window.MSSUPENQUI&&MSSUPENQUI.TABS[tab]) MSSUPENQUI.wire(tab,root,SUP,render,toast);   /* Enquiries page + Saved replies (sup-enquiries.js, Dec 2026) */   /* Performance · Closures · Reservations · Distributors (sup-extras.js, Phase 3) */
+    if(tab==='feed'&&window.MSSUPPROD) MSSUPPROD.wireFeed(root,SUP,render,toast);
+    if(window.MSSUPPROD) root.querySelectorAll('tr[data-pid]').forEach(tr=>tr.onclick=()=>{ const p=MSCAT.get(tr.dataset.pid); if(p) MSSUPPROD.open(p,SUP); });
+    if(tab==='products'&&window.MSSUPCAT) MSSUPCAT.wire(root,SUP,mine(),render);   /* gallery / table, filters, preview with previous / next (sup-catalog.js) */
+    { const nb=root.querySelector('.notice'); if(nb&&tab!=='billing'&&!nb.querySelector('.ntc-x')){ const x=document.createElement('button'); x.className='ntc-x'; x.type='button'; x.textContent='Got it'; x.style.cssText='margin-left:auto;align-self:center;font:inherit;font-weight:800;font-size:12.5px;border:1.5px solid currentColor;background:none;color:inherit;border-radius:9px;padding:6px 12px;cursor:pointer;flex:none'; x.onclick=()=>{ try{ localStorage.setItem('ms-sup-notice-x','1'); }catch(e){} render(); }; nb.appendChild(x); } }
+    if(pid&&window.MSSUPPROD&&!document.querySelector('.spd-scrim')){ const p=MSCAT.get(pid); if(p) MSSUPPROD.open(p,SUP); history.replaceState(null,'',location.pathname+location.search+'#tab='+tab); }   /* Settings + Finance tabs (sup-account.js, supplier audit S5/S6) */
+    if(window.MSSUPDIST&&!(window.MSSUPENQUI&&MSSUPENQUI.TABS[tab])) MSSUPDIST.wire(root,render);   /* distributor filter, shared with Orders and Finance */
+    root.querySelectorAll('[data-enqf]').forEach(b=>b.onclick=()=>{ enqF=b.dataset.enqf; render(); });
+    root.querySelectorAll('[data-enqr]').forEach(b=>b.onclick=()=>window.MSSUPENQ&&MSSUPENQ.reply(b.dataset.enqr,e=>{ toast('Sent to '+e.from+' · '+MSSUPENQ.replyText(e)); render(); }));
 
     const wrapEl=root.querySelector('.prodtbl-wrap'), theadEl=root.querySelector('.prodtbl thead');
     if(wrapEl&&theadEl) wrapEl.onscroll=()=>{ theadEl.style.transform='translateY('+wrapEl.scrollTop+'px)'; };
@@ -245,19 +238,8 @@
       toast(`“${p?p.name:'Product'}” is live in the Recommended range`); render(); });
     root.querySelectorAll('[data-decl]').forEach(b=>b.onclick=()=>{
       const p=MSCAT.get(b.dataset.decl);
-      if(!confirm(`Decline the placement for “${p?p.name:'this product'}”?\n\nIt stays in the Merchsmith catalogue and nothing is charged. Merchsmith may propose it again later.`)) return;
+      if(!confirm(`Decline the placement for “${p?p.name:'this product'}”?\n\nIt stays in the Merchsmith catalogue. Merchsmith may propose it again later.`)) return;
       MSCAT.declineCurated(b.dataset.decl,'Declined by supplier'); toast('Placement declined'); render(); });
-
-    const set=root.querySelector('#mdSet')||root.querySelector('#mdChange');
-    if(set) set.onclick=()=>{                       // stand-in for Stripe's hosted mandate flow
-      const name=prompt('Account holder name:', (mandate()||{}).name||SUP); if(name===null) return;
-      const last4=prompt('Last 4 digits of the account number:', (mandate()||{}).last4||''); if(last4===null) return;
-      saveMandate({name:name.trim()||SUP, bank:'Barclays', last4:String(last4).replace(/\D/g,'').slice(-4)||'0000',
-        ref:'MS-DD-'+String(Math.abs([...SUP].reduce((h,c)=>h*31+c.charCodeAt(0),7))%900000+100000), at:new Date().toISOString()});
-      toast('Direct Debit mandate set up'); render(); };
-    const can=root.querySelector('#mdCancel');
-    if(can) can.onclick=()=>{ if(!confirm('Cancel the Direct Debit mandate?\n\nYou will need to set one up again before charging begins.')) return;
-      try{ localStorage.removeItem(KEY); }catch(e){} toast('Mandate cancelled'); render(); };
 
     if(pend&&tab!=='approvals'){ /* the rail carries the count; nothing else to do here */ }
   }

@@ -16,7 +16,7 @@
   if(!d.querySelector('link[href*="ui-polish.css"]')){ const l=d.createElement('link'); l.rel='stylesheet'; l.href='ui-polish.css?v=51'; (d.head||h).appendChild(l); }
   if(!d.querySelector('script[src*="ui-polish-icons.js?v=2"]')){ const s=d.createElement('script'); s.src='ui-polish-icons.js?v=2'; (d.head||h).appendChild(s); }
   /* platform search (header search, results panel, list boxes) on every page */
-  if(!d.querySelector('script[src*="search.js"]')){ const s=d.createElement('script'); s.src='search.js?v=11'; (d.head||h).appendChild(s); }
+  if(!d.querySelector('script[src*="search.js"]')){ const s=d.createElement('script'); s.src='search.js?v=13'; (d.head||h).appendChild(s); }
   /* one calendar design for every date field (ms-datepicker.js) */
   if(!d.querySelector('script[src*="ms-datepicker.js"]')){ const s=d.createElement('script'); s.src='ms-datepicker.js?v=2'; (d.head||h).appendChild(s); }
 })();
@@ -204,7 +204,7 @@ window.MSFavPick=function(){ try{ const plat=window.MS_SCOPE==='platform'||/Admi
 }catch(e){} })();
 
 /* notifications (bell + toasts) on every page */
-(function(){ if(window.MSNOTIF||document.querySelector('script[src*="notifications.js"]')) return; const add=()=>{ if(window.MSNOTIF||document.querySelector('script[src*="notifications.js"]')) return; const s=document.createElement('script'); s.src='notifications.js?v=14'; document.body.appendChild(s); }; document.readyState==='loading'?document.addEventListener('DOMContentLoaded',add):add(); })();
+(function(){ if(window.MSNOTIF||document.querySelector('script[src*="notifications.js"]')) return; const add=()=>{ if(window.MSNOTIF||document.querySelector('script[src*="notifications.js"]')) return; const s=document.createElement('script'); s.src='notifications.js?v=17'; document.body.appendChild(s); }; document.readyState==='loading'?document.addEventListener('DOMContentLoaded',add):add(); })();
 
 /* the coloured breadcrumb band only belongs on the storefront (Browse the store) */
 (function(){ if(/Store\.html/i.test(decodeURIComponent(location.pathname))) return; const s=document.createElement('style'); s.id='msNoCrumb'; s.textContent='.crumbband{display:none!important;}'; (document.head||document.documentElement).appendChild(s); })();
@@ -213,7 +213,7 @@ window.MSFavPick=function(){ try{ const plat=window.MS_SCOPE==='platform'||/Admi
 (function(){
   const AV='.msav,[data-avatar],.mc-av,.du-av,.ot-av,.au-av,.ao-av,.am-avw,.av,.pp-av,.cal-a img,.am-av';
   const SKIP='.ms-htools,.ms-acct,#duDrawer,.chat-panel,.pp-modal,.am-modal,[data-no-profile],.nt-panel,#cllBar,.op-drop';
-  const need=[['ORG_DATA','org-data.js?v=8'],['MSPEOPLE','people.js?v=14'],['MSAM','acct-manager.js?v=3'],['MSNOTES','product-notes.js?v=5'],['MSFLAG','flags.js?v=2'],['MSUSER','dist-users.js?v=18']];
+  const need=[['ORG_DATA','org-data.js?v=14'],['MSPEOPLE','people.js?v=14'],['MSAM','acct-manager.js?v=3'],['MSNOTES','product-notes.js?v=5'],['MSFLAG','flags.js?v=2'],['MSUSER','dist-users.js?v=18']];
   const load=src=>new Promise(res=>{ if(document.querySelector('script[src^="'+src.split('?')[0]+'"]')&&!/dist-users/.test(src)) return setTimeout(res,50); const s=document.createElement('script'); s.src=src; s.onload=s.onerror=res; document.body.appendChild(s); });
   async function ready(){ if(!window.MSCOMMENTS&&!document.querySelector('script[src^="ms-comments"]')) await load('ms-comments.js'); for(const [g,src] of need) if(!window[g]) await load(src); return window.MSUSER; }
   function nameOf(el){ const img=el.tagName==='IMG'?el:el.querySelector('img'); const tip=el.closest('[data-mstip]');

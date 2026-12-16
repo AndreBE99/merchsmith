@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
-<head><script src="./_runtime/open-from-disk.js" data-key="53648db9-c4cb-4f2d-8bfd-42338bb5672e"></script>
+<head><script src="./_runtime/open-from-disk.js" data-key="585a4c27-2f8e-4d47-96d5-6f1091e3278c"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Set up your store</title>
@@ -12,13 +12,13 @@
 <link rel="stylesheet" href="components.css">
 <!-- shown as the customer, inside the normal platform window (header + left menu, faded and locked until setup is done) -->
 <script>if(!/[#&]as=/.test(location.hash)) history.replaceState(null,'',location.pathname+location.search+(location.hash?location.hash+'&':'#')+'as=customer');</script>
-<script src="theme.js?v=18"></script>
-<script src="logos.js"></script>
-<script src="identity.js?v=3"></script>
+<script src="theme.js?v=21"></script>
+<script src="logos.js?v=2"></script>
+<script src="identity.js?v=5"></script>
 <script src="avatars.js"></script>
 <script src="names.js?v=3"></script>
 <script src="address.js?v=1"></script>
-<script src="org-data.js?v=13"></script>
+<script src="org-data.js?v=14"></script>
 <script src="customer-defaults.js?v=2"></script>
 <script src="cust-onboard.js?v=15"></script>
 <script src="product-notes.js?v=6"></script>
@@ -26,7 +26,7 @@
 <script src="erasure.js?v=1"></script>
 <script src="acct-manager.js?v=3"></script>
 <script src="terms-approval.js?v=5"></script>
-<script src="notifications.js?v=16"></script>
+<script src="notifications.js?v=17"></script>
 <script src="onboarding.js?v=19"></script>
 <script src="org-onboard.js?v=4"></script>
 <style>
@@ -55,9 +55,9 @@ a{color:var(--periwinkle-deep);} a:hover{color:var(--ink);}
   </div>
 </header>
 <div class="main ob-main-wrap" id="main"><div id="obRoot"></div></div>
-<script src="sidebar.js?v=44"></script>
+<script src="sidebar.js?v=56"></script>
 <script src="store-feed.js?v=2"></script>
-<script src="chrome.js?v=10"></script>
+<script src="chrome.js?v=13"></script>
 <script>MSONB.mount(document.getElementById('obRoot')); if(window.MSOBX) MSOBX.resetCustomer();
 /* the customer now signed in to this browser (cust-gate.js locks the platform until their organisation is set up) */ try{ const q=new URLSearchParams(location.search); localStorage.setItem('ms-cust-current',q.get('org')||localStorage.getItem('ms-cust-onboard-latest')||'citrix'); if(q.get('u')) localStorage.setItem('ms-cust-user',q.get('u')); else localStorage.removeItem('ms-cust-user'); }catch(e){}</script>
 </body>

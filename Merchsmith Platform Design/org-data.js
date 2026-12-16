@@ -138,7 +138,7 @@ window.ORG_DATA = {
         {name:'Canvas Shopper XL', sku:'BW-CNV-09', inStore:false, orders:6, qty:2400, value:'£9,100'}
       ],
       contacts:[ {n:'Eve Marsh', firstName:'Eve', lastName:'Marsh', role:'Contact', title:'Account Manager', email:'eve@bagworks.co.uk', tel:'+44 161 555 0121', last:'2h ago', status:'active'},
-                 {n:'Tom Reed', firstName:'Tom', lastName:'Reed', role:'Contact', title:'Production', email:'tom@bagworks.co.uk', tel:'+44 161 555 0102', last:'Today', status:'active'},
+                 {n:'Tom Reed', firstName:'Tom', lastName:'Reed', role:'Admin', title:'Production', email:'tom@bagworks.co.uk', tel:'+44 161 555 0102', last:'Today', status:'active'},
                  {n:'Dana Vale', firstName:'Dana', lastName:'Vale', role:'Contact', title:'Sales', email:'dana@bagworks.co.uk', tel:'+44 161 555 0144', last:'1w ago', status:'active'} ],
       comments:[ {who:'Jess Doyle', role:'Admin', when:'4 days ago', text:'Reliable on lead times — good go-to for tote blanks.', pinned:true} ]},
     { id:'printhouse', name:'PrintHouse Studio', initials:'PH', kind:'branding', domain:'printhouse.co', status:'active',

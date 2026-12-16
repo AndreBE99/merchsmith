@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
-<head><script src="./_runtime/open-from-disk.js" data-key="53648db9-c4cb-4f2d-8bfd-42338bb5672e"></script>
+<head><script src="./_runtime/open-from-disk.js" data-key="585a4c27-2f8e-4d47-96d5-6f1091e3278c"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Merchsmith — Check your details</title>
@@ -14,7 +14,7 @@
   const L=JSON.parse(localStorage.getItem('ms-cust-lead')||'{}'), e=((L[id]||{}).signup||{}).email;
   location.replace('Merchsmith Customer Onboarding.html?org='+encodeURIComponent(id)+(e?'&u='+encodeURIComponent(e):'')); }catch(x){} })();</script>
 <script>if(!/[#&]as=/.test(location.hash)) history.replaceState(null,'',location.pathname+location.search+(location.hash?location.hash+'&':'#')+'as=customer');</script>
-<script src="theme.js?v=18"></script>
+<script src="theme.js?v=21"></script>
 <style>
 *{box-sizing:border-box;}
 body{margin:0;background:var(--paper);font-family:var(--sans);color:var(--ink);-webkit-font-smoothing:antialiased;}
@@ -61,20 +61,20 @@ a{color:inherit;text-decoration:none;}
 <header class="header"><div class="brand" data-identity-lockup></div></header>
 <div class="crumbband"><div class="crumb"><span class="crumb-org">Citrix</span><span class="sep">›</span><span class="here">Check your details</span></div></div>
 <div class="main" id="cdRoot"></div>
-<script src="logos.js"></script>
-<script src="identity.js?v=3"></script>
-<script src="sidebar.js?v=44"></script>
+<script src="logos.js?v=2"></script>
+<script src="identity.js?v=5"></script>
+<script src="sidebar.js?v=56"></script>
 <script src="avatars.js"></script>
 <script src="names.js?v=3"></script>
 <script src="address.js?v=1"></script>
-<script src="org-data.js?v=13"></script>
+<script src="org-data.js?v=14"></script>
 <script src="customer-defaults.js?v=2"></script>
 <script src="cust-onboard.js?v=15"></script>
 <script src="product-notes.js?v=6"></script>
 <script src="people.js?v=22"></script>
 <script src="erasure.js?v=1"></script>
 <script src="acct-manager.js?v=3"></script>
-<script src="chrome.js?v=10"></script>
+<script src="chrome.js?v=13"></script>
 <script src="org-onboard.js?v=4"></script>
 <script src="cust-lead.js?v=25"></script>
 <script>(function(){ const id=(location.hash.match(/[#&]org=([^&]+)/)||[])[1]||localStorage.getItem('ms-cust-current')||localStorage.getItem('ms-lead-current'); try{ if(id) localStorage.setItem('ms-cust-current',decodeURIComponent(id)); }catch(e){} const c=id&&(ORG_DATA.customers||[]).find(x=>x.id===decodeURIComponent(id)); document.querySelectorAll('.crumb-org').forEach(e=>e.textContent=c?c.name:'Your organisation');  /* header: the distributor × this customer (not the demo customer) */

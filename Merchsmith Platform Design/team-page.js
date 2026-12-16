@@ -37,9 +37,11 @@
   // supplier's own people (their contact list, one group) — same seed the distributor sees
   const SUP_REC = (OD.suppliers||[]).find(x=>x.id==='bagworks') || {name:'BagWorks UK',initials:'BW',since:'2022',contacts:[]};
   const SUP_ORG = { name:SUP_REC.name, initials:SUP_REC.initials, since:SUP_REC.since };
-  const SUP_PERMS = { Admin:['Manage your people','Manage the product feed','Approve Recommended placements','Billing &amp; Direct Debit'],
-    Contact:['Reply to stock / delivery / quote enquiries','Receive orders','Upload proofs'] };
-  const SUP_SHORTPERM = { Admin:['Manage all','Billing'], Contact:['Enquiries','Orders'] };
+  // supplier roles (Dec 2026): the same three roles and wording as supplier onboarding (sup-onboarding.js) and people.js
+  const SUP_PERMS = { Admin:['Company profile, address and logo','Invite people and change their roles','Your product feed and product range','Everything a Contact does'],
+    'Product Range':['Your product feed (API or CSV) and imports','Add and edit products, prices, stock and images','See which distributors carry your products'],
+    Contact:['Enquiries and quote requests','Purchase orders, dispatch and delivery','Artwork and proofs','Invoices and remittances'] };
+  const SUP_SHORTPERM = { Admin:['Manage all'], 'Product Range':['Products','Feed'], Contact:['Enquiries','Orders'] };
   const SUP_TEAMS = [{ name:'Contacts', users:(SUP_REC.contacts=SUP_REC.contacts||[]) }];
   // active dataset by viewer role
   const ORG = IS_DIST ? DIST_ORG : IS_SUP ? SUP_ORG : CUST_ORG;
@@ -49,7 +51,14 @@
   const TEAMS = IS_DIST ? DIST_TEAMS : IS_SUP ? SUP_TEAMS : CUST_TEAMS;
   const ORGTYPE = IS_DIST ? 'distributor' : IS_SUP ? 'supplier' : 'customer';
   if(window.MSPEOPLE){ MSPEOPLE.hydrate(ORGKEY,TEAMS); MSPEOPLE.hydrateOrg(ORGKEY,ORG); }
-  const STATKEYS = IS_DIST ? [['accounts','Accounts'],['projects','Projects'],['quotes','Quotes'],['won','Won']] : [['projects','Projects'],['approvals','Approvals'],['orders','Orders'],['spend','Spend']];
+  // suppliers (Dec 2026): approvals and spend are customer measures, so a supplier's people show the work they do for distributors
+  const STATKEYS = IS_DIST ? [['accounts','Accounts'],['projects','Projects'],['quotes','Quotes'],['won','Won']] : IS_SUP ? [['enq','Enquiries answered'],['resp','Avg response'],['proofs','Proofs uploaded'],['shipped','Orders dispatched']] : [['projects','Projects'],['approvals','Approvals'],['orders','Orders'],['spend','Spend']];
+  // supplier figures: enquiries and response time from their answers (sup-work.js); proofs and dispatches are demo figures until order steps record the person
+  function supStats(u){ const h=[...String(u.n||'')].reduce((a,c)=>(a*31+c.charCodeAt(0))>>>0,7), out={proofs:4+h%14,shipped:6+(h>>4)%22};
+    let A=[]; try{ A=window.MSSUPENQ?MSSUPENQ.list({supplier:MSSUPENQ.me()}).filter(e=>e.reply&&e.reply.by===u.n&&!e.reply.declined):[]; }catch(e){}
+    const hrs=A.map(e=>(new Date(e.reply.at)-new Date(e.at))/36e5).filter(x=>x>=0);
+    out.enq=A.length||3+h%9; const avg=hrs.length?hrs.reduce((a,b)=>a+b,0)/hrs.length:2+h%20; out.resp=avg<1?'<1h':avg<48?Math.round(avg)+'h':Math.round(avg/24)+'d';
+    return out; }
   const ROLE_OPTS = window.MSPEOPLE ? MSPEOPLE.ROLES[ORGTYPE] : ['Admin'];
 
   const allUsers = ()=>TEAMS.flatMap(t=>t.users);
@@ -65,7 +74,9 @@
     document.getElementById('stPending').textContent=allUsers().filter(u=>u.status==='invited').length;
     document.getElementById('orgInit').textContent=ORG.initials;
     document.getElementById('orgName').innerHTML=esc(ORG.name);
-    document.getElementById('orgMeta').textContent=`${ORGTYPE} since ${ORG.since} · ${allUsers().filter(u=>u.status!=='deactivated').length} active · ${allUsers().length} total`;
+    // only customers are housed under a distributor; suppliers and distributors are their own organisations
+    { const h=document.getElementById('orgHouse'); if(h) h.hidden=IS_DIST||IS_SUP; }
+    document.getElementById('orgMeta').textContent=`${ORGTYPE.charAt(0).toUpperCase()+ORGTYPE.slice(1)} since ${ORG.since} · ${allUsers().filter(u=>u.status!=='deactivated').length} active · ${allUsers().length} total`;
     var title=document.querySelector('h1.ptitle'); if(title) title.textContent = IS_DIST ? 'Your Team' : 'Your Team';
     var crumb=document.querySelector('.crumbband .crumb-org'); if(crumb) crumb.textContent=ORG.name;
     var ps=document.querySelector('.psub'); if(ps && IS_DIST) ps.textContent='Manage your colleagues — account managers, studio designers and admins — and the teams they work in.';
@@ -116,7 +127,7 @@
     const avi=avphoto(u)?`<img src="${avphoto(u)}" alt="${esc(u.n)}">`:av(u.n);
     const perms=permsOf(u,PERMS).map(p=>`<li>${p}</li>`).join('');
     const acts=fakeActivity(u).map(a=>`<div class="actrowp"><div class="dot"></div><div><b>${a.t}</b><span>${a.d}</span></div></div>`).join('');
-    const st=u.stats||{};
+    const st=IS_SUP?Object.assign(supStats(u),u.stats||{}):(u.stats||{});
     const dot=on=>`<span class="secdot ${on?'on':'off'}">${on?'On':'Off'}</span>`;
     const statsStrip = u.status==='invited' ? '' : `<div class="prof-stats">
         ${STATKEYS.map(([k,l])=>`<div class="ps"><b>${esc(String(st[k]!=null?st[k]:'—'))}</b><span>${l}</span></div>`).join('')}

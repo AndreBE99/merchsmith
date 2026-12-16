@@ -132,6 +132,8 @@
   const CALLS_OK=ROLE==='admin'||ROLE==='distributor';
   // emails.js too, so Email buttons can open the composer on any page
   if(CALLS_OK) document.addEventListener('DOMContentLoaded',()=>{ if(window.MSEMAIL||document.querySelector('script[src*="emails.js"]')) return; const s=document.createElement('script'); s.src='emails.js?v=7'; document.body.appendChild(s); });
+  // suppliers: sup-work.js on every page, so the rail and Dashboard counts are live (Dec 2026)
+  if(ROLE==='supplier') document.addEventListener('DOMContentLoaded',()=>{ if(window.MSSUPWORK||document.querySelector('script[src*="sup-work.js"]')) return; const s=document.createElement('script'); s.src='sup-work.js?v=5'; document.head.appendChild(s); });
   // calls.js on every page so the call bar + incoming ring work anywhere
   if(CALLS_OK) document.addEventListener('DOMContentLoaded',()=>{ if(window.MSCALLS||document.querySelector('script[src*="calls.js"]')) return; const s=document.createElement('script'); s.src='calls.js?v=6'; document.body.appendChild(s); });
 
@@ -152,7 +154,7 @@
         n('distributors',I.org,'Distributors',[['All distributors',A+'distributors']]),
         n('suppliers',I.truck,'Suppliers',[['All suppliers',A+'suppliers']]),
         n('users',I.user,'Users',[['All users',A+'users']]),
-        n('products',I.tag,'Products',[['Product database',A+'products']]),
+        n('products',I.tag,'Products',[['Product database',A+'products'],['Default store','Merchsmith Store.html?store=merchsmith'],['Store settings','Merchsmith Distributor Settings.html?store=merchsmith#tab=storehome']]),
         n('curated',I.star,'Recommended range',[['Recommended range',A+'curated']]),
         n('storestructure',I.layout,'Store layout',[['Store layout',A+'storestructure']]),
         n('subscriptions',I.card,'Subscriptions',[['Subscriptions',A+'subscriptions']]),
@@ -169,33 +171,44 @@
     if(ROLE==='admin'){ const A='Merchsmith Admin.html#nav=';
       return [
       {k:'dash',ic:I.dash,t:'Platform Admin',go:A+'overview',on:false,links:[['Back to Platform Admin',A+'overview']]},
-      {k:'store',ic:I.store,t:'Default store',go:'Merchsmith Store.html?store=merchsmith',on:P(/Store\.html/i)&&!P(/Chats/i)&&!/storehome|footer/.test(location.hash),
+      {k:'store',ic:I.store,t:'Default store',go:'Merchsmith Store.html?store=merchsmith',on:P(/Store\.html/i)&&!P(/Chats/i)&&!/storehome|footer|tab=pages/.test(location.hash),
        links:[['Browse default store','Merchsmith Store.html?store=merchsmith']]},
       {k:'set',ic:I.gear,t:'Store settings',go:'Merchsmith Distributor Settings.html?store=merchsmith#tab=storehome',on:P(/Distributor Settings/i),
-       links:[['Homepage','Merchsmith Distributor Settings.html?store=merchsmith#tab=storehome'],['Footer','Merchsmith Distributor Settings.html?store=merchsmith#tab=footer'],['Store layout',A+'storestructure']]},
+       head:'Storefront',links:[['Homepage','Merchsmith Distributor Settings.html?store=merchsmith#tab=storehome'],['Pages','Merchsmith Distributor Settings.html?store=merchsmith#tab=pages'],['Footer','Merchsmith Distributor Settings.html?store=merchsmith#tab=footer']],
+       groups:[{h:'Layout',links:[['Store layout',A+'storestructure']]}]},
       chatItem('?scope=platform'),
       calItem('?scope=platform'),
       callItem('?scope=platform'),
       emailItem('?scope=platform')
     ]; }
+    // the supplier's live work (sup-work.js): enquiries to answer and order steps waiting on them
+    const SPE='Merchsmith Supplier Portal.html#tab=enquiries', supW=()=>{ try{ return window.MSSUPWORK?MSSUPWORK.summary():null; }catch(e){ return null; } };
     if(ROLE==='supplier') return [
       {k:'dash',ic:I.dash,t:'Dashboard',go:'Merchsmith Home.html',on:P(/Home/i),head:'Needs attention',
-       links:()=>[['Open enquiries','Merchsmith Chats.html','6'],['Proofs to upload',ORD+'#'+DO('[data-chip="act"]'),'3'],['Orders to fulfil',ORD,'9'],['Unread chats','Merchsmith Chats.html',chatUnread()||''],['Invitations','Merchsmith Calendar.html#tab=invites',calPending()||'']],
+       links:()=>{ const W=supW(); return [['Enquiries to answer',SPE,W?W.enquiries.length||'':''],['Orders needing action',ORD+'#'+DO('[data-chip="act"]'),W?W.needs||'':''],['Proofs to upload',ORD+'#'+DO('[data-chip="act"]'),W?W.act.proof||'':''],['Problems & update requests',ORD,W?W.act.reply||'':''],['Samples',ORD+'#'+DO('[data-chip="smp"]'),W?W.samples||'':''],['Unread chats','Merchsmith Chats.html',chatUnread()||''],['Invitations','Merchsmith Calendar.html#tab=invites',calPending()||'']]; },
        all:['Go to Dashboard','Merchsmith Home.html']},
-      {k:'prod',ic:I.tag,t:'Products',go:'Merchsmith Supplier Portal.html',on:P(/Supplier Portal/i)&&!/billing|profile/i.test(location.hash),
+      {k:'enq',ic:I.lead||I.chat,t:'Enquiries',go:SPE,on:P(/Supplier Portal/i)&&/tab=(enquiries|reservations|replies)/.test(location.hash)&&!/[#&]s=set\b/.test(location.hash),acts:[['Stock reservations','Merchsmith Supplier Portal.html#tab=reservations'],['Saved replies','Merchsmith Supplier Portal.html#tab=replies']],head:'To answer',
+       links:()=>{ const E=window.MSSUPENQ; return E?E.list({supplier:E.me(),status:'open'}).slice(0,6).map(e=>[({stock:'Stock',delivery:'Delivery date',quote:'Quote'}[e.type])+' · '+e.product,SPE]):[]; },empty:'Nothing to answer',all:['All enquiries',SPE]},
+      {k:'prod',ic:I.tag,t:'Products',go:'Merchsmith Supplier Portal.html',on:P(/Supplier Portal/i)&&!/billing|profile|team|enquiries|replies|invoices|payments|statements|account|contacts|bank|performance|closures|reservations|distributors/i.test(location.hash),
        links:[['Your products','Merchsmith Supplier Portal.html#tab=products'],
               ['In the Recommended range','Merchsmith Supplier Portal.html#tab=products&f=rec'],
               ['Approvals','Merchsmith Supplier Portal.html#tab=approvals'],
-              ['Placement history','Merchsmith Supplier Portal.html#tab=history']]},
-      {k:'ord',ic:I.orders,t:'Orders',go:ORD,on:P(/Orders\.html/i),head:'Show',links:orderFilters,all:['All Orders',ORD]},
+              ['Placement history','Merchsmith Supplier Portal.html#tab=history'],
+              ['Product feed','Merchsmith Supplier Portal.html#tab=feed']]},
+      {k:'ord',ic:I.orders,t:'Orders',go:ORD,on:P(/Orders\.html/i)||(P(/Supplier Portal/i)&&/tab=performance/.test(location.hash)),head:'Show',links:()=>orderFilters().concat([['Samples',ORD+'#'+DO('[data-chip="smp"]')],['Performance','Merchsmith Supplier Portal.html#tab=performance']]),all:['All Orders',ORD]},
+      // Distributors (Dec 2026): everyone who orders from this supplier, each with their company and people (sup-extras.js)
+      {k:'dists',ic:I.people||I.team,t:'Distributors',go:'Merchsmith Supplier Portal.html#tab=distributors',on:P(/Supplier Portal/i)&&/tab=distributors/.test(location.hash),head:'Distributors',
+       links:()=>(window.MSSUPDIST?MSSUPDIST.list():['Mojo Promotions']).map(n=>[n,'Merchsmith Supplier Portal.html#tab=distributors&d='+encodeURIComponent(n)]),all:['All distributors','Merchsmith Supplier Portal.html#tab=distributors']},
       chatItem(),
       calItem(),
-      {k:'fin',ic:I.doc,t:'Finance',go:'Merchsmith Supplier Portal.html#tab=billing',on:/billing/i.test(location.hash),
-       links:[['Placement billing','Merchsmith Supplier Portal.html#tab=billing']]},
+      {k:'fin',ic:I.doc,t:'Finance',go:'Merchsmith Supplier Portal.html#tab=invoices',on:P(/Supplier Portal/i)&&/tab=(invoices|payments|statements)/.test(location.hash),
+       links:[['Invoices','Merchsmith Supplier Portal.html#tab=invoices'],['Payments','Merchsmith Supplier Portal.html#tab=payments'],['Statements','Merchsmith Supplier Portal.html#tab=statements']]},
       {k:'sus',ic:I.tree,t:'Sustainability',go:'Merchsmith Sustainability.html',on:P(/Sustainability\.html/i),
        links:[['Overview','Merchsmith Sustainability.html#tab=overview'],['Progress over time','Merchsmith Sustainability.html#tab=progress'],['Your products','Merchsmith Sustainability.html#tab=products'],['Certifications','Merchsmith Sustainability.html#tab=mycerts']],
        all:['Go to Sustainability','Merchsmith Sustainability.html']},
-      {k:'set',ic:I.gear,t:'Settings',go:'Merchsmith Supplier Portal.html#tab=profile',on:/tab=profile/.test(location.hash),links:[['Organisation profile','Merchsmith Supplier Portal.html#tab=profile']]}
+      {k:'set',ic:I.gear,t:'Settings',go:'Merchsmith Supplier Portal.html#tab=profile',on:(P(/Supplier Portal/i)&&(/tab=(profile|team|account|contacts|bank|closures)/.test(location.hash)||/tab=replies&s=set/.test(location.hash)))||P(/Team\.html/i),
+       head:'Organisation',links:[['Organisation profile','Merchsmith Supplier Portal.html#tab=profile'],['Your team','Merchsmith Supplier Portal.html#tab=team'],['Account','Merchsmith Supplier Portal.html#tab=account'],['Bank details','Merchsmith Supplier Portal.html#tab=bank']],
+       groups:[{h:'Operations',links:[['Order contacts','Merchsmith Supplier Portal.html#tab=contacts'],['Closures & holidays','Merchsmith Supplier Portal.html#tab=closures'],['Saved replies','Merchsmith Supplier Portal.html#tab=replies&s=set']]}]}
     ];
     if(ROLE==='customer') return [
       {k:'dash',ic:I.dash,t:'Dashboard',go:'Merchsmith Home.html',on:P(/Home/i),head:'Needs attention',
@@ -455,13 +468,15 @@
   // customers whose organisation isn't set up yet: only their project, details, profile, chat and the store stay open (cust-gate.js, Dec 2026)
   if(ROLE==='customer'&&!window.MSGATE&&!document.querySelector('script[src*="cust-gate.js"]')){ const gs=document.createElement('script'); gs.src='cust-gate.js?v=2'; (document.head||document.documentElement).appendChild(gs); }
 
+  // suppliers work in Merchsmith's colourway: the same lighter --periwinkle header as Platform Admin (Dec 2026)
+  if(ROLE==='supplier'){ const st=document.createElement('style'); st.textContent='body .header{background:var(--periwinkle)!important;}'; (document.head||document.documentElement).appendChild(st); }
   // Platform Admin pages outside Admin.html (Calendar, Calls, Chats): wear the admin console's
   // header (Merchsmith wordmark on periwinkle) and slim footer bar, not the store chrome
   if(ROLE==='admin'&&(/[?&]scope=platform\b/.test(location.search)||P(/Calendar\.html|Calls\.html|Emails\.html|Notifications\.html|Sustainability\.html/i))){
     const st=document.createElement('style'); st.textContent=`
       body .header{background:var(--periwinkle)!important;}
       .adm-wm{display:flex;align-items:center;} .adm-wm img{height:22px;width:auto;display:block;}
-      .crumbband,.ms-footer{display:none!important;}
+      .crumbband{display:none!important;}
       .adm-bar{position:fixed;left:68px;right:0;bottom:0;z-index:38;height:51px;display:flex;align-items:center;background:var(--blossom,#FFA2A5);color:#fff;font-size:12px;}
       .adm-bar-in{width:100%;display:flex;align-items:center;justify-content:space-between;gap:6px 26px;flex-wrap:wrap;padding:0 var(--page-gutter);}
       .adm-bar-g{display:flex;align-items:center;gap:8px 22px;flex-wrap:wrap;} .adm-bar a{color:#fff;text-decoration:none;font-weight:700;} .adm-bar a:hover{text-decoration:underline;} .adm-bar-b{font-weight:700;}
@@ -471,8 +486,7 @@
     const BAR='<footer class="adm-bar"><div class="adm-bar-in"><div class="adm-bar-g"><span>Merchsmith Ltd · Company no. 14827391</span><span>© 2026 Merchsmith</span></div><div class="adm-bar-g"><a href="Merchsmith Page.html#p=merchsmith-distributor-agreement">Distributor Agreement</a><a href="Merchsmith Page.html#p=merchsmith-supplier-terms">Supplier Terms</a><a href="Merchsmith Page.html#p=merchsmith-ai">AI principles</a><a href="Merchsmith Page.html?p=privacy">Operator privacy</a><a href="mailto:ops@merchsmith.com">Support</a><span class="adm-bar-b">Build 2026.09.21</span></div></div></footer>';
     const sync=()=>{ const b=document.querySelector('.header [data-identity-lockup]')||document.querySelector('.header .brand');
       if(b&&!b.querySelector('.adm-wm')) b.innerHTML='<a class="adm-wm" href="Merchsmith Admin.html#nav=overview" aria-label="Platform Admin home"><img src="assets/merchsmith-wordmark-white.png" alt="Merchsmith"></a>';
-      document.querySelectorAll('.ms-footer,.crumbband').forEach(f=>f.remove());
-      if(document.body&&!document.querySelector('.adm-bar')) document.body.insertAdjacentHTML('beforeend',BAR); };
+      document.querySelectorAll('.crumbband').forEach(f=>f.remove()); };   /* Dec 2026: Merchsmith's full footer (chrome.js) replaces the slim bar here too */
     const go=()=>{ sync(); new MutationObserver(sync).observe(document.body,{childList:true,subtree:true}); };
     document.readyState==='loading'?document.addEventListener('DOMContentLoaded',go):go();
   }

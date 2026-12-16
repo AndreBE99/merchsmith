@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
-<head><script src="./_runtime/open-from-disk.js" data-key="53648db9-c4cb-4f2d-8bfd-42338bb5672e"></script>
+<head><script src="./_runtime/open-from-disk.js" data-key="585a4c27-2f8e-4d47-96d5-6f1091e3278c"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Merchsmith — Project · Autumn Giveaways</title>
@@ -24,7 +24,7 @@ window.__msLayout=window.__msLayout||(function(){ const fns=[]; let q=0, busy=fa
   return {add(f){ fns.push(f); run(); }, run}; })();
 /* kept for older code paths: a debounced, self-quietening watcher */
 window.__msObserve=window.__msObserve||(fn=>{ let t=0; const o=new MutationObserver(()=>{ if(t) return; t=setTimeout(()=>{ t=0; try{ fn(); }catch(e){} o.takeRecords(); },120); }); return o; });</script>
-<script src="theme.js?v=18"></script>
+<script src="theme.js?v=21"></script>
 <script>if(new URLSearchParams(location.search).get('embed')==='1')document.documentElement.classList.add('embed');</script>
 <style>
 html.embed .header,html.embed .crumbband,html.embed .foot,html.embed .tdiv,html.embed .titlerow,html.embed .metabar,
@@ -1656,8 +1656,9 @@ html.ovmodal main>*:not(#pmodal):not(script):not(style){visibility:hidden;}
 </div>
 
 <script src="lead-times.js?v=5"></script>
-<script src="work-calendar.js?v=4"></script>
+<script src="work-calendar.js?v=14"></script>
 <script src="delivery-confirm.js?v=3"></script>
+<script src="sup-work.js?v=5"></script>
 <script src="image-slot.js"></script>
 <script src="store-feed.js?v=2"></script>
 <script src="sus-data.js?v=3"></script>
@@ -1678,7 +1679,7 @@ html.ovmodal main>*:not(#pmodal):not(script):not(style){visibility:hidden;}
 <script src="product-modal.js?v=220"></script>
 <script src="store-listing.js?v=1"></script>
 <script src="order-data.js?v=12"></script>
-<script src="po-lines.js?v=1"></script>
+<script src="po-lines.js?v=2"></script>
 <script>
 const ACT = ['Design','Price','Sample','Stock'];
 let ROLE = ['cust','dist'].includes(localStorage.getItem('ms-role')) ? localStorage.getItem('ms-role') : 'dist';
@@ -3097,10 +3098,26 @@ function recordStock(p,r){ p.stockConf=Object.assign({source:'manual'},r); if(wi
 function openStockReq(p,o){ o=o||{}; if(!window.MSConfirm)return; MSConfirm.openStockReq({ productName:p.name, supplierName:stockSupplier(p), qty:p.qty, colours:coloursOf(p), sizes:sizesOf(p), data:p.stockReq||{}, now:NOW,
   mode:o.mode||'ask', available:o.available, onManual:r=>recordStock(p,r), suggestUntilISO:(window.MSLead?MSLead.isoDate(MSLead.addWorkingDays(NOW,10))+'T17:00':''),
   canConfirm:()=>!window.PMStock||!PMStock.chosen||PMStock.chosen(p).length>0||(window.MSModal&&MSModal.data&&MSModal.data(p)&&MSModal.data(p).stockSource==='mto'), cantMsg:'Choose the product colours in Design › Product Builder first, so we know which colours are in stock.',
-  onSend:(d)=>{ p.stockReq=d; p.actions[3].st='awaiting'; finishStock(p, `requested stock check from ${(d.contactNames||[]).join(', ')||'production'}`); } }); }
+  onSend:(d)=>{ p.stockReq=d; p.actions[3].st='awaiting'; finishStock(p, `requested stock check from ${(d.contactNames||[]).join(', ')||'production'}`); supEnq('stock',p,stockSupplier(p),{variant:[d.colour,d.size].filter(Boolean).join(' / '),notes:d.notes||''}); } }); }
+// Dec 2026 (supplier audit S1): requests to suppliers also go to the supplier's Enquiries (sup-work.js); their reply is applied here
+function supEnq(type,p,sup,x){ try{ if(!window.MSSUPENQ) return; const PM=window.__projMeta||{}, ttl=PM.name||((document.querySelector('.ptitle')||{}).textContent||'').trim()||'Project';
+  MSSUPENQ.add(Object.assign({type,supplier:sup,from:(window.MSORGD&&MSORGD.get&&MSORGD.get('distributor').tradingName)||'Mojo Promotions',by:(window.MSID&&MSID.get&&MSID.get().who)||'Jess Doyle',product:p.name,qty:p.qty,project:ttl,pid:window.MSBRIEFX?MSBRIEFX.pid():'autumn',due:new Date(Date.now()+864e5).toISOString()},x||{})); }catch(e){} }
+function applyStockReply(p,r){ p.stockConf={source:'supplier',available:!!r.available,how:'Supplier reply',by:r.by||((p.stockReq&&p.stockReq.contactNames)||[]).join(', '),at:r.at||new Date(NOW).toISOString(),reservedUntilDisplay:r.reservedUntilDisplay||''}; if(window.PMStock&&PMStock.confirmAll) PMStock.confirmAll(p,r.available); if(r.available){ p.actions[3].st='instock'; p.stockReservedUntilISO=r.reservedUntilISO; p.stockReservedUntilDisplay=r.reservedUntilDisplay; } else { p.actions[3].st='notinstock'; p.stockReservedUntilISO=null; p.stockReservedUntilDisplay=null; } finishStock(p, r.available?`stock reserved until ${r.reservedUntilDisplay}`:'production out of stock'); }
+function applySupReplies(){ try{ if(!window.MSSUPENQ||typeof ordered==='undefined') return; if(MSSUPENQ.sweep) MSSUPENQ.sweep(); MSSUPENQ.forProject(window.MSBRIEFX?MSBRIEFX.pid():'autumn').filter(e=>!e.applied&&(e.reply||e.withdrawn||e.question)).forEach(e=>{ const p=ordered.find(x=>x.name===e.product); if(!p) return;
+    /* supplier Enquiries page (Dec 2026): a question back, a decline or a withdrawn answer is logged on the product; a withdrawn stock answer drops the reservation; part stock and messages are logged too */
+    const say=t=>{ if(window.MSlog) window.MSlog(p,{type:'status',icon:'ic-check',label:t,who:0}); if(window.persist) persist(); }, msg=e.reply&&e.reply.message?' · “'+e.reply.message+'”':'';
+    if(e.status==='asked'&&e.question){ say(e.supplier+' asked: “'+e.question.t+'”'); MSSUPENQ.markApplied(e.id); return; }
+    if(e.status==='declined'&&e.reply){ say(e.supplier+' declined the '+({stock:'stock check',delivery:'delivery date',quote:'quote request'}[e.type]||'enquiry')+' · '+(e.reply.reason||'')+msg); MSSUPENQ.markApplied(e.id); return; }
+    if(e.status==='open'&&e.withdrawn){ if(e.type==='stock'||(e.withdrawn.was&&e.withdrawn.was.reservedUntilISO)){ p.stockReservedUntilISO=null; p.stockReservedUntilDisplay=null; if(p.stockConf) p.stockConf.reservedUntilDisplay=''; }
+      if(e.type==='stock'){ p.actions[3].st='awaiting'; finishStock(p,e.supplier+' withdrew its stock answer'+(e.withdrawn.why?' · “'+e.withdrawn.why+'”':'')); } else say(e.supplier+' withdrew its answer'+(e.withdrawn.why?' · “'+e.withdrawn.why+'”':'')); MSSUPENQ.markApplied(e.id); return; }
+    if(e.status!=='answered'||!e.reply) return;
+    if(e.reply.partial||e.reply.backDisplay||e.reply.altDisplay||msg) say(e.supplier+': '+MSSUPENQ.replyText(e)+msg);
+    if(e.type==='stock'&&e.reply.released){ p.stockReservedUntilISO=null; p.stockReservedUntilDisplay=null; if(p.stockConf) p.stockConf.reservedUntilDisplay=''; finishStock(p,'stock reservation '+(e.reply.released.auto?'expired':'released by '+e.supplier)); } /* supplier audit I6 */
+    else if(e.type==='stock') applyStockReply(p,e.reply); else if(e.type==='delivery'&&window.__applyDelReply) window.__applyDelReply(e.product,e.reply); MSSUPENQ.markApplied(e.id); }); }catch(err){} }
+window.addEventListener('storage',e=>{ if(e.key==='ms-sup-enquiries') applySupReplies(); }); window.addEventListener('load',()=>setTimeout(applySupReplies,600));
 function openStockReply(p){ if(!window.MSConfirm)return; const v=[(p.stockReq&&p.stockReq.colour),(p.stockReq&&p.stockReq.size)].filter(Boolean).join(' / ');
   MSConfirm.openStockReply({ productName:p.name, supplierName:stockSupplier(p), variant:v, now:NOW, suggestUntilISO:(window.MSLead?MSLead.isoDate(MSLead.addWorkingDays(NOW,10))+'T17:00':''),
-    onReply:(r)=>{ p.stockConf={source:'supplier',available:!!r.available,how:'Supplier reply',by:((p.stockReq&&p.stockReq.contactNames)||[]).join(', '),at:new Date(NOW).toISOString(),reservedUntilDisplay:r.reservedUntilDisplay||''}; if(window.PMStock&&PMStock.confirmAll) PMStock.confirmAll(p,r.available); if(r.available){ p.actions[3].st='instock'; p.stockReservedUntilISO=r.reservedUntilISO; p.stockReservedUntilDisplay=r.reservedUntilDisplay; } else { p.actions[3].st='notinstock'; p.stockReservedUntilISO=null; p.stockReservedUntilDisplay=null; } finishStock(p, r.available?`stock reserved until ${r.reservedUntilDisplay}`:'production out of stock'); } }); }
+    onReply:(r)=>applyStockReply(p,r) }); }
 function finishStock(p, msg){ syncActionSub(p,3,'stock'); if(typeof recomputeProductStatus==='function') recomputeProductStatus(p); if(typeof updateUnderlyingRow==='function') updateUnderlyingRow(p);
   if(window.__currentModalProduct && window.__currentModalProduct()===p) refreshSection(p,'stock');
   if(window.MSlog && msg) window.MSlog(p,{type:'status',icon:'ic-check',label:msg,who:0}); if(window.persist)persist(); }
@@ -4063,13 +4080,16 @@ window.commentCellHTML = commentCellHTML;
     return ch.positions.map(pos=>{ const meta=(d.branding.positions||[]).find(x=>x.code===pos.code)||{name:pos.code}; const m=M[pos.method]||{}; const cols=(pos.colours||[]).map(c=>`<span class="bsw" style="background:${c.hex||'#ccc'}"></span>${c.label||''}`).join(', '); return `<span class="bpos"><b>${meta.name}</b> · ${m.name||pos.method} · ${cols||((pos.numColours||1)+' colour'+((pos.numColours||1)>1?'s':''))}</span>`; }).join('');
   }
   function openReq(i){ const p=ordered[i]; if(!p||!window.MSConfirm)return; MSConfirm.openRequest({ productName:p.name, supplierName:supplierName(p), customerDate:p.delivery, customerDateObj:parseDelivery(p), data:(()=>{ const d=Object.assign({},p.confirmData||{}); if(!d.supplierDeliveryISO&&parseDelivery(p)){ try{ d.supplierDeliveryISO=MSLead.isoDate(leadBack(p,parseDelivery(p)).supDel); }catch(e){} } return d; })(), sent:(p.sup==='sent'||p.sup==='confirmed'), now:NOW, leadDays:supLead(p), colours:coloursOf(p), sizes:sizesOf(p), qty:p.qty, brandingSummary:brandingSummaryHTML(p), onAddBranding:()=>openModal(i,'design'),
-    onSend:(d)=>{ p.confirmData=Object.assign({}, p.confirmData||{}, d, {sentAt:new Date(NOW).toISOString()}); p.sup='sent'; p.supConfManual=false; p.deadlineMissed=false; p.stockReq=Object.assign({}, p.stockReq||{}, {colour:d.colour, size:d.size, contacts:d.contacts, contactNames:d.contactNames}); if(p.actions[3] && (p.actions[3].st==='withacm'||p.actions[3].st==='notinstock')){ p.actions[3].st='awaiting'; syncActionSub(p,3,'stock'); } finishDelivery(i, `sent confirmation request to ${(d.contactNames||[]).join(', ')||'supplier'}`); },
+    onSend:(d)=>{ p.confirmData=Object.assign({}, p.confirmData||{}, d, {sentAt:new Date(NOW).toISOString()}); p.sup='sent'; p.supConfManual=false; p.deadlineMissed=false; p.stockReq=Object.assign({}, p.stockReq||{}, {colour:d.colour, size:d.size, contacts:d.contacts, contactNames:d.contactNames}); if(p.actions[3] && (p.actions[3].st==='withacm'||p.actions[3].st==='notinstock')){ p.actions[3].st='awaiting'; syncActionSub(p,3,'stock'); } finishDelivery(i, `sent confirmation request to ${(d.contactNames||[]).join(', ')||'supplier'}`); if(typeof supEnq==='function') supEnq('delivery',p,supplierName(p),{needBy:d.supplierDeliveryISO?new Date(d.supplierDeliveryISO+'T12:00').toISOString():'',variant:[d.colour,d.size].filter(Boolean).join(' / '),notes:d.notes||''}); },
     onWithdraw:()=>{ p.sup='none'; finishDelivery(i, 'withdrew supplier request'); } }); }
   function openRep(i){ const p=ordered[i]; if(!p||!window.MSConfirm)return; const ML=window.MSLead; const dObj=parseDelivery(p)||NOW; const cl=custLeadDays(p);
     MSConfirm.openReply({ productName:p.name, supplierName:supplierName(p), supplierDeliveryDisplay:(p.confirmData&&p.confirmData.supplierDeliveryDisplay)||p.delivery, now:NOW,
       suggestOrderISO: ML?dtl(leadBack(p,dObj).order,12,0):'', suggestProofISO: ML?dtl(ML.subWorkingDays(leadBack(p,dObj).order,1),12,0):'', suggestReserveISO: ML?ML.isoDate(ML.addWorkingDays(NOW,10))+'T17:00':'',
-      onReply:(r)=>{ if(r.stockAvailable===true){ p.actions[3].st='instock'; p.stockReservedUntilISO=r.reservedUntilISO; p.stockReservedUntilDisplay=r.reservedUntilDisplay; syncActionSub(p,3,'stock'); } else if(r.stockAvailable===false){ p.actions[3].st='notinstock'; p.stockReservedUntilISO=null; p.stockReservedUntilDisplay=null; syncActionSub(p,3,'stock'); } if(r.achievable){ p.sup='confirmed'; p.deadlineMissed=false; p.orderISO=r.orderRequiredISO; p.orderDisplay=r.orderRequiredDisplay; p.confirmData=Object.assign({}, p.confirmData||{}, {confirmedAt:new Date(NOW).toISOString(), orderRequiredISO:r.orderRequiredISO, orderRequiredDisplay:r.orderRequiredDisplay, proofISO:r.proofISO, proofDisplay:r.proofDisplay}); finishDelivery(i, `supplier confirmed delivery ${p.delivery}`); }
-        else { p.sup='rejected'; finishDelivery(i, 'supplier cannot meet the date — flagged for review'); } } }); }
+      onReply:(r)=>delReply(i,r) }); }
+  // a delivery-date reply, from this simulated form or from the supplier's Enquiries (sup-work.js)
+  window.__applyDelReply=(name,r)=>{ const i=ordered.findIndex(x=>x.name===name); if(i>=0) delReply(i,r); };
+  function delReply(i,r){ const p=ordered[i]; { if(r.stockAvailable===true){ p.actions[3].st='instock'; p.stockReservedUntilISO=r.reservedUntilISO; p.stockReservedUntilDisplay=r.reservedUntilDisplay; syncActionSub(p,3,'stock'); } else if(r.stockAvailable===false){ p.actions[3].st='notinstock'; p.stockReservedUntilISO=null; p.stockReservedUntilDisplay=null; syncActionSub(p,3,'stock'); } if(r.achievable){ p.sup='confirmed'; p.deadlineMissed=false; p.orderISO=r.orderRequiredISO; p.orderDisplay=r.orderRequiredDisplay; p.confirmData=Object.assign({}, p.confirmData||{}, {confirmedAt:new Date(NOW).toISOString(), orderRequiredISO:r.orderRequiredISO, orderRequiredDisplay:r.orderRequiredDisplay, proofISO:r.proofISO, proofDisplay:r.proofDisplay}); finishDelivery(i, `supplier confirmed delivery ${p.delivery}`); }
+        else { p.sup='rejected'; finishDelivery(i, 'supplier cannot meet the date — flagged for review'); } } }
   document.querySelectorAll('#rows .row').forEach((row,i)=>wireRow(row,i));
   window.__wireDeliv = wireRow;
   document.addEventListener('click', e=>{ if(pop.classList.contains('open') && !pop.contains(e.target) && !e.target.closest('.daypick, .choose-action')) close(); });
@@ -4094,11 +4114,11 @@ window.__currentModalProduct = () => (typeof pmIndex!=='undefined' ? ordered[pmI
   document.querySelectorAll('#pmDots span').forEach(d=>d.addEventListener('click', ()=>{ dots().forEach(x=>x.classList.remove('on')); d.classList.add('on'); }));
 })();
 </script>
-<script src="logos.js"></script>
-<script src="identity.js?v=3"></script>
-<script src="emails.js?v=17"></script>
-<script src="sidebar.js?v=44"></script>
-<script src="chrome.js?v=10"></script>
+<script src="logos.js?v=2"></script>
+<script src="identity.js?v=5"></script>
+<script src="emails.js?v=20"></script>
+<script src="sidebar.js?v=56"></script>
+<script src="chrome.js?v=13"></script>
 <script src="avatars.js"></script>
 <script src="comments.js"></script>
 <script src="project-brief.js?v=10"></script>
@@ -4109,7 +4129,7 @@ window.__currentModalProduct = () => (typeof pmIndex!=='undefined' ? ordered[pmI
 <script src="erasure.js?v=1"></script>
 <script src="welcome-back.js?v=3"></script>
 <script src="leads.js?v=43"></script>
-<script src="org-data.js?v=13"></script>
+<script src="org-data.js?v=14"></script>
 <script src="cust-brand.js?v=1"></script>
 <script src="sales-lit.js?v=5"></script>
 <script>/* the customer's own brand (Organisations › Brand, read through cust-brand.js): their logo by the name in the

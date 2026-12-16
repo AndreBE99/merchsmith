@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
-<head><script src="./_runtime/open-from-disk.js" data-key="53648db9-c4cb-4f2d-8bfd-42338bb5672e"></script>
+<head><script src="./_runtime/open-from-disk.js" data-key="585a4c27-2f8e-4d47-96d5-6f1091e3278c"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Merchsmith — Your products</title>
@@ -8,8 +8,20 @@
 <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:wght@400;500&family=Mulish:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="tokens.css">
 <link rel="stylesheet" href="components.css">
-<script src="theme.js?v=18"></script>
+<script src="theme.js?v=21"></script>
 <style>
+/* section tabs under the page title (supplier-portal.js SECTS), same look as Distributor Settings / Finance */
+.settabs{display:flex;gap:4px;margin:18px 0 24px;border-bottom:1px solid var(--line-soft);overflow-x:auto;scrollbar-width:none;}
+.settabs::-webkit-scrollbar{display:none;}
+.settab{flex:none;white-space:nowrap;border:0;background:none;font:inherit;font-size:14.5px;font-weight:700;color:var(--ink-3);padding:11px 16px;cursor:pointer;border-bottom:2.5px solid transparent;margin-bottom:-1px;text-decoration:none;display:inline-block;}
+.settab:hover{color:var(--ink);} .settab.active{color:var(--periwinkle-deep);border-bottom-color:var(--periwinkle-deep);}
+.settings-grouped{gap:28px;align-items:flex-end;}
+.setgroup{flex:none;display:flex;flex-direction:column;}
+.setgroup .setgrp{display:flex;align-items:center;gap:10px;font-size:10px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);padding:0 16px 2px;}
+.setgroup .setgrp::after{content:"";flex:1;height:1px;background:var(--line-soft);min-width:20px;}
+.setgroup-tabs{display:flex;gap:4px;}
+.teamframe{width:100%;height:calc(100vh - 250px);min-height:520px;border:0;border-radius:16px;background:#fff;display:block;}
+.header{background:#fff;display:flex;align-items:center;justify-content:space-between;padding:12px 24px;border-bottom:1px solid var(--line-soft);position:relative;z-index:25;line-height:normal;}
 *{box-sizing:border-box;}
 body{margin:0;background:var(--paper,#F4F5F8);font-family:var(--sans);color:var(--ink);line-height:1.55;-webkit-font-smoothing:antialiased;}
 .icn{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;}
@@ -150,15 +162,14 @@ body{margin:0;background:var(--paper,#F4F5F8);font-family:var(--sans);color:var(
 <div class="crumbband"><div class="crumb"><span class="crumb-org" id="crumbSup">Supplier</span><span class="sep">›</span><span class="here" id="crumbHere">Your products</span></div></div>
 <div id="ptSup" style="padding:0 var(--page-gutter,24px);max-width:1400px"></div>
 <div class="main" id="supRoot"></div>
-<p style="max-width:1200px;margin:0 auto 40px;padding:0 var(--page-gutter,24px);font-size:12.5px;color:var(--muted)">Your use of the Supplier Portal is covered by Merchsmith's <a href="Merchsmith Page.html#p=merchsmith-supplier-terms" style="color:var(--periwinkle-deep);font-weight:700">Supplier Terms</a> and <a href="Merchsmith Page.html#p=merchsmith-ai" style="color:var(--periwinkle-deep);font-weight:700">How Merchsmith uses AI</a>.</p>
 <div class="toast" id="toast"></div>
 
-<script src="logos.js"></script>
-<script src="identity.js?v=3"></script>
+<script src="logos.js?v=2"></script>
+<script src="identity.js?v=5"></script>
 <script src="avatars.js"></script>
 <script src="names.js?v=2"></script>
 <script src="address.js?v=1"></script>
-<script src="org-data.js?v=13"></script>
+<script src="org-data.js?v=14"></script>
 <script src="people.js?v=22"></script>
 <script src="erasure.js?v=1"></script>
 <script src="org-profile.js?v=15"></script>
@@ -170,23 +181,29 @@ body{margin:0;background:var(--paper,#F4F5F8);font-family:var(--sans);color:var(
    the catalogue, which loads after this), which relocks the header. */
 (function(){ if(window.MSID && MSID.current()!=='supplier') MSID.set('supplier'); })();
 </script>
-<script>
-/* The distributor's marketing footer belongs to the storefront, not the supplier's
-   operational area — chrome.js appends it to every page, so strip it here. */
-(function(){ const go=()=>document.querySelectorAll('.ms-footer').forEach(f=>f.remove());
-  go(); new MutationObserver(go).observe(document.documentElement,{childList:true,subtree:true}); })();
-</script>
-<script src="sidebar.js?v=44"></script>
-<script src="chrome.js?v=10"></script>
+<!-- Dec 2026: suppliers now see Merchsmith's own footer (chrome.js, MS_ORG='merchsmith'), so it is no longer stripped here -->
+<script src="sidebar.js?v=56"></script>
+<script src="chrome.js?v=13"></script>
 <script src="ms-mode.js?v=1"></script>
 <script src="store-feed.js?v=2"></script>
 <script src="catalogue-data.js?v=12"></script>
 <script src="sus-data.js?v=3"></script>
 <script src="sus-score.js?v=21"></script>
 <script src="split-delivery.js?v=12"></script>
-<script src="po-lines.js?v=1"></script>
+<script src="po-lines.js?v=2"></script>
 <script src="doc-name.js?v=1"></script><script src="two-supplier.js?v=18"></script>
-<script src="supplier-portal.js?v=5"></script>
+<script src="lead-times.js?v=5"></script>
+<script src="delivery-confirm.js?v=3"></script>
+<script src="sup-work.js?v=5"></script>
+<script src="work-calendar.js?v=14"></script>
+<script src="po-terms.js?v=2"></script>
+<script src="sup-account.js?v=4"></script>
+<script src="sup-products.js?v=6"></script>
+<script src="sup-catalog.js?v=3"></script>
+<script src="acct-manager.js?v=3"></script>
+<script src="sup-extras.js?v=8"></script>
+<script src="sup-enquiries.js?v=2"></script>
+<script src="supplier-portal.js?v=18"></script>
 <script src="platform-terms.js?v=1"></script>
 <script>(function(){ if(!window.MSPTERMS) return; const org=(window.MSID&&MSID.current&&MSID.current()==="supplier")?"BagWorks UK":null; const el=document.getElementById("ptSup"); if(org&&MSPTERMS.needs("supplier",org)) MSPTERMS.status(el,"supplier",org,()=>{ setTimeout(()=>{ el.innerHTML=""; },2500); }); })();</script>
 </body>

@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
-<head><script src="./_runtime/open-from-disk.js" data-key="53648db9-c4cb-4f2d-8bfd-42338bb5672e"></script>
+<head><script src="./_runtime/open-from-disk.js" data-key="585a4c27-2f8e-4d47-96d5-6f1091e3278c"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Merchsmith — Distributor Settings</title>
@@ -14,7 +14,7 @@
 <style>.pgsec.ldt-flash{box-shadow:0 0 0 3px var(--tint-peri,#e6e8fa);border-color:var(--periwinkle,#8b8fe0)!important;transition:box-shadow .3s;}</style>
 <script>/* the Customer terms tab moved into Pages › Terms & conditions (Nov 2026) */ if(/tab=custterms\b/.test(location.hash)){ try{ history.replaceState(null,'',location.pathname+location.search+'#tab=pages&p=terms'); }catch(e){} }</script>
 <script>if(/tab=billing/.test(location.hash)){ const m=location.hash.match(/sub=(\w+)/); location.replace('Merchsmith Finance.html'+(m?'#sub='+m[1]:'')); }</script>
-<script src="theme.js?v=18"></script>
+<script src="theme.js?v=21"></script>
 <style>
 *{box-sizing:border-box;}
 body{margin:0;background:var(--paper);font-family:var(--sans);color:var(--ink);-webkit-font-smoothing:antialiased;}
@@ -356,6 +356,9 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;back
     <button class="settab" data-panel="branding">Branding</button>
     <button class="settab" data-panel="bar">Announcement bar</button>
     </div></div>
+    <div class="setgroup" data-platonly style="display:none"><span class="setgrp">Layout</span><div class="setgroup-tabs">
+    <a class="settab" href="Merchsmith Admin.html#nav=storestructure">Store layout</a>
+    </div></div>
   </div>
 
   <div class="panel" id="panel-leadtimes">
@@ -572,7 +575,7 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;back
 <script src="admin-data.js?v=12"></script>
 <script src="store-domain.js?v=3"></script>
 <script src="bacs-deadline.js?v=2"></script>
-<script src="po-lines.js?v=1"></script>
+<script src="po-lines.js?v=2"></script>
 <script src="doc-name.js?v=1"></script><script src="two-supplier.js?v=18"></script>
 <script src="payments.js?v=12"></script>
 <script src="project-ref.js?v=1"></script>
@@ -584,13 +587,13 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;back
 <script src="account-owner.js?v=1"></script>
 <script src="markup.js?v=2"></script>
 <script src="discounts.js?v=2"></script>
-<script src="org-data.js?v=13"></script>
+<script src="org-data.js?v=14"></script>
 <script src="supplier-owner.js?v=3"></script>
 <script src="sample-policy.js?v=2"></script>
 <script src="promo-codes.js?v=2"></script>
 <script src="store-structure.js"></script>
 <script src="lead-times.js?v=5"></script>
-<script src="work-calendar.js?v=4"></script>
+<script src="work-calendar.js?v=14"></script>
 <script src="store-feed.js"></script>
 <script src="ms-data.js"></script>
 <script src="catalogue-data.js?v=2"></script>
@@ -611,15 +614,15 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;back
 <script src="store-home.js?v=7"></script>
 <script src="dist-storehome.js?v=10"></script>
 <script src="image-slot.js"></script>
-<script src="logos.js"></script>
-<script src="identity.js?v=3"></script>
+<script src="logos.js?v=2"></script>
+<script src="identity.js?v=5"></script>
 <script src="avatars.js"></script>
 <script src="people.js?v=22"></script>
 <script src="erasure.js?v=1"></script>
 <script src="org-profile.js?v=15"></script>
-<script src="sidebar.js?v=44"></script>
-<script src="site-content.js?v=9"></script>
-<script src="chrome.js?v=10"></script>
+<script src="sidebar.js?v=56"></script>
+<script src="site-content.js?v=10"></script>
+<script src="chrome.js?v=13"></script>
 <script src="page-blocks.js?v=1"></script>
 <script src="page-editor.js?v=3"></script>
 <script>
@@ -674,14 +677,19 @@ function showTab(name){ const b=document.querySelector('.settab[data-panel="'+na
   const STORE_TABS=['storerange','brandmethods','markup','discounts','searchins','appearance','storehome','pages','footer','branding','bar'], inStore=STORE_TABS.includes(name);
   const sidebarOnly = (name==='billing'||inStore);
   const tabbar=document.querySelector('.settabs:not(.storetabs)'); if(tabbar) tabbar.style.display = sidebarOnly?'none':'';
-  const stbar=document.querySelector('.storetabs'); if(stbar) stbar.style.display = inStore&&window.MS_SCOPE!=='platform'?'':'none';
+  const stbar=document.querySelector('.storetabs'); if(stbar) stbar.style.display = inStore?'':'none';
+  // Platform Admin's default store (Dec 2026): the same grouped tabs, showing only what the platform edits here (Homepage, Pages, Footer) plus Store layout
+  if(stbar&&window.MS_SCOPE==='platform'&&!stbar.dataset.plat){ stbar.dataset.plat=1; const PT=['storehome','pages','footer'];
+    stbar.querySelectorAll('.settab[data-panel]').forEach(x=>{ if(!PT.includes(x.dataset.panel)) x.style.display='none'; });
+    stbar.querySelectorAll('.setgroup').forEach(g=>{ if(g.hasAttribute('data-platonly')) g.style.display=''; else if(![...g.querySelectorAll('.settab')].some(x=>x.style.display!=='none')) g.style.display='none'; });
+    const sb=stbar.querySelector('[data-panel="storehome"]'), pg=stbar.querySelector('[data-panel="pages"]'), ft=stbar.querySelector('[data-panel="footer"]'); if(sb&&pg&&ft){ sb.after(pg); pg.after(ft); } }
   const ttl=document.getElementById('setTitle');
   const PLAT=window.MS_SCOPE==='platform';
   const CRUMB=PLAT
-    ? { storehome:['Default store','Store settings'], footer:['Default store','Footer'] }
+    ? { storehome:['Default store','Store settings'], footer:['Default store','Footer'], pages:['Default store','Pages'] }
     : { storerange:['Store','Manage','Product range'], brandmethods:['Store','Manage','Branding methods'], markup:['Store','Manage','Markup & pricing'], discounts:['Store','Manage','Discounts'], searchins:['Store','Manage','Search insights'], appearance:['Store','Storefront','Appearance'], storehome:['Store','Storefront','Homepage'], pages:['Store','Storefront','Pages'], footer:['Store','Storefront','Footer'], branding:['Store','Storefront','Branding'], bar:['Store','Storefront','Announcement bar'], orgprofile:['Settings','Organisation','Organisation profile'], domain:['Settings','Organisation','Domain'], subscription:['Settings','Organisation','Subscription'], bank:['Settings','Organisation','Bank details'], team:['Settings','Organisation','Your team'], leadtimes:['Settings','Operations','Lead times'], samples:['Settings','Operations','Samples'], custdefaults:['Settings','Operations','Customer defaults'], poterms:['Settings','Operations','Purchasing terms'], saleslit:['Settings','Operations','Sales literature'], warndrafts:['Settings','Operations','Warning drafts'], billing:['Finance','Billing & payments'] };
   if(PLAT){ if(tabbar) tabbar.style.display='none';
-    if(ttl) ttl.textContent = name==='footer'?'Default store footer':'Default store settings'; }
+    if(ttl) ttl.textContent = 'Store settings'; }
   else if(inStore){ if(ttl)ttl.textContent='Store settings'; }
   else if(name==='billing'){ if(ttl)ttl.textContent='Billing & payments'; }
   else if(!PLAT){ if(ttl)ttl.textContent='Settings'; }
@@ -714,12 +722,12 @@ function showTab(name){ const b=document.querySelector('.settab[data-panel="'+na
 document.querySelectorAll('.settab[data-panel]').forEach(b=>b.onclick=()=>{ showTab(b.dataset.panel); history.replaceState(null,'','#tab='+b.dataset.panel); window.scrollTo(0,0); });
 // deep-link: open the tab/panel named in #tab=… (e.g. from the sidebar "Store range" — which has no in-page tab button)
 (function(){ const m=(location.hash.match(/tab=([a-z]+)/i)||[])[1];
-  if(window.MS_SCOPE==='platform'){ showTab(m==='footer'?'footer':'storehome'); return; }
+  if(window.MS_SCOPE==='platform'){ showTab(m==='footer'?'footer':m==='pages'?'pages':'storehome'); return; }
   if(m && document.getElementById('panel-'+m)) showTab(m); else if(!m) showTab('orgprofile'); })();
 (function(){ let k=(location.hash.split('&')[0]||''); window.addEventListener('hashchange',()=>{
     const n=(location.hash.split('&')[0]||''); if(n!==k){ k=n; window.scrollTo(0,0); } }); })();
 window.addEventListener('hashchange',()=>{ const m=(location.hash.match(/tab=([a-z]+)/i)||[])[1];
-  if(window.MS_SCOPE==='platform'){ showTab(m==='footer'?'footer':'storehome'); return; }
+  if(window.MS_SCOPE==='platform'){ showTab(m==='footer'?'footer':m==='pages'?'pages':'storehome'); return; }
   if(m && document.getElementById('panel-'+m)) showTab(m); });
 
 /* ---- footer editor ----
@@ -1414,7 +1422,7 @@ if((location.hash.match(/tab=([a-z]+)/i)||[])[1]==='subscription') renderSubscri
 <script src="platform-terms.js?v=1"></script>
 <script>(function(){ const p=document.getElementById('panel-aifeatures'); if(p&&!p.hidden&&window.MSAI) MSAI.settingsPanel(document.getElementById('aiMount')); })();</script>
 
-<script src="notifications.js?v=16"></script>
+<script src="notifications.js?v=17"></script>
 <script>(function(){ const p=document.getElementById('panel-custdefaults'); if(p&&!p.hidden&&window.MSCUSTDEF) MSCUSTDEF.settings(document.getElementById('custDefMount')); })();</script>
 <script>(function(){ const p=document.getElementById('panel-saleslit'); if(p&&!p.hidden&&window.MSSALESLIT) MSSALESLIT.settings(document.getElementById('salesLitMount')); })();</script>
 <script>(function(){ const go=()=>{ const el=document.getElementById('splitDefMount'); if(el&&window.MSSPLIT&&MSSPLIT.defaultsPanel) MSSPLIT.defaultsPanel(el); }; document.readyState==='loading'?document.addEventListener('DOMContentLoaded',go):go(); })();</script>

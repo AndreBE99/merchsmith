@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
-<head><script src="./_runtime/open-from-disk.js" data-key="53648db9-c4cb-4f2d-8bfd-42338bb5672e"></script>
+<head><script src="./_runtime/open-from-disk.js" data-key="585a4c27-2f8e-4d47-96d5-6f1091e3278c"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Merchsmith — Finance</title>
@@ -12,7 +12,7 @@
 <script>/* Finance page: the Billing & payments panel on its own page. #sub=cust|sup|bank|plan selects the tab. */
 window.MS_FINANCE_PAGE=true; (function(){ const m=location.hash.match(/sub=(\w+)/); const want='#tab=billing'+(m?'&sub='+m[1]:''); if(!/tab=billing/.test(location.hash)) history.replaceState(null,'',location.pathname+location.search+want); })();
 addEventListener('hashchange',()=>{ if(!/tab=billing/.test(location.hash)){ const m=location.hash.match(/sub=(\w+)/); history.replaceState(null,'',location.pathname+location.search+'#tab=billing'+(m?'&sub='+m[1]:'')); dispatchEvent(new HashChangeEvent('hashchange')); } });</script>
-<script src="theme.js?v=18"></script>
+<script src="theme.js?v=21"></script>
 <style>
 *{box-sizing:border-box;}
 body{margin:0;background:var(--paper);font-family:var(--sans);color:var(--ink);-webkit-font-smoothing:antialiased;}
@@ -433,9 +433,9 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;back
 <script src="bacs-deadline.js?v=2"></script>
 <script src="doc-name.js?v=1"></script><script src="two-supplier.js?v=5"></script>
 <script src="order-data.js"></script>
-<script src="demo-orders.js?v=2"></script>
-<script src="po-lines.js?v=1"></script>
-<script src="order-social.js?v=24"></script>
+<script src="demo-orders.js?v=4"></script>
+<script src="po-lines.js?v=2"></script>
+<script src="order-social.js?v=25"></script>
 <script src="finance-integrations.js?v=9"></script>
 <script src="acct-manager.js?v=2"></script>
 <script src="payments.js?v=12"></script>
@@ -449,7 +449,7 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;back
 <script src="billing.js?v=9"></script>
 <script src="markup.js?v=1"></script>
 <script src="discounts.js?v=2"></script>
-<script src="org-data.js?v=13"></script>
+<script src="org-data.js?v=14"></script>
 <script src="promo-codes.js?v=2"></script>
 <script src="store-structure.js"></script>
 <script src="lead-times.js?v=3"></script>
@@ -467,15 +467,15 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;back
 <script src="store-home.js?v=7"></script>
 <script src="dist-storehome.js?v=10"></script>
 <script src="image-slot.js"></script>
-<script src="logos.js"></script>
-<script src="identity.js?v=3"></script>
+<script src="logos.js?v=2"></script>
+<script src="identity.js?v=5"></script>
 <script src="avatars.js"></script>
 <script src="people.js?v=22"></script>
 <script src="erasure.js?v=1"></script>
 <script src="org-profile.js?v=15"></script>
-<script src="sidebar.js?v=44"></script>
-<script src="site-content.js?v=9"></script>
-<script src="chrome.js?v=10"></script>
+<script src="sidebar.js?v=56"></script>
+<script src="site-content.js?v=10"></script>
+<script src="chrome.js?v=13"></script>
 <script>
 const ML=window.MSLead;
 const toast=(()=>{ const el=document.getElementById('toast'); let t; return ()=>{ el.classList.add('show'); clearTimeout(t); t=setTimeout(()=>el.classList.remove('show'),1400); }; })();

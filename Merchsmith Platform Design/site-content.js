@@ -38,6 +38,19 @@
     {slug:'merchsmith-data-processing', title:'Data Processing Schedule', type:'legal', nav:'Merchsmith', platform:true, group:'merchsmith'},
     {slug:'merchsmith-supplier-terms', title:'Supplier Terms', type:'legal', nav:'Merchsmith', platform:true, group:'merchsmith'},
     {slug:'merchsmith-ai', title:'How Merchsmith uses AI', type:'legal', nav:'Merchsmith', platform:true, group:'merchsmith'},
+    // Merchsmith's own site pages (Dec 2026): the same page types a distributor has, for Merchsmith itself. They sit in Merchsmith's
+    // footer (shown to suppliers and on the Merchsmith default store) and are edited by Platform Admin in Default store › Pages.
+    // Never in a distributor's Pages list or footer. URL: Merchsmith Page.html?store=merchsmith&p=<slug>
+    {slug:'merchsmith-about', title:'About Merchsmith', type:'editorial', nav:'Merchsmith', group:'merchsmith-site'},
+    {slug:'merchsmith-how-it-works', title:'How Merchsmith works', type:'editorial', nav:'Merchsmith', group:'merchsmith-site'},
+    {slug:'merchsmith-for-suppliers', title:'For suppliers', type:'editorial', nav:'Merchsmith', group:'merchsmith-site'},
+    {slug:'merchsmith-for-distributors', title:'For distributors', type:'editorial', nav:'Merchsmith', group:'merchsmith-site'},
+    {slug:'merchsmith-sustainability', title:'Sustainability', type:'editorial', nav:'Merchsmith', group:'merchsmith-site'},
+    {slug:'merchsmith-faq', title:'FAQ', type:'faq', nav:'Let us help', group:'merchsmith-site'},
+    {slug:'merchsmith-contact', title:'Contact us', type:'contact', nav:'Let us help', group:'merchsmith-site'},
+    {slug:'merchsmith-privacy', title:'Privacy', type:'legal', nav:'Legal', group:'merchsmith-site'},
+    {slug:'merchsmith-cookies', title:'Cookie policy', type:'legal', nav:'Legal', group:'merchsmith-site'},
+    {slug:'merchsmith-accessibility', title:'Accessibility', type:'legal', nav:'Legal', group:'merchsmith-site'},
   ];
 
   const TODO='Replace this with your own wording.';
@@ -519,6 +532,47 @@
   const metaAll=()=>J(MK,{});
   const all=()=>PAGES.concat(custom());
   const find=slug=>all().find(p=>p.slug===slug);
+  // Merchsmith's own pages: starting copy (Platform Admin edits it in Default store › Pages)
+  Object.assign(DEFAULTS,{
+    'merchsmith-about':{standfirst:'Merchsmith is the platform behind branded merchandise ordering: distributors run their stores and projects on it, their customers order through it, and suppliers receive the work.',
+      sections:[{h:'What we do',body:'We build and run the software that promotional merchandise distributors use to quote, sell and deliver branded products, and that connects them to the suppliers who make and brand them.'},
+        {h:'Who it is for',body:'Distributors and their teams, the organisations they sell to, and the suppliers and decorators behind every product.'},
+        {h:'How we are different',body:'One platform for the whole order: products from supplier feeds, Evermerch sustainability scores on every product, and purchase orders, proofs and invoices in one place for everyone involved.'}],
+      stats:[{v:'2026',l:'Launched'},{v:'1 platform',l:'For the whole order'},{v:'Evermerch',l:'Scores on every product'}],
+      cta:{h:'Talk to us',b:'Want to sell, or supply, through Merchsmith? Tell us about your business.',t:"Let's Talk."}},
+    'merchsmith-how-it-works':{standfirst:'From a supplier’s feed to a delivered order, in four steps.',
+      sections:[{h:'Products come in from suppliers',body:'Suppliers connect a product feed. Merchsmith maps it, checks it and keeps it up to date every day.'},
+        {h:'Distributors build their range and stores',body:'Each distributor chooses the products they sell, sets their prices and runs their own branded store and projects.'},
+        {h:'Customers approve and order',body:'Customers see proofs, approve and order in their distributor’s store, on account or by card.'},
+        {h:'Suppliers make and deliver',body:'The supplier receives the purchase order, acknowledges it, uploads the proof, produces, dispatches and invoices, all on Merchsmith.'}],
+      cta:{h:'Get started',b:'Ask us how Merchsmith would work for your business.',t:"Let's Talk."}},
+    'merchsmith-for-suppliers':{standfirst:'Receive purchase orders, answer enquiries and get paid by every distributor on Merchsmith, in one place.',
+      sections:[{h:'One account, every distributor',body:'Your purchase orders, proof requests, stock checks and delivery-date questions from every distributor arrive in one place.'},
+        {h:'Your products, from your feed',body:'Connect your feed once. Merchsmith keeps your products, prices and colours up to date and shows you anything that fails.'},
+        {h:'Invoices and payments',body:'Invoice each purchase order when it ships, see what has been paid and download remittance advice.'}],
+      cta:{h:'Become a supplier',b:'Tell us about your products and we will be in touch.',t:"Let's Talk."}},
+    'merchsmith-for-distributors':{standfirst:'Run your branded merchandise business on one platform: products, stores, projects, orders and finance.',
+      sections:[{h:'Your store, your brand',body:'A branded store for your customers, with your products, your prices and your pages.'},
+        {h:'Projects to proofs to orders',body:'Quote, share ideas, get proofs approved and turn them into orders without re-keying anything.'},
+        {h:'Suppliers on the platform',body:'Purchase orders, acknowledgements, proofs, tracking and supplier invoices all in one place.'}],
+      cta:{h:'Book a demo',b:'See Merchsmith with your own products and customers.',t:"Let's Talk."}},
+    'merchsmith-sustainability':{standfirst:'Every product on Merchsmith carries an Evermerch score, so distributors and customers can see what a product is made of and where it comes from.',
+      sections:[{h:'Evermerch scores',body:'Products are scored on origin, raw materials, longevity, packaging and end of life, from the information suppliers provide.'},
+        {h:'Evidence, not claims',body:'Claims count for less without evidence. Suppliers can add certificates and data to raise a product’s score.'}],
+      cta:{h:'How products are scored',b:'Read the full scoring rules.',t:'Read more'}},
+    'merchsmith-faq':{standfirst:'The questions suppliers and distributors ask us most. If yours is not here, ask us directly.',
+      groups:[{h:'For suppliers',items:[
+          {q:'How do my products get onto Merchsmith?',a:'You connect a product feed (API or file) and Merchsmith maps it. Your products then update automatically every day.'},
+          {q:'How do purchase orders reach me?',a:'Distributors send them through Merchsmith. You get an email with a sign-in link, and the order is in your Orders.'},
+          {q:'How do I get paid?',a:'Invoice each purchase order in Finance once it has shipped. The distributor pays you directly and you can download the remittance advice.'}]},
+        {h:'For distributors',items:[
+          {q:'Can I use my own suppliers?',a:'Yes. Add your own suppliers and products alongside those on Merchsmith.'},
+          {q:'Can my customers order on account?',a:'Yes. Set terms and credit limits per customer, and they can order on account or by card.'}]}]},
+    'merchsmith-contact':{standfirst:'Questions about Merchsmith? Tell us what you need and we will come back within one working day.',email:'',phone:'',offices:[{h:'Registered office',body:'{Registered office}'}],hours:'Monday to Friday, 9am to 5.30pm'},
+    'merchsmith-privacy':{standfirst:LEGAL_NOTE,reviewed:'',clauses:[{h:'Who we are',body:'{Legal name} (company number {Company number}), {Registered office}. '+TODO},{h:'What data we collect',body:TODO},{h:'How we use it',body:TODO},{h:'Lawful basis',body:TODO},{h:'Who we share it with',body:TODO},{h:'How long we keep it',body:TODO},{h:'Your rights',body:TODO},{h:'How to contact us or complain',body:'Email {Email}. '+TODO}]},
+    'merchsmith-cookies':{standfirst:LEGAL_NOTE,reviewed:'',clauses:[{h:'What cookies we use',body:TODO},{h:'Essential cookies',body:TODO},{h:'Analytics cookies',body:TODO},{h:'Managing your preferences',body:TODO}]},
+    'merchsmith-accessibility':{standfirst:'We want Merchsmith to be usable by everyone who needs it. This page states where we are and how to tell us when we get it wrong.',reviewed:'',clauses:[{h:'Standard we aim for',body:'We aim to meet WCAG 2.2 level AA. '+TODO},{h:'Known issues',body:TODO},{h:'Contact us',body:'Email {Email}.'}]}
+  });
   const def=slug=>JSON.parse(JSON.stringify(DEFAULTS[slug]||{}));
   function page(slug){
     const meta=find(slug); if(!meta) return null;
@@ -543,7 +597,7 @@
     setPage(slug,content); const o=J(VK,{}); o[slug]=[{v,at:new Date().toISOString(),by:by||'',content}].concat(cur).slice(0,25); PUT(VK,o);
     clearDraft(slug); setMeta(slug,{status:'published',publishAt:null,approval:null,publishedAt:new Date().toISOString(),version:v}); return v; }
   function unpublish(slug){ setMeta(slug,{status:'draft'}); }
-  function createPage(rec){ const l=custom(); if(find(rec.slug)) return null; const p={slug:rec.slug,title:rec.title,type:'custom',nav:rec.nav||'',created:new Date().toISOString(),by:rec.by||''}; l.push(p); PUT(CK,l);
+  function createPage(rec){ const l=custom(); if(find(rec.slug)) return null; const p={slug:rec.slug,title:rec.title,type:'custom',nav:rec.nav||'',created:new Date().toISOString(),by:rec.by||''}; if(window.MS_SCOPE==='platform') p.group='merchsmith-site';   /* made on the Merchsmith default store = a Merchsmith page */ l.push(p); PUT(CK,l);
     setMeta(rec.slug,{status:'draft',header:false,footer:''}); return p; }
   function updateCustom(slug,patch){ const l=custom(); const i=l.findIndex(p=>p.slug===slug); if(i<0) return null;
     if(patch.slug&&patch.slug!==slug){ if(find(patch.slug)) return null;
@@ -557,13 +611,14 @@
   function applyScheduled(){ const M=metaAll(), now=Date.now(); Object.keys(M).forEach(slug=>{ const m=M[slug]; if(m&&m.publishAt&&Date.parse(m.publishAt)<=now){ const d=draft(slug); if(d) publish(slug,d.content,(m.scheduledBy||'')+' (scheduled)'); else setMeta(slug,{publishAt:null}); } }); }
   try{ applyScheduled(); }catch(e){}
   // pages shown in the store header / footer, in the order the distributor set
-  function navPages(where){ return all().filter(p=>!p.platform&&p.group!=='merchsmith').map(p=>Object.assign({},p,{m:meta(p.slug)}))
+  function navPages(where){ return all().filter(p=>!p.platform&&!String(p.group||'').startsWith('merchsmith')).map(p=>Object.assign({},p,{m:meta(p.slug)}))
     .filter(p=>p.m.status==='published'&&(where==='header'?p.m.header:!!p.m.footer))
     .sort((a,b)=>(a.m.order==null?999:a.m.order)-(b.m.order==null?999:b.m.order)); }
 
   const placeholders=slug=>{ const p=page(slug); return p&&p.clauses?p.clauses.filter(c=>/\[[^\]]+\]/.test(window.MSORGD?MSORGD.fill(c.body||''):(c.body||''))).length:0; };
   window.MSSITE={ PAGES, page, setPage, resetPage, isEdited, isPlatform, placeholders, defaults:def,
-    storePages:()=>{ const M=metaAll(); return all().filter(p=>p.group!=='merchsmith').map((p,i)=>({p,i,o:(M[p.slug]||{}).order})).sort((a,b)=>(a.o==null?100+a.i:a.o)-(b.o==null?100+b.i:b.o)).map(x=>x.p); },
+    // Distributor Settings › Pages: a distributor's pages; on the Merchsmith default store (platform scope), Merchsmith's own site pages
+    storePages:()=>{ const M=metaAll(), PL=window.MS_SCOPE==='platform'; return all().filter(p=>PL?p.group==='merchsmith-site':!String(p.group||'').startsWith('merchsmith')).map((p,i)=>({p,i,o:(M[p.slug]||{}).order})).sort((a,b)=>(a.o==null?100+a.i:a.o)-(b.o==null?100+b.i:b.o)).map(x=>x.p); },
     all, isCustom, custom, meta, setMeta, draft, saveDraft, clearDraft, versions, publish, unpublish, createPage, updateCustom, removePage, redirect, navPages, applyScheduled,
-    url:slug=>'Merchsmith Page.html?p='+encodeURIComponent(slug) };
+    url:slug=>'Merchsmith Page.html?'+((find(slug)||{}).group==='merchsmith-site'?'store=merchsmith&':'')+'p='+encodeURIComponent(slug) };
 })();
