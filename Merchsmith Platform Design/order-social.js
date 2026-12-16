@@ -158,7 +158,7 @@ window.MSOSOC=window.MSOSOC||(function(){
     if(t.dataset.osmeet){ const p=window.MSChat&&MSChat.resolve?MSChat.resolve(m):null; location.href='Merchsmith Calendar.html#tab=cal&with='+encodeURIComponent(p?p.id:''); } });
 
   /* ---------- people + supplier previews ---------- */
-  const NEED=[['ORG_DATA','org-data.js?v=11'],['MSPEOPLE','people.js?v=15'],['MSAM','acct-manager.js?v=3'],['MSNOTES','product-notes.js?v=5'],['MSFLAG','flags.js?v=2'],['MSUSER','dist-users.js?v=18']];
+  const NEED=[['ORG_DATA','org-data.js?v=14'],['MSPEOPLE','people.js?v=15'],['MSAM','acct-manager.js?v=3'],['MSNOTES','product-notes.js?v=5'],['MSFLAG','flags.js?v=2'],['MSUSER','dist-users.js?v=18']];
   const load=src=>new Promise(res=>{ if(document.querySelector('script[src^="'+src.split('?')[0]+'"]')&&!/dist-users/.test(src)) return setTimeout(res,50); const s=document.createElement('script'); s.src=src; s.onload=s.onerror=res; document.body.appendChild(s); });
   async function openPerson(q){ for(const [g,src] of NEED) if(!window[g]) await load(src); if(window.MSUSER) MSUSER.open(q); }
   const supRec=n=>{ const L=(window.ORG_DATA&&ORG_DATA.suppliers)||[]; return L.find(s=>s.name===n)||L.find(s=>s.name.split(' ')[0]===String(n).split(' ')[0])||null; };

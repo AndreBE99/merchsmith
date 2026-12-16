@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
-<head><script src="./_runtime/open-from-disk.js" data-key="53648db9-c4cb-4f2d-8bfd-42338bb5672e"></script>
+<head><script src="./_runtime/open-from-disk.js" data-key="585a4c27-2f8e-4d47-96d5-6f1091e3278c"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Merchsmith — Platform Admin</title>
@@ -220,7 +220,9 @@ body{margin:0;background:var(--paper);font-family:var(--sans);color:var(--ink);-
 .aside{width:68px;flex:none;background:#fff;border-right:1px solid var(--line-soft);
   position:sticky;top:var(--adm-headh,57px);height:calc(100vh - var(--adm-headh,57px));
   display:flex;flex-direction:column;padding:14px 0 0;z-index:40;overflow-y:auto;}
-.aside-nav{display:flex;flex-direction:column;gap:4px;padding:0 12px;}
+.aside-nav{display:flex;flex-direction:column;gap:4px;padding:0 12px 12px;flex:1;}
+.adm-comms{margin-top:auto;display:flex;flex-direction:column;gap:4px;padding:6px 0;margin-left:-4px;margin-right:-4px;align-items:center;background:var(--tint-peri,#ECEEF9);border-radius:14px;}
+.adm-comms .anav:hover,.adm-comms .anav.hot,.adm-comms .anav.active{background:#fff;}
 .anav{position:relative;width:44px;height:44px;border:0;background:none;border-radius:12px;cursor:pointer;
   display:grid;place-items:center;color:var(--ink-3,#6b6b76);transition:background .14s,color .14s;}
 .anav .icn{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;}
@@ -233,7 +235,7 @@ body{margin:0;background:var(--paper);font-family:var(--sans);color:var(--ink);-
 .anav .navct{position:absolute;top:7px;right:7px;font-size:0;width:7px;height:7px;border-radius:50%;
   background:var(--periwinkle);border:1.5px solid #fff;padding:0;}
 .anav .navct:empty{display:none;}
-.aside-foot{margin-top:auto;position:sticky;bottom:0;background:#fff;box-sizing:border-box;
+.aside-foot{margin-top:0;position:sticky;bottom:0;background:#fff;box-sizing:border-box;
   height:var(--adm-footh);padding:12px 12px 0;border-top:1px solid var(--line-soft);
   display:flex;justify-content:center;flex:none;}
 .aside-foot .logout{color:var(--muted);cursor:pointer;display:grid;place-items:center;width:38px;height:38px;border-radius:10px;}
@@ -259,7 +261,8 @@ body{margin:0;background:var(--paper);font-family:var(--sans);color:var(--ink);-
 #panel-settings .setsec>h2:first-child{display:none;}
 /* clear the fixed bar: page content, and the two floating widgets that would
    otherwise sit on top of it (identity switcher, chat button) */
-.app.on .panel{padding-bottom:96px;}
+.app.on .panel{padding-bottom:40px;}
+.appmain{display:flex;flex-direction:column;min-height:calc(100vh - var(--adm-headh,57px));} .appmain>.ms-footer{margin-top:auto;}
 body:has(.adm-bar) .msid-switch{bottom:calc(var(--adm-footh,51px) + 14px);}
 body:has(.adm-bar) .chat-fab{bottom:calc(var(--adm-footh,51px) + 18px);}
 @media print{.adm-bar{display:none;}}
@@ -497,6 +500,7 @@ tr.u-deact td{opacity:.55;}
 .ghost-fine{font-size:11.5px;color:var(--muted);margin:0;}
 .dwr-x{margin-left:auto;border:0;background:none;font-size:24px;color:var(--muted);cursor:pointer;line-height:1;}
 </style>
+<link rel="stylesheet" href="ms-footer.css?v=1">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -573,11 +577,14 @@ tr.u-deact td{opacity:.55;}
       <button class="anav" data-nav="subscriptions" aria-label="Subscriptions" title="Subscriptions"><svg class="icn"><use href="#a-card"/></svg><span>Subscriptions</span></button>
       <button class="anav" data-nav="team" aria-label="Team" title="Team"><svg class="icn"><use href="#a-people"/></svg><span>Team</span></button>
       <a class="anav" data-fly="sustainability" href="Merchsmith Sustainability.html?scope=platform" aria-label="Sustainability" title="Sustainability"><svg class="icn"><use href="#a-tree"/></svg><span>Sustainability</span></a>
+      <button class="anav" data-nav="settings" aria-label="Settings" title="Settings"><svg class="icn"><use href="#a-gear"/></svg><span>Settings</span></button>
+      <!-- communication icons grouped at the bottom on the colourway Tint, as in the other views (sidebar.js .ms-comms) -->
+      <div class="adm-comms">
       <a class="anav" data-fly="chats" href="Merchsmith Chats.html?scope=platform" aria-label="Chats" title="Chats"><svg class="icn"><use href="#a-chat"/></svg><span>Chats</span><b class="navct" id="navChat"></b></a>
       <a class="anav" data-fly="calendar" href="Merchsmith Calendar.html?scope=platform" aria-label="Calendar" title="Calendar"><svg class="icn"><use href="#a-cal"/></svg><span>Calendar</span></a>
       <a class="anav" data-fly="calls" href="Merchsmith Calls.html?scope=platform" aria-label="Calls" title="Calls"><svg class="icn"><use href="#a-phone"/></svg><span>Calls</span></a>
       <a class="anav" data-fly="emails" href="Merchsmith Emails.html?scope=platform" aria-label="Emails" title="Emails"><svg class="icn"><use href="#a-mail"/></svg><span>Emails</span></a>
-      <button class="anav" data-nav="settings" aria-label="Settings" title="Settings"><svg class="icn"><use href="#a-gear"/></svg><span>Settings</span></button>
+      </div>
     </nav>
     <div class="aside-foot">
       <a class="logout" id="logout" title="Sign out" aria-label="Sign out"><svg viewBox="0 0 24 24"><path d="M15 17l5-5-5-5M20 12H9M11 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h5"/></svg></a>
@@ -820,7 +827,7 @@ tr.u-deact td{opacity:.55;}
     overview:      {t:'Dashboard',      links:[['Platform overview','overview']]},
     distributors:  {t:'Distributors',  links:[['All distributors','distributors','navDist',q('#distFilters [data-st=""]')],['Active','distributors',null,q('#distFilters [data-st="active"]')],['Past due','distributors',null,q('#distFilters [data-st="past_due"]')],['Suspended','distributors',null,q('#distFilters [data-st="suspended"]')],['Invited','distributors',null,q('#distFilters [data-st="invited"]')],['Invite distributor','distributors',null,q('#qInvite2')]]},
     suppliers:     {t:'Suppliers',     links:[['All suppliers','suppliers','navSup',q('#supFilters [data-k=""]')],['Product + Branding','suppliers',null,q('#supFilters [data-k="both"]')],['Product only','suppliers',null,q('#supFilters [data-k="product"]')],['Branding only','suppliers',null,q('#supFilters [data-k="branding"]')],['Add supplier','suppliers',null,q('#qInviteSup')]]},
-    products:      {t:'Products',      links:[['Product database','products','navProd']]},
+    products:      {t:'Products',      links:[['Product database','products','navProd'],['Default store','products',null,null,null,'Merchsmith Store.html?store=merchsmith'],['Store settings','products',null,null,null,'Merchsmith Distributor Settings.html?store=merchsmith#tab=storehome']]},
     curated:       {t:'Recommended range', links:[['Recommended products','curated','navCur']]},
     storestructure:{t:'Store layout',  links:[['Sections & departments','storestructure']]},
     subscriptions: {t:'Subscriptions', links:[['Plans & billing','subscriptions']]},
@@ -831,7 +838,7 @@ tr.u-deact td{opacity:.55;}
     calendar:      {t:'Calendar', href:'Merchsmith Calendar.html?scope=platform', links:[['My calendar','calendar',null,null,'#tab=cal'],['Invitations','calendar',null,null,'#tab=invites'],['Working hours & availability','calendar',null,null,'#tab=avail'],['Booking link','calendar',null,null,'#tab=booking'],['Connected calendars','calendar',null,null,'#tab=connect']]},
     calls:         {t:'Calls', href:'Merchsmith Calls.html?scope=platform', links:[['Make a call','calls',null,null,'#tab=history'],['Call history','calls',null,null,'#tab=history'],['Voicemail','calls',null,null,'#tab=voicemail'],['Call settings & recording policy','calls',null,null,'#tab=settings']]},
     emails:        {t:'Emails', href:'Merchsmith Emails.html?scope=platform', links:[['New email','emails',null,null,'#tab=sent&compose'],['Sent','emails',null,null,'#tab=sent'],['Drafts','emails',null,null,'#tab=drafts'],['Saved replies','emails',null,null,'#tab=snips'],['Templates','emails',null,null,'#tab=templates'],['Sending domain','emails',null,null,'#tab=domain'],['Reply by email','emails',null,null,'#tab=reply'],['My emails','emails',null,null,'#tab=mine']]},
-    settings:      {t:'Settings',      links:[['Your Profile','settings',null,toH2('Merchsmith profile')],['Platform','settings',null,toH2('Platform')],['Product fields','settings',null,toH2('Product fields')],['Platform data','settings',null,toH2('Platform data')],['Catalogue data','settings',null,toH2('Catalogue data')],['Data backup','settings',null,toH2('Data backup')]]}
+    settings:      {t:'Settings',      links:[['Your Profile','settings',null,toH2('Merchsmith profile')],['Platform','settings',null,toH2('Platform')],['Product fields','settings',null,toH2('Product fields')],['Platform data','settings',null,toH2('Platform data')],['Catalogue data','settings',null,toH2('Catalogue data')],['Data backup','settings',null,toH2('Data backup')],['Footer','settings',null,null,null,'Merchsmith Distributor Settings.html?store=merchsmith#tab=footer'],['Pages','settings',null,null,null,'Merchsmith Distributor Settings.html?store=merchsmith#tab=pages']]}
   };
   const nav=document.getElementById('asideNav'), fly=document.getElementById('admFly'), head=document.querySelector('.header');
   if(!nav||!fly) return;
@@ -879,6 +886,7 @@ tr.u-deact td{opacity:.55;}
   fly.addEventListener('click',e=>{
     const b=e.target.closest('button[data-go]'); if(!b) return;
     const k=b.dataset.go, entry=SECT[k].links[+b.dataset.i];
+    if(entry&&entry[5]){ location.href=entry[5]; return; }   /* entries that open another page (Settings › Footer, Pages) */
     if(SECT[k].href){ location.href=SECT[k].href+((entry&&entry[4])||''); return; }
     const railBtn=nav.querySelector('.anav[data-nav="'+k+'"]'); if(railBtn) railBtn.click();
     fly.classList.remove('on'); openK=null;
@@ -1016,11 +1024,11 @@ tr.u-deact td{opacity:.55;}
 <script src="billing.js?v=9"></script>
 <script src="admin-panels.js?v=3"></script>
 <script src="ghost-access.js?v=1"></script>
-<script src="work-calendar.js?v=4"></script>
+<script src="work-calendar.js?v=14"></script>
 <script src="admin-page.js?v=52"></script>
 <script>document.addEventListener('DOMContentLoaded',()=>{ if(window.MSCAL) MSCAL.adminPanel(document.getElementById('bhMount')); });</script>
 <script src="dist-invite.js?v=13"></script>
-<script src="sup-invite.js?v=5"></script>
+<script src="sup-invite.js?v=6"></script>
 <script src="org-map.js?v=3"></script>
 <script>
 /* Platform Admin → Distributors / Suppliers: Table / Map. The map shows exactly the rows the table has rendered (search + filters). */
@@ -1051,7 +1059,7 @@ tr.u-deact td{opacity:.55;}
 })();
 </script>
 <script src="avatars.js"></script>
-<script src="org-data.js?v=13"></script>
+<script src="org-data.js?v=14"></script>
 <script src="people.js?v=22"></script>
 <script src="erasure.js?v=1"></script>
 <script src="admin-home.js?v=17"></script>
@@ -1073,35 +1081,27 @@ tr.u-deact td{opacity:.55;}
 <script src="admin-import.js?v=14"></script>
 <script src="admin-curated.js?v=4"></script>
 <script src="admin-storelayout.js?v=4"></script>
-<script src="logos.js"></script>
+<script src="logos.js?v=2"></script>
 <script>window.MS_SCOPE='platform';</script>
-<script src="theme.js?v=18"></script>
+<script src="theme.js?v=21"></script>
 <script src="image-slot.js"></script>
 <script src="admin-logos.js?v=8"></script>
-<script src="identity.js?v=3"></script>
+<script src="identity.js?v=5"></script>
 <script src="org-profile.js?v=15"></script>
-<script src="chrome.js?v=10"></script>
+<script src="chrome.js?v=13"></script>
 <script src="ai-prefs.js?v=4"></script>
 <script src="calls.js?v=13"></script>
-<script src="emails.js?v=17"></script>
+<script src="emails.js?v=20"></script>
 <script>
-/* The operator console has no use for the customer-facing footer chrome.js appends —
-   strip it and drop in a single slim blossom bar instead: legal identity and
-   reference links only, at the height of a standard button row. */
+/* Merchsmith's own full footer (Dec 2026), the same one suppliers and Merchsmith's pages show (chrome.js, platform footer,
+   edited in Store settings › Footer). It replaces the slim blossom bar and sits under the main column, beside the rail. */
 (function(){
-  const BAR='<footer class="adm-bar"><div class="adm-bar-in">'+
-    '<div class="adm-bar-g"><span>Merchsmith Ltd · Company no. 14827391</span><span>© 2026 Merchsmith</span></div>'+
-    '<div class="adm-bar-g"><a href="Merchsmith Page.html?p=terms">Platform terms</a>'+
-    '<a href="Merchsmith Page.html?p=privacy">Operator privacy</a>'+
-    '<a href="mailto:ops@merchsmith.com">Support</a>'+
-    '<span class="adm-bar-b">Build 2026.09.21</span></div>'+
-    '</div></footer>';
   function sync(){
-    document.querySelectorAll('.ms-footer').forEach(f=>f.remove());
-    const app=document.getElementById('app');
-    if(!app||!app.classList.contains('on')) return;          // still on the login screen
-    if(document.querySelector('.adm-bar')) return;
-    app.insertAdjacentHTML('beforeend',BAR);
+    const app=document.getElementById('app'), f=document.querySelector('.ms-footer');
+    if(!app||!app.classList.contains('on')){ if(f) f.remove(); return; }          // still on the login screen
+    const main=app.querySelector('.appmain'); if(!main) return;
+    if(!f){ if(window.MSChrome&&MSChrome.buildFooter) MSChrome.buildFooter(); return; }
+    if(f.parentNode!==main) main.appendChild(f);
   }
   sync(); new MutationObserver(sync).observe(document.body,{childList:true,subtree:true});
 })();
@@ -1118,6 +1118,8 @@ tr.u-deact td{opacity:.55;}
 </script>
 <script src="dash-fx.js?v=1"></script>
 <script src="dashboards.js?v=16"></script>
+<script src="dist-dash.js?v=8"></script>
+<script src="admin-dash.js?v=1"></script>
 <script>setTimeout(()=>{ if(window.MSDASH){ MSDASH.mount(document.getElementById('admDashO'),{page:'orders',role:'admin'}); MSDASH.mount(document.getElementById('admDash'),{page:'finance',role:'admin'}); } },300);</script>
 </body>
 </html>

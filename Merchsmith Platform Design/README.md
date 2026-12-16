@@ -92,8 +92,10 @@ Anything left out is listed below.
 - `Merchsmith Store Home (Mockup).html`
 - `Merchsmith Store.html`
 - `Merchsmith Subscription Invoice.html`
+- `Merchsmith Supplier Developer Guide.html`
 - `Merchsmith Supplier Onboarding - Team Member.html`
 - `Merchsmith Supplier Onboarding.html`
+- `Merchsmith Supplier Platform Audit.html`
 - `Merchsmith Supplier Portal.html`
 - `Merchsmith Sustainability.html`
 - `Merchsmith Tab Header Options.html`
@@ -116,6 +118,7 @@ Anything left out is listed below.
 - `address.js`
 - `admin-access.js`
 - `admin-curated.js`
+- `admin-dash.js`
 - `admin-data.js`
 - `admin-dist-suppliers.js`
 - `admin-home.js`
@@ -285,6 +288,7 @@ Anything left out is listed below.
 - `ms-data.js`
 - `ms-datepicker.js`
 - `ms-dist-tags.js`
+- `ms-footer.css`
 - `ms-mode.js`
 - `ms-tags.js`
 - `names.js`
@@ -1072,8 +1076,15 @@ Anything left out is listed below.
 - `store-trade.js`
 - `styles.css`
 - `subinv-doc.js`
+- `sup-account.js`
+- `sup-catalog.js`
+- `sup-dash.js`
+- `sup-enquiries.js`
+- `sup-extras.js`
 - `sup-invite.js`
 - `sup-onboarding.js`
+- `sup-products.js`
+- `sup-work.js`
 - `supplier-owner.js`
 - `supplier-portal.js`
 - `support.js`

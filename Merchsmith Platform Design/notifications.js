@@ -95,7 +95,7 @@ window.MSNOTIF=window.MSNOTIF||(function(){
       N('feed_error','Your product feed failed','The 09:00 sync couldn’t read 12 rows (missing prices). Fix them to keep products live.',2*H,'Merchsmith Supplier Portal.html#tab=feed'),
       N('chat','Jess Doyle','Can you hold 1,500 totes until Friday?',3*H,C,{group:'chat:jess',ctx:'chat:jess',ctxLabel:'Chat with Jess'}),
       N('meet_invite','Invitation: Q4 capacity call','Jess Doyle · Thu 14:00 · Phone',20*H,K+'#tab=invites'),
-      N('invoice_paid','Mojo Promotions paid INV-S-0442','£3,980.00 received',48*H,'Merchsmith Supplier Portal.html#tab=billing',{read:true})];
+      N('invoice_paid','Mojo Promotions paid INV-S-0442','£3,980.00 received',48*H,'Merchsmith Supplier Portal.html#tab=payments',{read:true})];
     if(r==='admin') return [
       N('pay_failed','Payment failed: Brightside Promo','£750 Growth plan · card declined. They’ve been emailed.',30*m,A+'subscriptions'),
       N('dist_new','Northbound Merch signed up','Priya Shah accepted the invitation and chose the Starter plan.',3*H,A+'distributors'),

@@ -8,7 +8,8 @@
    · Period picker (this month so far / 30 days / 90 days / 12 months / pick a past month) and Mine / My team (by account manager) — distributor.
    · Orders in progress as one bar split by stage; top customers with change; recent activity from orders.
    · Everything links through. Motion from dash-fx.js (once per session; none with reduced motion).
-   Platform Admin, supplier and team-user views keep their sample data (home-data.js) with the same look.
+   Platform Admin and team-user views keep their sample data (home-data.js) with the same look.
+   · Supplier (Dec 2026): period picker, Today strip and sections by role from sup-dash.js (MSSDASH); the previous layout stays as supplierOld.
    · Customer (Nov 2026): by role from cust-dash.js (MSCDASH.build); the previous layout stays as customerOld.
    Store: localStorage 'ms-home-v1' {per, scope}. */
 (function(){
@@ -173,14 +174,37 @@
         <div class="card" data-fx-card><h3>System health</h3><div class="health">${d.health.map(h=>`<div class="hrow"><span>${esc(h.k)}</span><b>${esc(h.v)}</b></div>`).join('')}</div></div>
         <div class="card" data-fx-card><h3>Recent activity</h3>${alist(d.activity.map(a=>Object.assign({href:'Merchsmith Admin.html'},a)))}</div>
       </div></div>`; },
-    supplier(d){ return `
-      ${greet(d,[btn('h-bell','Open enquiries',ORD),btn('h-grid','My orders',ORD,1)])}
-      ${kpis(d.kpis.map(k=>({label:k.label,value:k.value,foot:k.delta,warn:k.warn,href:ORD})))}
+    // Dec 2026 (supplier audit S3): live figures from the supplier's orders and enquiries (sup-work.js); the seed data is only a fallback
+    // Dec 2026: the supplier dashboard matches the distributor's — period picker, Today strip and one section per menu area
+    // by role, with Customise and View as (sup-dash.js, MSSDASH). supplierOld stays as the fallback.
+    supplier(d){ const SD=window.MSSDASH; if(!SD) return VIEWS.supplierOld(d);
+      SD.ready(()=>{ if(!window.__sdReady){ window.__sdReady=1; if(role==='supplier') render(); } });
+      if(!window.__sdLoad){ window.__sdLoad=1; if(document.readyState!=='complete') window.addEventListener('load',()=>setTimeout(()=>{ if(role==='supplier') render(); },300),{once:true}); }   // chats and calendar seed their data late
+      const g=(window.MSID&&MSID.get?MSID.get():{})||{}, who=g.who||d.who, rec=SD.team().find(u=>u.n===who), roles=SD.personRoles(rec||{role:g.role}), R=range();
+      const sdc={R,who,roles,realRole:SD.normRole(rec?rec.role:g.role)}; window.__sdctx=sdc;
+      const SPE='Merchsmith Supplier Portal.html#tab=enquiries';
+      return `${greet(Object.assign({},d,{who,role:roles.join(' + ')}),[btn('h-bell','Open enquiries',SPE),btn('h-grid','My orders',ORD,1)],controls(false))}
+      ${today(SD.today(sdc))}
+      ${SD.html(sdc)}`; },
+    supplierOld(d){ const SPE='Merchsmith Supplier Portal.html#tab=enquiries', ACT=ORD+'#ms-do='+encodeURIComponent('[data-chip="act"]'), W=window.MSSUPWORK?MSSUPWORK.summary():null;
+      if(W){ const now=Date.now(), day=t=>{ const x=new Date(t), dd=Math.round((new Date(x).setHours(0,0,0,0)-new Date().setHours(0,0,0,0))/864e5); return dd<0?'Overdue':dd===0?'Today':dd===1?'Tomorrow':x.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'}); };
+        const TY={stock:'Stock',delivery:'Delivery',quote:'Quote'}, lateE=W.enquiries.filter(e=>new Date(e.due||e.at)<now).length;
+        d=Object.assign({},d,{
+          kpis:[{label:'Enquiries to answer',value:String(W.enquiries.length),delta:lateE?lateE+' overdue':'none overdue',warn:!!lateE,href:SPE},
+            {label:'Orders needing action',value:String(W.needs),delta:W.open+' open'+(W.samples?' · '+W.samples+' sample'+(W.samples>1?'s':''):'')+(W.act.reply?' · '+W.act.reply+' to reply to':''),warn:W.overdue>0,href:ACT},
+            {label:'Proofs to upload',value:String(W.act.proof),delta:W.act.ack?W.act.ack+' to acknowledge':'none to acknowledge',warn:W.act.proof>0,href:ACT},
+            {label:'On-time rate',value:W.onTime==null?'—':W.onTime+'%',delta:'dispatched orders',href:ORD}],
+          enquiries:W.enquiries.slice(0,5).map(e=>({t:TY[e.type]+' — '+e.product+(e.variant?' ('+e.variant+')':'')+(e.qty?', qty '+Number(e.qty).toLocaleString('en-GB'):''),tag:TY[e.type],warn:new Date(e.due||e.at)<now,href:SPE})),
+          orders:W.inProd.map(o=>({n:o.name+' ×'+o.qty.toLocaleString('en-GB'),stage:o.st,pct:o.pct,href:o.href})),
+          deadlines:W.deadlines.slice(0,6).map(x=>({t:x.t,d:day(x.due),warn:new Date(x.due)<now+864e5,href:x.href})) }); }
+      return `
+      ${greet(d,[btn('h-bell','Open enquiries',SPE),btn('h-grid','My orders',ORD,1)])}
+      ${kpis(d.kpis.map(k=>({label:k.label,value:k.value,foot:k.delta,warn:k.warn,href:k.href||ORD})))}
       <div class="cols"><div>
-        <div class="card" data-fx-card><h3>Enquiries to respond to</h3><p class="ch-sub">Stock, delivery &amp; quote checks</p>${tlist(d.enquiries,ORD)}</div>
-        <div class="card" data-fx-card><div class="card-h"><h3>Orders in production</h3><a href="${ORD}">Orders ›</a></div>${progs(d.orders.map(o=>Object.assign({href:ORD},o)))}</div>
+        <div class="card" data-fx-card><div class="card-h"><h3>Enquiries to respond to</h3><a href="${SPE}">Enquiries ›</a></div><p class="ch-sub">Stock, delivery &amp; quote checks</p>${d.enquiries.length?tlist(d.enquiries,SPE):'<p class="ch-sub">Nothing to answer.</p>'}</div>
+        <div class="card" data-fx-card><div class="card-h"><h3>Orders in production</h3><a href="${ORD}">Orders ›</a></div>${d.orders.length?progs(d.orders.map(o=>Object.assign({href:ORD},o))):'<p class="ch-sub">Nothing in production.</p>'}</div>
       </div><div>
-        <div class="card" data-fx-card><h3>Deadlines</h3>${tlist(d.deadlines.map(x=>({t:x.t,tag:x.d,warn:x.warn})),ORD)}</div>
+        <div class="card" data-fx-card><h3>Deadlines</h3>${d.deadlines.length?tlist(d.deadlines.map(x=>({t:x.t,tag:x.d,warn:x.warn,href:x.href})),ORD):'<p class="ch-sub">Nothing due.</p>'}</div>
       </div></div>`; },
     user(d){ return `
       ${greet(d,[btn('h-grid','My projects',PROJ),btn('h-store','Browse store','Merchsmith Store.html',1)])}
@@ -235,6 +259,7 @@
     main.querySelectorAll('[data-hscope]').forEach(b=>b.onclick=()=>{ S.scope=b.dataset.hscope; P('ms-home-v1',S); render(); });
     if(role==='distributor'&&window.MSDDASH&&window.__ddctx) MSDDASH.wire(main,window.__ddctx,render);
     if(role==='customer'&&window.MSCDASH) MSCDASH.wire(main,render);
+    if(role==='supplier'&&window.MSSDASH&&window.__sdctx) MSSDASH.wire(main,window.__sdctx,render);
     if(window.MSFX) MSFX.run(main,'home-'+role);
   }
   window.addEventListener('ms-identity-change', ()=>{ role = MSID.current(); render(); });

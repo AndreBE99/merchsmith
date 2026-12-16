@@ -24,7 +24,8 @@ window.MSORGD=window.MSORGD||(function(){
   };
   const ORGKEY={merchsmith:'merchsmith',distributor:'dist:acme'};
   const J=(k,d)=>{ try{ return JSON.parse(localStorage.getItem(k)||'null')||d; }catch(e){ return d; } };
-  const key=()=>window.MS_SCOPE==='platform'?'merchsmith':'distributor';
+  // Merchsmith's own details on platform pages, on every supplier page and on Merchsmith's own site pages (window.MS_ORG, set below and by Merchsmith Page.html)
+  const key=()=>(window.MS_SCOPE==='platform'||window.MS_ORG==='merchsmith')?'merchsmith':'distributor';
   function rec(k){
     if(window.MSORG&&MSORG.get){ try{ return MSORG.get(k); }catch(e){} }
     const r=JSON.parse(JSON.stringify(DEF[k]||{}));
@@ -97,7 +98,7 @@ window.MSORGD=window.MSORGD||(function(){
   .ms-htools .ava:hover{background:none!important;}
   .ms-htools .ava img{width:36px;height:36px;border-radius:50%;object-fit:cover;flex:none;box-shadow:0 0 0 2px rgba(255,255,255,.5);}
   .am-av img{width:100%;height:100%;border-radius:50%;object-fit:cover;}
-  .ms-hsearch{flex:1;max-width:440px;margin:0 32px;display:flex;align-items:center;gap:9px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.28);border-radius:999px;padding:8px 15px;color:#fff;transition:background .15s,border-color .15s;}
+  .ms-hsearch{flex:1;max-width:440px;line-height:normal;margin:0 32px;display:flex;align-items:center;gap:9px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.28);border-radius:999px;padding:8px 15px;color:#fff;transition:background .15s,border-color .15s;}
   .ms-hsearch:focus-within{background:#fff;border-color:#fff;}
   .ms-hsearch svg{flex:none;color:rgba(255,255,255,.85);}
   .ms-hsearch:focus-within svg{color:var(--periwinkle-deep);}
@@ -179,10 +180,55 @@ window.MSORGD=window.MSORGD||(function(){
      distributor-editable from Distributor Settings → Footer, persisted in
      'ms-footer-cfg'. Colour comes from --periwinkle-deep, so the footer follows
      whatever colourway the distributor has chosen. */
-  // the Merchsmith default store keeps its own footer, separate from any distributor's
-  const FOOTER_KEY = window.MS_SCOPE==='platform' ? 'ms-footer-cfg:platform' : 'ms-footer-cfg';
-  const PG='Merchsmith Page.html?p=';
-  const FOOTER_DEF={
+  // Merchsmith's own footer (Dec 2026): on the Merchsmith default store, on Merchsmith's site pages and for suppliers, who work with
+  // Merchsmith rather than one distributor. Edited by Platform Admin in Default store › Footer ('ms-footer-cfg:platform').
+  try{ if(!window.MS_ORG&&((window.MSID&&MSID.current&&['supplier','admin'].includes(MSID.current()))||(/Page\.html/i.test(decodeURIComponent(location.pathname))&&/[?&]store=merchsmith\b/.test(location.search)))) window.MS_ORG='merchsmith'; }catch(e){}
+  const PLATF = window.MS_SCOPE==='platform' || window.MS_ORG==='merchsmith';
+  const FOOTER_KEY = PLATF ? 'ms-footer-cfg:platform' : 'ms-footer-cfg';
+  const PG='Merchsmith Page.html?p=', PGM='Merchsmith Page.html?store=merchsmith&p=';
+  const FOOTER_DEF_MS={
+    blurb:'The platform behind branded merchandise ordering for distributors, their customers and suppliers.',
+    talk:{t:"Let's Talk.",h:PGM+'merchsmith-contact',on:true},
+    exit:{t:'Visit merchsmith.com',h:'https://merchsmith.com',on:true},
+    cols:[
+      {h:'Merchsmith',links:[
+        {t:'About Merchsmith',h:PGM+'merchsmith-about',on:true},
+        {t:'How Merchsmith works',h:PGM+'merchsmith-how-it-works',on:true},
+        {t:'For suppliers',h:PGM+'merchsmith-for-suppliers',on:true},
+        {t:'For distributors',h:PGM+'merchsmith-for-distributors',on:true},
+        {t:'Sustainability',h:PGM+'merchsmith-sustainability',on:true},
+        {t:'How products are scored',h:PG+'evermerch-scoring',on:true},
+      ]},
+      {h:'Let us help',links:[
+        {t:'FAQ',h:PGM+'merchsmith-faq',on:true},
+        {t:'Contact us',h:PGM+'merchsmith-contact',on:true},
+        {t:'Supplier Terms',h:'Merchsmith Page.html#p=merchsmith-supplier-terms',on:true},
+        {t:'Distributor Agreement',h:'Merchsmith Page.html#p=merchsmith-distributor-agreement',on:true},
+        {t:'How Merchsmith uses AI',h:'Merchsmith Page.html#p=merchsmith-ai',on:true},
+      ]},
+    ],
+    news:{on:true,h:'Merchsmith news',b:'Platform updates and new features, for distributors and suppliers. No more than monthly.',ph:'Your work email',cta:'Sign up'},
+    contact:{email:'',phone:'',on:true},
+    accred:[],
+    social:[
+      {k:'linkedin',t:'LinkedIn',h:'',on:true},
+      {k:'instagram',t:'Instagram',h:'',on:true},
+      {k:'youtube',t:'YouTube',h:'',on:true},
+    ],
+    pay:{on:false,label:'Secured by Stripe',cards:[
+      {t:'Visa',img:'assets/pay-visa.png',hpx:15},
+      {t:'Mastercard',img:'assets/pay-mastercard.png',hpx:22},
+      {t:'American Express',img:'assets/pay-amex.png',hpx:22},
+    ]},
+    legal:[
+      {t:'Privacy',h:PGM+'merchsmith-privacy',on:true},
+      {t:'Cookie policy',h:PGM+'merchsmith-cookies',on:true},
+      {t:'Accessibility',h:PGM+'merchsmith-accessibility',on:true},
+    ],
+    copyright:'',
+    powered:false,
+  };
+  const FOOTER_DEF_DIST={
     blurb:'Sustainable promotional merchandise, branded in-house and delivered on time.',
     talk:{t:"Let's Talk.",h:PG+'contact',on:true},
     exit:{t:'Visit Mojo Promotions',h:'https://www.mojopromotions.co.uk',on:true},
@@ -232,6 +278,7 @@ window.MSORGD=window.MSORGD||(function(){
     copyright:'',   // blank = © <year> <legal name> from the Organisation profile
     powered:true,
   };
+  const FOOTER_DEF = PLATF ? FOOTER_DEF_MS : FOOTER_DEF_DIST;
   const SOCIAL_SVG={
     x:'<path d="M5 5l14 14M19 5L5 19" stroke-linecap="round"/>',
     facebook:'<path d="M14 8h2V5h-2a3 3 0 0 0-3 3v2H9v3h2v6h3v-6h2.5l.5-3H14V8.5a.5.5 0 0 1 .5-.5z"/>',
@@ -273,6 +320,7 @@ window.MSORGD=window.MSORGD||(function(){
   function footerCfg(){
     let c=null; try{ c=JSON.parse(localStorage.getItem(FOOTER_KEY)||'null'); }catch(e){}
     const d=JSON.parse(JSON.stringify(FOOTER_DEF));
+    if(PLATF&&c&&c.exit&&/Mojo/i.test(c.exit.t||'')) c=null;   // a Merchsmith footer saved from the old distributor defaults was never edited: use Merchsmith's
     if(!c||!c.cols) return d;                              // pre-redesign config is discarded
     const out=Object.assign({},d,c);                       // fresh target — d must stay pristine
     // saved copies predate later keys — merge per-object rather than replacing wholesale
@@ -323,9 +371,9 @@ window.MSORGD=window.MSORGD||(function(){
     const live=a=>{ const sl=slugOf(a.h); return !sl||!PM[sl]||PM[sl].status!=='draft'; };
     const ord=sl=>PM[sl]&&PM[sl].order!=null?PM[sl].order:999;
     const colsCfg=JSON.parse(JSON.stringify(c.cols||[]));
-    if(window.MS_SCOPE!=='platform') CUS.filter(p=>PM[p.slug]&&PM[p.slug].status==='published'&&PM[p.slug].footer).sort((a,b)=>ord(a.slug)-ord(b.slug)).forEach(p=>{
+    CUS.filter(p=>(PLATF?p.group==='merchsmith-site':p.group!=='merchsmith-site')&&PM[p.slug]&&PM[p.slug].status==='published'&&PM[p.slug].footer).sort((a,b)=>ord(a.slug)-ord(b.slug)).forEach(p=>{
       const want=PM[p.slug].footer; let col=colsCfg.find(x=>x.h===want); if(!col){ col={h:want,links:[]}; colsCfg.push(col); }
-      if(!col.links.some(l=>slugOf(l.h)===p.slug)) col.links.push({t:p.title,h:PG+encodeURIComponent(p.slug),on:true}); });
+      if(!col.links.some(l=>slugOf(l.h)===p.slug)) col.links.push({t:p.title,h:(PLATF?PGM:PG)+encodeURIComponent(p.slug),on:true}); });
     const cols=colsCfg.map(col=>{
       const ls=(col.links||[]).filter(on).filter(live); if(!ls.length&&!col.h) return '';
       return `<div class="msf-col"><h4>${esc(col.h)}</h4>${ls.map(lnk).join('')}</div>`;

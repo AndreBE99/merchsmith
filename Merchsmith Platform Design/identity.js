@@ -23,7 +23,7 @@
                    nav:['home','store','orgs'] },
     customer:    { label:'Customer',       who:'Sara Kemp',    role:'Brand Admin',   photo:'assets/avatars/av2.jpg', land:'Merchsmith Home.html',  accent:'var(--slate,#51768c)',
                    nav:['home','merch','store'] },
-    supplier:    { label:'Supplier',       who:'Tom Reed',     role:'Production',    photo:'assets/avatars/av3.jpg', land:'Merchsmith Home.html',  accent:'#2f8f5b',
+    supplier:    { label:'Supplier',       who:'Tom Reed',     role:'Admin',         photo:'assets/avatars/av3.jpg', land:'Merchsmith Home.html',  accent:'#2f8f5b',
                    nav:['home'] }   // suppliers get NO Your Merch / Store
   };
   // Prefer bundled blob URLs (standalone export) when present; else the file path.
@@ -77,8 +77,8 @@
     if(id==='customer'){ // distributor mark first, then the customer they're housed under
       return `<span class="msid-lock"><span class="msid-logo">${distMark(28)}</span><span class="msid-x">×</span><span class="msid-logo">${custMark(26)}</span></span>`;
     }
-    if(id==='supplier'){ // Merchsmith first, then the supplier: suppliers work with several distributors, so they see Merchsmith's branding (Dec 2026)
-      return `<span class="msid-lock"><img class="msid-mslogo" src="assets/merchsmith-wordmark-white.png" alt="Merchsmith"><span class="msid-x">×</span><span class="msid-logo">${imgMark('ms-sup-logo',SUPPLIER.name,26)||mark(orgName('supplier',SUPPLIER.name),26,'msid-custname')}</span></span>`;
+    if(id==='supplier'){ // Merchsmith's wordmark only: suppliers work with several distributors, so they see Merchsmith's branding (Dec 2026; supplier name removed from the lockup)
+      return `<span class="msid-lock"><img class="msid-mslogo" src="assets/merchsmith-wordmark-white.png" alt="Merchsmith"></span>`;
     }
     // distributor: their own brand
     return `<span class="msid-lock"><span class="msid-logo">${distMark(28)}</span></span>`;

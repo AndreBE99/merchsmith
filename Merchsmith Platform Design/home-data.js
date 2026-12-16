@@ -85,7 +85,7 @@ window.HOME = {
     reorder:['Recycled Cotton Tote','Hoton A5 Notebook','Prodir Pen']
   },
   supplier: {
-    who:'Tom Reed', role:'Production Contact', org:'BagWorks UK',
+    who:'Tom Reed', role:'Production', org:'BagWorks UK',
     kpis:[
       {label:'Open enquiries', value:'6', delta:'2 today', up:true, warn:true},
       {label:'Orders to fulfil', value:'9', delta:'+2', up:true},

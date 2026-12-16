@@ -5,6 +5,7 @@
    Suppliers always see Merchsmith’s branding, never a distributor’s: one supplier account works with several
    distributors. So no colour palette is asked for; only their logo, which distributors see on orders and profiles.
 
+   Signed in from the invitation email’s single-use link (no password, Dec 2026).
    Owner (from the invitation email): Welcome · Your details · Notifications · Company & logo · Type & specialisms ·
      Product feed (API / CSV / manual) · Team · Supplier Terms → "Ready for review", then the tour.
    Team members (?u=<email>): Welcome · Your details · Notifications → tour.
@@ -47,6 +48,9 @@
     localStorage.setItem('ms-sup-new',JSON.stringify(x)); try{ localStorage.setItem('ms-sonb-latest',s.id); }catch(e){} });
   if((uq&&!member&&uq!==String(owner.email||'').toLowerCase())||(legacyRec&&(!member||(member.status!=='invited'&&!((all()[s.id]||{}).users||{})[String(member.email||'').toLowerCase()])))){ root.innerHTML='<main class="ob-main"><section class="ob-card"><h2>This invitation isn’t valid</h2><p class="ob-lede">'+(member&&member.status==='active'?'It has already been accepted. Sign in instead.':'The link may be incomplete, or the invitation was withdrawn. Ask whoever invited you to send a new one.')+'</p></section></main>'; return; }
   const me=member||owner, ukey=String(me.email||'owner').toLowerCase();
+  // Dec 2026 (supplier audit S4): suppliers arrive from the invitation email's private sign-in link (single use, 7 days), which
+  // confirms their email, so set-up has no password. Next time they sign in with Microsoft / Google or a one-time email code.
+  const SIGNED=`<div class="ob-note" style="display:flex;gap:10px;align-items:flex-start;background:#e9f6ee;border:0;margin:0 0 14px"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#1f7a4a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="flex:none;margin-top:2px"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>Signed in as <b>${esc(me.email||'')}</b><br><small style="color:#667085">Confirmed by the link in your invitation email, so there’s no password to set. Next time, sign in with Microsoft or Google, or with a one-time code we email you.</small></span></div>`;
   const live=()=>!!S().finished||s.status==='review'||s.status==='active';
   const U=()=>(S().users||{})[ukey]||{steps:{}}, setU=(k,v)=>{ const o=all(); const u=o[s.id].users[ukey]=o[s.id].users[ukey]||{steps:{}}; u[k]=v; put(o); };
   const SPECS=(window.MSPEOPLE&&MSPEOPLE.specList?MSPEOPLE.specList():['Generalist','Pens & writing','Notebooks & stationery','Drinkware','Bags','Apparel','Tech & gadgets','Eco & sustainable']);
@@ -76,7 +80,7 @@
       return `<div class="ob-hero"><span class="ob-kick">Welcome to Merchsmith</span><h1>Hi ${esc(N?N.greet(owner):String(owner.n||'there').split(' ')[0])}, let’s get ${esc(s.name)} set up.</h1>
       <p>${viaDist?esc(s.requestedBy)+' asked Merchsmith to invite you. ':''}Merchsmith is where promotional merchandise distributors find products and order from suppliers. One ${esc(s.name)} account works with every distributor on Merchsmith: their orders, proof requests and enquiries all come to you here. Setup takes about 15 minutes, then we review your account before your products go live.</p>
       <div class="ob-note">${X.contactCard(contact,'your Merchsmith contact')}<p>“Welcome! I’ll review your setup when you’re done and help you get your products live.”</p></div></div>`; }
-    if(k==='you') return X.youHTML(me,!done('you'),member?'Shown to your colleagues and to the distributors you work with.':'You’ll be the main contact and first Admin for '+esc(s.name)+'. Distributors see your name and photo on orders and in chat.');
+    if(k==='you') return SIGNED+X.youHTML(me,false,member?'Shown to your colleagues and to the distributors you work with.':'You’ll be the main contact and first Admin for '+esc(s.name)+'. Distributors see your name and photo on orders and in chat.');
     if(k==='notify'){ const p=U().prefs||{}, on=(y,def)=>p[y]===undefined?def:p[y];
       return `<h2>What would you like to hear about?</h2><p class="ob-lede">From every distributor you work with. You can change these any time in your profile.</p><div class="ob-togs">
         ${isOrders?tog('n_po','New orders','A distributor sends you a purchase order',on('n_po',1)):''}
@@ -119,7 +123,7 @@
       <div class="ob-note big"><span class="ob-kick">Meet your Merchsmith contact</span>${X.contactCard(contact,'Merchsmith')}<p>“Book a call and I’ll walk you through getting your products set up.”</p>
         <div class="ob-row"><a class="ob-btn" href="Merchsmith Calendar.html#tab=cal">Book a call</a>${contact.email?`<a class="ob-btn ghost" href="mailto:${esc(contact.email)}">Email ${esc(contact.n.split(' ')[0])}</a>`:''}</div></div></div>`; }
   const E=/^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-  function val(k){ if(k==='you') return X.youValid(root,!done('you'));
+  function val(k){ if(k==='you') return X.youValid(root,false);
     if(k==='company'){ if(!g('cname')) return 'Add your company name.'; if(AD){ const e=AD.validate(AD.read(root.querySelector('[data-addr]')),'Address'); if(e.length) return e[0].charAt(0).toUpperCase()+e[0].slice(1); } }
     if(k==='type'&&!W.specs.length) return 'Choose at least one specialism.';
     if(k==='feed'){ if(W.feed==='api'&&g('apiinfo').length<10) return 'Tell us about your API, or choose another option.'; if(W.feed==='csv'&&!(S().feed||{}).file&&!W.csv) return 'Upload your product file, or choose another option.'; }
