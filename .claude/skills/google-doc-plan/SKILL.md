@@ -1,6 +1,6 @@
 ---
 name: google-doc-plan
-description: Turns a client feedback Google Doc (items, bug reports, screenshots, inline replies like "✅ …" and client comments like "J: …") into a phased, task-by-task implementation plan with evidence, root-cause hypotheses, files, acceptance criteria and validation steps for every item. Read-only — it never changes code. Trigger: /google-doc-plan <doc URL> [scope notes], or when the user shares a Google Doc of requirements/fixes and asks to "revisa cada punto", "genera un plan por fases", "lista de tareas del doc", "plan del Google Doc".
+description: Turns a client feedback Google Doc (items, bug reports, screenshots, inline replies like "✅ …" and client comments like "J: …") into a phased, task-by-task implementation plan, reviewing each item and screenshot in depth (zoomed, region by region), decomposing it into sub-asks and asking the user about anything unclear, with evidence, root-cause hypotheses, files, acceptance criteria and validation steps for every item. Read-only — it never changes code. Trigger: /google-doc-plan <doc URL> [scope notes], or when the user shares a Google Doc of requirements/fixes and asks to "revisa cada punto", "genera un plan por fases", "lista de tareas del doc", "plan del Google Doc".
 ---
 
 # google-doc-plan
@@ -27,9 +27,23 @@ The first pass at a feedback doc usually misses things because:
   client's screen untouched;
 - some "bugs" are **settings or data** (a footer toggle saved off, a project with no account manager, a supplier with no
   users, two variants sharing a colour) and need a different fix than code;
-- items that need a **client decision** block work and must be collected up front, not discovered mid-implementation.
+- items that need a **client decision** block work and must be collected up front, not discovered mid-implementation;
+- **small gaps**: a plan that covered "the main thing" of an item but not a second clause of the sentence, a word in a
+  screenshot annotation, a value visible in the screenshot (a label, a column, an alignment, a colour, a count), or the
+  same issue on a sibling screen. When the user later went item by item by hand, these are what they found. The skill
+  must reach that hand-review quality: **slow, literal, one item at a time, and ask when anything is unclear**.
 
 Every rule below exists to catch one of those.
+
+## Working mode: depth over speed
+
+- Treat each item as if the user were reviewing it with you: read every word of the thread, look at every pixel area
+  of its screenshots, and do not move on until each sub-ask has an owner in the plan.
+- Never summarise an item before decomposing it (Step 2b). Summaries are where gaps hide.
+- Ambiguity is resolved by **asking the user** (Step 3b), not by picking a reading silently. A guess is allowed only
+  for trivial, low-cost details, and must be written in the task as `Supuesto:` so the user sees it.
+- Do not split this work across subagents: the screenshots and threads must be read in this context. Breadth (grepping
+  for all implementations) can be delegated; interpretation cannot.
 
 ## Step 0 — Confirm inputs (ask only what you cannot infer)
 
@@ -80,9 +94,32 @@ window.__show = (p) => { const h = window.__h; const j = h.indexOf('<img', p); c
 // cleanup when done: document.getElementById('__ov')?.remove(); delete window.__h;
 ```
 
-**Look at every screenshot that belongs to an in-scope item** and write down what it shows (screen/route, role, the
-exact element, values seen). A screenshot of the Claude design means "target"; a screenshot of the app means "current".
-Always remove the overlay afterwards so the doc tab is left as found.
+**Look at every screenshot that belongs to an in-scope item, near pixel by pixel.** A single full-view screenshot is
+not enough: small text, thin borders, red marks and greyed values are lost at that scale. For each image:
+
+1. **Full view first** — screenshot the overlay to get the layout: which app/space, route (address bar if visible),
+   role (header, avatar, nav), which page and state (tab, dialog, empty/filled, hover).
+2. **Natural size** — get `naturalWidth`/`naturalHeight` (`document.getElementById('__im')`). If the image is larger
+   than the viewport, set `max-width:none;max-height:none` and scroll, or use the `zoom` action, so every region is seen
+   at ≥100%.
+3. **Tile it** — zoom systematically over the image in a grid (e.g. 3×3, more for dense tables/PDFs), top-left to
+   bottom-right. Read every piece of text verbatim, every number, every icon, every badge/status chip.
+4. **Annotations** — find every mark the client added (red/yellow boxes, circles, arrows, strike-throughs, highlights,
+   handwritten or typed notes in the image). Each annotation is its own requirement: zoom on it, transcribe it, and
+   name the exact element it points to.
+5. **Visual details** — note alignment, spacing, truncation/ellipsis, wrapping, colours, font weight/size differences,
+   missing or duplicated elements, placeholder/"undefined"/"NaN"/empty values, wrong currency/date formats, scroll bars,
+   overlapping elements, misaligned columns. Anything that looks off even if the text does not mention it goes into the
+   item as `Observado en captura (no mencionado)` — it may be part of the complaint.
+6. **Pairs** — when an item has a "current" (app) and a "target" (Claude design / another app / a PDF) image, compare
+   them region by region and list every difference, not only the one in the text. Then open the matching reference
+   page yourself and compare too.
+7. **Write a screenshot record** per image: `IMG n — anchor «…» — tipo (actual|objetivo|ejemplo) — pantalla/rol —
+   elementos y valores leídos — anotaciones — diferencias`. If any region stays unreadable even zoomed, say so and
+   add a question for the user (Step 3b) instead of guessing.
+
+Count `<img` occurrences in the in-scope range and check that every one has a record. Always remove the overlay
+afterwards so the doc tab is left as found.
 
 Also check for real Google Docs margin comments (in the export they appear as `[a]`, `[b]` footnotes at the end); treat
 them like inline comments.
@@ -106,6 +143,21 @@ For each item record:
 - **Evidence**: what the screenshot shows (screen, role, record IDs/URLs like order or project slugs).
 
 Count items at the end and reconcile: every in-scope paragraph maps to ≥1 item or is explicitly marked "context only".
+
+## Step 2b — Decompose each item into sub-asks (the anti-gap step)
+
+For every item, break the thread into **sub-asks**, one per verifiable expectation. Sources, all mandatory:
+- every clause of the original text and of each client follow-up ("X should show Y **and** be editable **and** appear
+  on the PDF" = 3 sub-asks); words like "also", "and", "too", "same for", "everywhere", "all", "as well" multiply scope;
+- every annotation and every relevant observation from the screenshot records (Step 1);
+- every difference between "current" and "target" images;
+- **implied asks**: the same change on twin implementations, other roles/spaces that see the same data, the PDF/email
+  version of a screen, empty/long/many-items states, and our previous ✅ reply's promise if the client says it is not
+  done.
+
+Write them as a numbered checklist inside the item (`a)`, `b)`, …), each quoting its source (doc words, IMG n, or
+"implícito: <why>"). Mark each as `claro` or `dudoso`. Every sub-ask later needs its own acceptance criterion; a task is
+incomplete if any sub-ask has none.
 
 ## Step 3 — Analyse each item (read-only)
 
@@ -139,6 +191,32 @@ evidence is unclear.
 
 If an item turns out to be already working, it still gets a task: "verify on <env> with <record>" plus the reply text
 explaining where to find it.
+
+## Step 3b — Clarify with the user before writing the plan
+
+Collect every doubt found in Steps 1–3: sub-asks marked `dudoso`, unreadable screenshot regions, a screen you could not
+identify, two plausible readings, a conflict between the text and the screenshot, between the doc and the reference, or
+between the client's ask and current product rules, and anything where the scope ("only here or everywhere?") is not
+explicit. **Any doubt, however small, is asked** — the user prefers a quick question over a gap.
+
+- Separate them: questions **for the user** (internal: interpretation, scope, which approach) are asked now; questions
+  only **the client** can answer go to Phase 0. When unsure which, ask the user.
+- Ask with `AskUserQuestion`, up to 4 questions per call, batched by item, as many rounds as needed. Each question
+  stands alone: name the item (doc anchor quoted), what you saw (e.g. "IMG 3 marks the Total column in red but the text
+  only mentions VAT"), and offer the concrete readings as options with your recommended one first.
+- Record the answers in the item (`Aclarado con el usuario: …`) and update its sub-asks. Do not write the plan file
+  while a user question is unanswered; if the user does not answer, mark the item `[?]` with the open question.
+
+## Step 3c — Gap review (adversarial pass)
+
+Before writing, re-read each item from scratch as if you were the client checking the result, and ask:
+1. If every acceptance criterion passed, would the client's text **and** screenshot be fully satisfied? Re-read the
+   quoted words one by one.
+2. Is there a sub-ask, annotation or screenshot difference with no acceptance criterion?
+3. Is every implementation in "Dónde" covered by the change, and every role/space that sees it in "Validación"?
+4. Does the reply draft promise anything the task does not deliver?
+Fix what you find, and add a `Cobertura` line per task: `sub-asks a–f → criterios 1–6`. Any doubt that appears here
+goes back to Step 3b.
 
 ## Step 4 — Group into phases and order the work
 
@@ -187,13 +265,16 @@ Inventario: N puntos (NEW a · REOPENED b · CLAIMED-DONE c · PARTIAL d · DECI
 ## Fase 1 — <área>
 - [ ] 1.1 **<short title>** (<status class>)
   - Doc: «<anchor line>» · J: «<client comment>»
-  - Evidencia: <what the screenshot/record shows>
+  - Evidencia: <screenshot records (IMG n) and data/records checked>
+  - Sub-requisitos: a) <…> (fuente: «…» | IMG n | implícito) · b) <…> · …
+  - Aclarado con el usuario / Supuesto: <…>
   - Dónde: <route / component(s) / backend files — all implementations>
   - Causa probable: <…> (código | dato | ajuste | despliegue)
   - Referencia: <page/module + target values>
   - Cambio: <approach, fallbacks, edge cases>
   - Riesgos / requiere OK: <…>
-  - Aceptación: <checkable statements>
+  - Aceptación: 1) <checkable statement> 2) <…>
+  - Cobertura: a→1, b→2, …
   - Validación: <env, role, record, what to look at>
   - Respuesta para el doc: ✅ <one line>
 
@@ -253,9 +334,8 @@ them like this, every time:
 - Do not plan reference/design changes the doc does not request.
 - Leave every page as you found it (remove overlays, close dialogs without saving, don't exit ghost/verification
   sessions the user is using).
-- Prefer one clear question to the user over a guess when the whole item depends on it; otherwise pick the most likely
-  reading, state it in the task, and move on.
-
+- Ask the user whenever anything is unclear (Step 3b). Only trivial details may be assumed, and every assumption is
+  written as `Supuesto:` in the task.
 ## When the plan is later executed (guidance to put at the top of the plan)
 
 - One task at a time: implement → typecheck/tests → validate in the browser against the client's record → tick the box
@@ -263,3 +343,5 @@ them like this, every time:
 - Re-check `REOPENED` items in the deployed environment after deploy; clear persisted client caches when comparing.
 - When an item touches shared UI, check every implementation listed in "Dónde".
 - Batch the things that need the user (restarts, migrations, keys, settings) and ask once.
+- Before ticking a task, put the client's screenshot next to a screenshot of the fixed screen and re-check every
+  sub-ask; a task is `[x]` only when its `Cobertura` line is fully met. Ask the user if anything is still unclear.
