@@ -124,6 +124,24 @@ cd merchsmith-frontend && pnpm install && doppler setup && pnpm dev
 5. After browser verification, **leave the browser where it is** (don't exit ghost mode or navigate away).
 6. Never print secret values (compare with hashes). Never add `.env` files.
 7. AI features go only through backend `src/ai-provider/` (never a vendor SDK elsewhere, never from the frontend).
+8. **Memory budget (16 GB Mac): balance.** Every needed check still runs, within one of two modes:
+   - **Always use the guarded runner** for tsc, Jest, full Vitest, builds, Playwright, full eslint and data scripts:
+     `scripts/heavy-run.py --cwd merchsmith-backend -- npx jest <files>`. It refuses to start when memory is low (exit 75)
+     and stops its own command if memory runs out (exit 137). Then clean up, wait and retry; never bypass it.
+   - **Normal mode (default):** 3 Jest/Vitest workers, 1 Playwright. One heavy process at a time; a second one only
+     if it is light-medium (Vitest or frontend `tsc`) and ≥60% is available (`sysctl -n kern.memorystatus_level`).
+   - **Dedicated mode (`--dedicated`):** 5 workers, 2 Playwright, one heavy process at a time. **Ask first, every time**, with
+     `AskUserQuestion`, when a block of heavy work would take more than ~3 min in normal mode (full suites before a PR or
+     merge): say what will run and the estimated time in each mode, and remind the user to pause apps but not Warp or the
+     servers. The OK covers that block only. No answer or a no = normal mode. Never go above these limits, even with an OK.
+   - Related files first, full suite at the end of a block. Backend: whole suite in one go (~13 s). Jest there does **not**
+     check types, so before a PR or merge run **both** `npx tsc --noEmit` and `npx jest`, one after the other. If the
+     branch's `jest.config.js` lacks `isolatedModules`, use sequential shards (`--shard=1/6` … `6/6`). Frontend: shards of 1/3.
+     Don't pass `--maxWorkers`: the configs set it (3 on branches without them).
+   - `tsc` once per block of changes. No local builds while the dev servers are in use. Subagents don't run heavy commands.
+   - Reuse the servers on :3000/:3001 (usually inside Warp): never duplicate them, and never kill them, Warp or other
+     user apps to free memory. If one is down, start only that one with `preview_start`.
+   - Stop your own background processes when done.
 
 ## 6. Known DB/Prisma traps (bite in real DB, invisible in mocked tests)
 
