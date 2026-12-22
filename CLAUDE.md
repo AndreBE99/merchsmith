@@ -60,9 +60,10 @@ Old unprefixed URLs still redirect (middleware + `next.config`).
   `Merchsmith Status Reference.html`. Open pages with the `open-reference-in-browser` skill (static server :8642).
 - Root working docs (Spanish):
   - `README.md` — human overview, setup, day-to-day.
-  - `PLAN-LAUNCH-PRD.md` — the only live production plan (phases A–G, status summary at the top).
+  - `PLAN-LAUNCH-PRD.md` — production launch plan (phases A–G, status summary at the top).
   - `REFERENCE-UPDATES-TODO.md` — tasks derived from reference changes (`check-updates-from-reference` skill).
-  - `UPDATES-FIXES-ROUND9-PLAN.md` — current client-feedback round (from the client Google Doc, `google-doc-plan` skill).
+  - Performance work belongs in the sibling checkout named `Merchsmith-rendimiento` on `codex/rendimiento-estabilidad` (root and both apps). Read [PLAN-RENDIMIENTO-PRD.md](PLAN-RENDIMIENTO-PRD.md) there before editing. The main copy stops at session 9.
+  - Client feedback belongs in `Merchsmith`. See the workspace map in README.md.
 - `.claude/skills/` (project skills): `check-updates-from-reference`, `google-doc-plan`, `open-reference-in-browser`,
   `qa-test-project-flow` (E2E order lifecycle with QA personas; has `scripts/db.js`, a Cloud SQL connector helper for
   read/verify queries), `reference-parity-audit`.
@@ -154,5 +155,5 @@ Graphs: `merchsmith-backend/graphify-out/`, `merchsmith-frontend/graphify-out/`,
 - Xero in PRD waits on Mojo's own Xero app; QuickBooks paused (no Intuit app); other accounting packages not started.
 - Supplier portal rebuild from the 2026-12-14 reference ("Supplier Platform Audit") and email-link access — see
   `REFERENCE-UPDATES-TODO.md`.
-- Client feedback round 9 — `UPDATES-FIXES-ROUND9-PLAN.md`.
+- Client feedback — see README.md for the active round.
 - BIC Graphic feed needs real endpoint/auth.

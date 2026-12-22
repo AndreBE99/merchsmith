@@ -3,10 +3,17 @@
 Repo raíz (monorepo "sombrilla") que agrupa el backend y el frontend de Merchsmith como git submodules
 (`Merchsmith/merchsmith-backend` y `Merchsmith/merchsmith-frontend` en la org de GitHub desde 2026-11-18).
 
-> **Agentes de IA:** el contexto completo (producto, espacios, entornos, reglas de trabajo, trampas conocidas) está en
-> [`CLAUDE.md`](CLAUDE.md). Documentos de trabajo vivos: `PLAN-LAUNCH-PRD.md` (producción),
-> `REFERENCE-UPDATES-TODO.md` (cambios de la referencia de diseño), `UPDATES-FIXES-ROUND9-PLAN.md` (feedback del
-> cliente). La referencia de diseño es `Merchsmith Platform Design/`.
+## Dónde trabajar
+
+| Objetivo | Carpeta y ramas | Documento |
+|---|---|---|
+| Rendimiento y estabilidad | `Merchsmith-rendimiento` · `codex/rendimiento-estabilidad` en los tres repositorios | [Plan activo y continuación](PLAN-RENDIMIENTO-PRD.md) |
+| Producto y feedback | `Merchsmith` · raíz en `main`, aplicaciones en `dev` | [Ronda 11](../Merchsmith/UPDATES-FIXES-ROUND11-PLAN.md) · [Referencia](../Merchsmith/REFERENCE-UPDATES-TODO.md) |
+| Lanzamiento | `Merchsmith` | [Plan de lanzamiento](../Merchsmith/PLAN-LAUNCH-PRD.md) |
+
+Las carpetas son worktrees hermanos. Los enlaces entre carpetas funcionan con esta disposición local. Cada raíz registra versiones de backend y frontend. Comprueba las tres ramas antes de editar. Mantén el seguimiento en el documento activo de cada tema. Las rondas antiguas en otras ramas son históricas.
+
+Consulta [CLAUDE.md](CLAUDE.md) para las reglas de trabajo y `Merchsmith Platform Design/` para la referencia visual.
 
 ## Qué hace el producto
 
